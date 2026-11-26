@@ -3594,17 +3594,19 @@ export class Buckshot3DEngine {
     receiverGroup.add(portCavity);
 
     this.chamberShellMat = new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      emissive: 0x991b1b,
-      emissiveIntensity: 0.4,
-      roughness: 0.3,
+      color: 0x334155,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      roughness: 0.4,
+      metalness: 0.5,
     });
     this.chamberShellMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.036, 0.036, 0.2, 10),
+      new THREE.CylinderGeometry(0.026, 0.026, 0.18, 10),
       this.chamberShellMat
     );
     this.chamberShellMesh.rotation.x = Math.PI / 2;
-    this.chamberShellMesh.position.set(0.068, 0.04, 0.05);
+    this.chamberShellMesh.position.set(0.035, 0.04, 0.05);
+    this.chamberShellMesh.visible = false;
     receiverGroup.add(this.chamberShellMesh);
 
     this.boltCarrierMesh = new THREE.Mesh(
@@ -4263,7 +4265,6 @@ export class Buckshot3DEngine {
     // Mevcut tepsideki fişekleri sırayla namlu haznesine uçur
     const count = Math.min(shells.length, 8);
     for (let i = 0; i < count; i++) {
-      const shType = shells[i];
       const startPos = new THREE.Vector3(
         -0.88,
         1.0,
@@ -4276,7 +4277,8 @@ export class Buckshot3DEngine {
       setTimeout(() => {
         if (this.disposed) return;
         this.pumpOffsetZ = -0.24;
-        const flyingMesh = this.create3DShellMesh(shType);
+        // Namluya sürülürken mermi rengi gizli (koyu metal/pirinç) görünür, böylece sıra belli olmaz!
+        const flyingMesh = this.create3DShellMesh("hidden");
         flyingMesh.position.copy(startPos);
         this.scene.add(flyingMesh);
         this.flyingChamberShells.push({
@@ -4319,11 +4321,10 @@ export class Buckshot3DEngine {
       this.severedBarrelOnTable.visible = false;
     }
 
-    if (next.currentChamberShell) {
-      const isLive = next.currentChamberShell === "live";
-      this.chamberShellMat.color.setHex(isLive ? 0xdc2626 : 0x2563eb);
-      this.chamberShellMat.emissive.setHex(isLive ? 0x991b1b : 0x1d4ed8);
-    }
+    // Namlu içindeki merminin dolu/boş rengi dışarıdan veya yandan bakınca ASLA belli olmasın!
+    this.chamberShellMesh.visible = false;
+    this.chamberShellMat.color.setHex(0x334155);
+    this.chamberShellMat.emissive.setHex(0x000000);
 
     if (this.avatarP2.gasMaskHeadGroup && this.avatarP2.porcelainHeadGroup) {
       const showGasMask = next.mode === "duel";
@@ -4570,9 +4571,14 @@ export class Buckshot3DEngine {
     }
   }
 
-  private create3DShellMesh(type: ShellType): THREE.Group {
+  private create3DShellMesh(type: ShellType | "hidden"): THREE.Group {
     const g = new THREE.Group();
-    const hullColor = type === "live" ? 0xdc2626 : 0x2563eb;
+    const hullColor =
+      type === "hidden"
+        ? 0x27272a
+        : type === "live"
+        ? 0xdc2626
+        : 0x2563eb;
     const hullGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.22, 10);
     const hullMat = new THREE.MeshStandardMaterial({
       color: hullColor,

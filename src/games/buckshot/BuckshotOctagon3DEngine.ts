@@ -1090,17 +1090,19 @@ export class BuckshotOctagon3DEngine {
     modelRoot.add(recBase);
 
     this.chamberShellMat = new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      emissive: 0x991b1b,
-      emissiveIntensity: 0.45,
-      roughness: 0.3,
+      color: 0x334155,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      roughness: 0.4,
+      metalness: 0.5,
     });
     this.chamberShellMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.036, 0.036, 0.2, 10),
+      new THREE.CylinderGeometry(0.026, 0.026, 0.18, 10),
       this.chamberShellMat
     );
     this.chamberShellMesh.rotation.x = Math.PI / 2;
-    this.chamberShellMesh.position.set(0.068, 0.06, -0.11);
+    this.chamberShellMesh.position.set(0.035, 0.06, -0.11);
+    this.chamberShellMesh.visible = false;
     modelRoot.add(this.chamberShellMesh);
 
     this.boltCarrierMesh = new THREE.Mesh(
