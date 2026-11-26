@@ -30,6 +30,7 @@ const SPRING_TAB = {
 
 const TABS: { key: LeaderboardTabKey; label: string; icon: string }[] = [
   { key: "overall", label: "Genel Toplam", icon: "🏆" },
+  { key: "monopoly", label: "Monopoly 12-E", icon: "🎩" },
   { key: "buckshot", label: "Buckshot Roulette", icon: "🔫" },
   { key: "liarsRoulette", label: "Blöf Ruleti", icon: "💀" },
   { key: "wireRoulette", label: "Yüksek Gerilim", icon: "⚡" },

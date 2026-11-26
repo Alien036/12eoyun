@@ -23,7 +23,8 @@ export type GameKey =
   | "memoryMatch"
   | "buckshot"
   | "liarsRoulette"
-  | "wireRoulette";
+  | "wireRoulette"
+  | "monopoly";
 
 export type MultiplayerGameKey =
   | "chainReaction"
@@ -31,9 +32,11 @@ export type MultiplayerGameKey =
   | "dotsSos"
   | "tanks"
   | "memoryMatch"
-  | "liarsRoulette";
+  | "liarsRoulette"
+  | "monopoly";
 
 export const ALL_GAME_KEYS: GameKey[] = [
+  "monopoly",
   "buckshot",
   "liarsRoulette",
   "wireRoulette",
@@ -50,6 +53,7 @@ export const ALL_GAME_KEYS: GameKey[] = [
 ];
 
 export const MULTIPLAYER_GAME_KEYS: MultiplayerGameKey[] = [
+  "monopoly",
   "chainReaction",
   "ludo",
   "dotsSos",
@@ -221,6 +225,11 @@ export const GAME_LABELS: Record<
     icon: "⚡",
     accent: "text-yellow-300",
   },
+  monopoly: {
+    title: "Monopoly 12-E",
+    icon: "🎩",
+    accent: "text-emerald-300",
+  },
 };
 
 export interface SmartboardSlotTheme {
@@ -355,6 +364,7 @@ export interface PlayerGamesMap {
   buckshot: MultiplayerArenaStats;
   liarsRoulette: MultiplayerArenaStats;
   wireRoulette: MultiplayerArenaStats;
+  monopoly: MultiplayerArenaStats;
 }
 
 export interface PlayerDoc {
@@ -431,6 +441,7 @@ export function createEmptyGamesMap(): PlayerGamesMap {
     buckshot: { highScore: 0, gamesPlayed: 0, wins: 0 },
     liarsRoulette: { highScore: 0, gamesPlayed: 0, wins: 0 },
     wireRoulette: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    monopoly: { highScore: 0, gamesPlayed: 0, wins: 0 },
   };
 }
 
@@ -451,6 +462,7 @@ export function cloneGamesMap(games?: Partial<PlayerGamesMap>): PlayerGamesMap {
     buckshot: { ...empty.buckshot, ...games.buckshot },
     liarsRoulette: { ...empty.liarsRoulette, ...games.liarsRoulette },
     wireRoulette: { ...empty.wireRoulette, ...games.wireRoulette },
+    monopoly: { ...empty.monopoly, ...games.monopoly },
   };
 }
 
@@ -488,7 +500,8 @@ export function calculateOverallScore(games: Partial<PlayerGamesMap>): number {
     (Number(games?.memoryMatch?.highScore) || 0) +
     (Number(games?.buckshot?.highScore) || 0) +
     (Number(games?.liarsRoulette?.highScore) || 0) +
-    (Number(games?.wireRoulette?.highScore) || 0)
+    (Number(games?.wireRoulette?.highScore) || 0) +
+    (Number(games?.monopoly?.highScore) || 0)
   );
 }
 
@@ -536,6 +549,10 @@ export function normalizePlayerDoc(
   const wrSan = sanitizeStoredHighScore(
     "wireRoulette",
     rawGames.wireRoulette?.highScore
+  );
+  const moSan = sanitizeStoredHighScore(
+    "monopoly",
+    rawGames.monopoly?.highScore
   );
 
   const games: PlayerGamesMap = {
@@ -615,6 +632,11 @@ export function normalizePlayerDoc(
       gamesPlayed: Number(rawGames.wireRoulette?.gamesPlayed) || 0,
       wins: Number(rawGames.wireRoulette?.wins) || 0,
     },
+    monopoly: {
+      highScore: moSan.value,
+      gamesPlayed: Number(rawGames.monopoly?.gamesPlayed) || 0,
+      wins: Number(rawGames.monopoly?.wins) || 0,
+    },
   };
 
   const overallBestScore = calculateOverallScore(games);
@@ -634,6 +656,7 @@ export function normalizePlayerDoc(
     bsSan.wasInflated ||
     lrSan.wasInflated ||
     wrSan.wasInflated ||
+    moSan.wasInflated ||
     Number(raw.overallBestScore) !== overallBestScore;
 
   // Eğer Firestore'da eski testlerden kalan 10.000+ şişik skor varsa profili silmeden otomatik 4.500'e çekip güncelle

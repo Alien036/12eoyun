@@ -135,6 +135,7 @@ export default function ProfileGateModal({
         setSelectedMode("multiplayer");
         setTargetSeatCount(2);
         if (targetGame === "ludo") setSelectedSubMode("fast2");
+        else if (targetGame === "monopoly") setSelectedSubMode("fast15");
         else if (targetGame === "dotsSos") setSelectedSubMode("dots");
         else if (targetGame === "memoryMatch") setSelectedSubMode("6x4");
         else setSelectedSubMode("");
@@ -616,6 +617,54 @@ export default function ProfileGateModal({
                       </div>
 
                       {/* Oyun Özel Alt Mod Seçimi */}
+                      {targetGame === "monopoly" && (
+                        <div>
+                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                            2. Monopoly Oyun Modunu Seç
+                          </label>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.playClick();
+                                setSelectedSubMode("fast15");
+                              }}
+                              className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
+                                selectedSubMode === "fast15"
+                                  ? "border-emerald-400 bg-emerald-500/20 text-white"
+                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                              }`}
+                            >
+                              <span className="text-xs font-black text-emerald-300">
+                                ⚡ Hızlı Teneffüs Modu (15 Tur)
+                              </span>
+                              <span className="text-[10px] text-slate-300">
+                                ₺1.000 + 3 Rastgele Mülk • 15 Tur veya İlk İflas
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.playClick();
+                                setSelectedSubMode("classic");
+                              }}
+                              className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
+                                selectedSubMode === "classic"
+                                  ? "border-amber-400 bg-amber-500/20 text-white"
+                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                              }`}
+                            >
+                              <span className="text-xs font-black text-amber-300">
+                                🏛️ Klasik Mod (Boş Ders)
+                              </span>
+                              <span className="text-[10px] text-slate-300">
+                                ₺1.500 Başlangıç • Tek Oyuncu Ayakta Kalana Kadar
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       {targetGame === "ludo" && (
                         <div>
                           <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">

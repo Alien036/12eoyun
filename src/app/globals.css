@@ -33,3 +33,12 @@ body {
   border-radius: 9999px;
 }
 
+.font-monopoly-title {
+  font-family: "Fredoka", "Baloo 2", "Comic Sans MS", "Trebuchet MS", cursive, sans-serif;
+}
+
+.font-monopoly-body {
+  font-family: "Nunito", "Fredoka", ui-sans-serif, system-ui, sans-serif;
+}
+
+

@@ -45,6 +45,7 @@ import MemoryMatchView from "@/games/memory-match/MemoryMatchView";
 import BuckshotView from "@/games/buckshot/BuckshotView";
 import LiarsRouletteView from "@/games/liars-roulette/LiarsRouletteView";
 import WireRouletteView from "@/games/wire-roulette/WireRouletteView";
+import MonopolyView from "@/games/monopoly/MonopolyView";
 
 interface GameCardConfig {
   key: GameKey;
@@ -102,7 +103,19 @@ const ARCADE_GAMES: GameCardConfig[] = [
     gradient: "from-yellow-500/25 via-rose-900/20 to-slate-950/95",
     borderGlow: "hover:border-yellow-400/75",
   },
-  // --- 5 AKILLI TAHTA (2-4 KİŞİ) OYUNU ---
+  // --- 6 AKILLI TAHTA (2-4 KİŞİ) OYUNU ---
+  {
+    key: "monopoly",
+    title: "Monopoly 12-E (İstanbul)",
+    icon: "🎩",
+    badge: "40 Kare Türkçe • Teneffüs & Klasik Mod",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "40 karelik klasik Türkçe İstanbul caddeleri, 15 turluk Hızlı Teneffüs modu (+3 tapu), canlı ihale, dokunmatik takas ve ev/otel kurma!",
+    gradient: "from-emerald-500/30 via-teal-700/20 to-slate-950/95",
+    borderGlow: "hover:border-emerald-400/75",
+  },
   {
     key: "chainReaction",
     title: "Chain Reaction (Zincirleme)",
@@ -586,7 +599,17 @@ export default function ArcadeHub() {
             />
           )}
 
-          {/* YENİ 5 AKILLI TAHTA ÇOK OYUNCULU (2-4 KİŞİ) OYUN */}
+          {/* AKILLI TAHTA ÇOK OYUNCULU (2-4 KİŞİ) OYUNLAR */}
+          {activeSession.game === "monopoly" && syncedSeats.length >= 2 && (
+            <MonopolyView
+              seats={syncedSeats}
+              initialSubMode={activeSession.subMode}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+              onComboEnergyChange={handleComboEnergy}
+            />
+          )}
+
           {activeSession.game === "chainReaction" &&
             syncedSeats.length >= 2 && (
               <ChainReactionView

@@ -170,18 +170,17 @@ function createFeltTableTextures(): {
   bumpCanvas.height = 1024;
   const bCtx = bumpCanvas.getContext("2d")!;
 
-  // 1. Eskitilmiş zeytin-yeşili endüstriyel masa yüzeyi (1024x1024 1080p Keskin Doku)
-  ctx.fillStyle = "#122619";
+  // 1. %100 yıpranmış koyu zeytin yeşili çuha (#385035) — Kahverengi/siyah boş masa YASAK!
+  ctx.fillStyle = "#385035";
   ctx.fillRect(0, 0, 1024, 1024);
 
   bCtx.fillStyle = "#808080";
   bCtx.fillRect(0, 0, 1024, 1024);
 
-  // Radyal kirli chiaroscuro gölgeleme (kenarlar koyu)
-  const grad = ctx.createRadialGradient(512, 512, 80, 512, 512, 660);
-  grad.addColorStop(0, "rgba(42, 92, 60, 0.56)");
-  grad.addColorStop(0.58, "rgba(16, 36, 24, 0.65)");
-  grad.addColorStop(1, "rgba(3, 6, 4, 0.96)");
+  const grad = ctx.createRadialGradient(512, 512, 60, 512, 512, 512);
+  grad.addColorStop(0, "rgba(74, 106, 70, 0.35)");
+  grad.addColorStop(0.75, "rgba(56, 80, 53, 0.25)");
+  grad.addColorStop(1, "rgba(36, 54, 34, 0.48)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 1024);
 
@@ -284,49 +283,48 @@ function createFeltTableTextures(): {
 
   // Oyuncu 1 (+Z) ve Oyuncu 2 (-Z) için Sol 4 + Sağ 4 Beyaz Dikdörtgen Eşya Yuvası
   // ve Tam Ön-Ortada Dikdörtgen Siyah Gömme Hazne Oyuğu (Recessed Black Hatch)!
-  const drawPlayerStationGrid = (isP1Bottom: boolean) => {
-    const rowY1 = isP1Bottom ? 662 : 138;
-    const rowY2 = isP1Bottom ? 792 : 268;
-    const xColsLeft = [194, 322];
-    const xColsRight = [598, 726];
-    const boxSize = 104;
+  const scale = 512 / 1.38;
+  const boxPx = 0.165 * scale;
+  const crateW = 0.26 * scale;
+  const crateD = 0.18 * scale;
+  const cols = [-0.45, -0.25, 0.25, 0.45];
+  const rows = [0.74, 0.96];
 
-    // Tam ön-ortadaki Dikdörtgen Siyah Gömme Hazne Oyuğu (Recessed Black Hatch)
-    const hatchX = 436;
-    const hatchY = isP1Bottom ? 688 : 164;
-    const hatchW = 152;
-    const hatchH = 184;
-    ctx.fillStyle = "#030404";
-    ctx.fillRect(hatchX, hatchY, hatchW, hatchH);
-    ctx.strokeStyle = "rgba(240, 246, 236, 0.9)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(hatchX - 4, hatchY - 4, hatchW + 8, hatchH + 8);
-    ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
+  [1, -1].forEach((zSign) => {
+    const warnY = 512 + zSign * 0.54 * scale;
+    ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+    ctx.fillRect(512 - 130, warnY - 13, 260, 26);
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(hatchX + 8, hatchY + 8, hatchW - 16, hatchH - 16);
+    ctx.strokeRect(512 - 130, warnY - 13, 260, 26);
 
-    const allCoords: { x: number; y: number }[] = [
-      { x: xColsLeft[0], y: rowY1 },
-      { x: xColsLeft[1], y: rowY1 },
-      { x: xColsLeft[0], y: rowY2 },
-      { x: xColsLeft[1], y: rowY2 },
-      { x: xColsRight[0], y: rowY1 },
-      { x: xColsRight[1], y: rowY1 },
-      { x: xColsRight[0], y: rowY2 },
-      { x: xColsRight[1], y: rowY2 },
-    ];
+    const hatchCenterY = 512 + zSign * 1.02 * scale;
+    ctx.fillStyle = "#060809";
+    ctx.fillRect(
+      512 - crateW / 2,
+      hatchCenterY - crateD / 2,
+      crateW,
+      crateD
+    );
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(
+      512 - crateW / 2,
+      hatchCenterY - crateD / 2,
+      crateW,
+      crateD
+    );
 
-    ctx.strokeStyle = "rgba(244, 248, 240, 0.92)";
-    ctx.lineWidth = 4.5;
-    allCoords.forEach((pt) => {
-      ctx.strokeRect(pt.x, pt.y, boxSize, boxSize);
-      ctx.fillStyle = "rgba(16, 35, 24, 0.35)";
-      ctx.fillRect(pt.x + 28, pt.y - 2, 14, 5);
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.95)";
+    ctx.lineWidth = 4;
+    cols.forEach((cx) => {
+      rows.forEach((rz) => {
+        const px = 512 + cx * scale - boxPx / 2;
+        const py = 512 + zSign * rz * scale - boxPx / 2;
+        ctx.strokeRect(px, py, boxPx, boxPx);
+      });
     });
-  };
-
-  drawPlayerStationGrid(false);
-  drawPlayerStationGrid(true);
+  });
 
   const map = configureSharpTexture(new THREE.CanvasTexture(canvas), 16);
   const bumpMap = configureSharpTexture(new THREE.CanvasTexture(bumpCanvas), 16);
@@ -366,9 +364,10 @@ export function createGrungeBrickTextures(): {
     for (let c = -1; c <= cols; c++) {
       const x = c * brickW + offset;
       const y = r * brickH;
-      const shade = 18 + Math.floor(Math.random() * 20);
-      const red = shade + 14 + Math.floor(Math.random() * 16);
-      ctx.fillStyle = `rgb(${red}, ${shade}, ${shade - 3})`;
+      const baseG = 38 + Math.floor(Math.random() * 24);
+      const red = baseG + 46 + Math.floor(Math.random() * 28);
+      const blue = Math.max(18, baseG - 10);
+      ctx.fillStyle = `rgb(${red}, ${baseG}, ${blue})`;
       ctx.fillRect(x + 6, y + 6, brickW - 12, brickH - 12);
 
       const bHeight = 145 + Math.floor(Math.random() * 75);
@@ -1663,6 +1662,8 @@ export function buildSovietGasMaskHead(): THREE.Group {
   filterCap.rotation.z = -0.35;
   head.add(filterCap);
 
+  // Gerçek insan kafası ölçeği (Genişlik ~0.23m, Yükseklik ~0.28m, Derinlik ~0.24m)
+  head.scale.set(0.2, 0.21, 0.2);
   return head;
 }
 
@@ -1755,6 +1756,8 @@ export function buildPorcelainNightmareHead(): THREE.Group {
     head.add(lowerTooth);
   }
 
+  // Gerçek insan kafası ölçeği (Genişlik ~0.23m, Yükseklik ~0.28m, Derinlik ~0.24m)
+  head.scale.set(0.2, 0.21, 0.2);
   return head;
 }
 
@@ -1871,6 +1874,8 @@ export function buildIndustrialRespiratorHead(): THREE.Group {
     head.add(cartGroup);
   });
 
+  // Gerçek insan kafası ölçeği (Genişlik ~0.23m, Yükseklik ~0.28m, Derinlik ~0.24m)
+  head.scale.set(0.2, 0.21, 0.2);
   return head;
 }
 
@@ -1973,6 +1978,8 @@ export function buildRivetedWelderBallisticHead(): THREE.Group {
     head.add(rv);
   });
 
+  // Gerçek insan kafası ölçeği (Genişlik ~0.23m, Yükseklik ~0.28m, Derinlik ~0.24m)
+  head.scale.set(0.2, 0.21, 0.2);
   return head;
 }
 
@@ -2069,72 +2076,68 @@ export function buildDetailedHand(
   thumb.position.set(side * -0.22, -0.02, 0.1);
   hGroup.add(thumb);
 
+  // Gerçek insan eli ölçeği (~12cm genişlik)
+  hGroup.scale.setScalar(0.26);
   return hGroup;
 }
 
 function createAvatarRig(isP1AtPlusZ: boolean, layerIndex: 1 | 2): AvatarRig {
   const root = new THREE.Group();
   const zSign = isP1AtPlusZ ? 1 : -1;
-  root.position.set(0, 0, zSign * 4.18);
+  // Rakip maskesi merkezi (0, 1.30, ±1.52)
+  root.position.set(0, 0, zSign * 1.52);
   if (isP1AtPlusZ) {
     root.rotation.y = Math.PI;
   }
 
   const isGasMaskDefault = !isP1AtPlusZ;
 
+  // Siyah Kutu/Silindir Gövde YASAK: Sadece koyu, dar ve alçak bir omuz/yaka silüeti
   const torsoGroup = new THREE.Group();
-  torsoGroup.position.set(0, 1.85, -0.15);
+  torsoGroup.position.set(0, 1.05, -0.02);
 
   const coatMat = new THREE.MeshStandardMaterial({
     color: isGasMaskDefault ? 0x161a14 : 0x141210,
     roughness: 0.84,
     metalness: 0.12,
   });
-  const collarMat = new THREE.MeshStandardMaterial({
-    color: isGasMaskDefault ? 0x232a20 : 0x221e1c,
-    roughness: 0.76,
-  });
 
   const chest = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.72, 0.88, 1.65, 16),
+    new THREE.CylinderGeometry(0.13, 0.17, 0.22, 14),
     coatMat
   );
-  chest.scale.set(1.25, 1, 0.68);
-  chest.castShadow = true;
+  chest.scale.set(1.25, 1, 0.65);
   torsoGroup.add(chest);
-
-  const collar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.58, 0.42, 16, 1, true),
-    collarMat
-  );
-  collar.position.set(0, 0.78, 0.05);
-  torsoGroup.add(collar);
-
   root.add(torsoGroup);
 
+  // Rakip maskesi: (0, 1.30, ±1.52) — masadan 40 cm yukarıda, gerçek insan kafası ölçeğinde (0.23m x 0.28m x 0.24m)
   const maskGroup = new THREE.Group();
-  maskGroup.position.set(0, 2.98, 0.08);
+  maskGroup.position.set(0, 1.3, 0);
 
   let gasMaskHeadGroup: THREE.Group | undefined;
   let porcelainHeadGroup: THREE.Group | undefined;
 
   if (!isP1AtPlusZ) {
     gasMaskHeadGroup = buildSovietGasMaskHead();
+    gasMaskHeadGroup.rotation.x = 0.14;
     porcelainHeadGroup = buildPorcelainNightmareHead();
+    porcelainHeadGroup.rotation.x = 0.14;
     porcelainHeadGroup.visible = false;
     maskGroup.add(gasMaskHeadGroup, porcelainHeadGroup);
   } else {
     porcelainHeadGroup = buildPorcelainNightmareHead();
+    porcelainHeadGroup.rotation.x = 0.14;
     maskGroup.add(porcelainHeadGroup);
   }
 
   root.add(maskGroup);
 
+  // Eller: masa kenarının hemen üstünde (z = ±1.28m, y = 1.00m)
   const handStyle = isGasMaskDefault ? "tactical_leather" : "bandaged_dealer";
   const leftHand = buildDetailedHand(-1, handStyle);
   const rightHand = buildDetailedHand(1, handStyle);
-  const baseLeftHandPos = new THREE.Vector3(-1.02, 1.34, 1.18);
-  const baseRightHandPos = new THREE.Vector3(1.02, 1.34, 1.18);
+  const baseLeftHandPos = new THREE.Vector3(-0.22, 1.0, 0.24);
+  const baseRightHandPos = new THREE.Vector3(0.22, 1.0, 0.24);
   leftHand.position.copy(baseLeftHandPos);
   rightHand.position.copy(baseRightHandPos);
   root.add(leftHand, rightHand);
@@ -2145,23 +2148,23 @@ function createAvatarRig(isP1AtPlusZ: boolean, layerIndex: 1 | 2): AvatarRig {
     metalness: 0.9,
     roughness: 0.2,
   });
-  const ringGeo = new THREE.TorusGeometry(0.24, 0.04, 8, 18);
+  const ringGeo = new THREE.TorusGeometry(0.065, 0.012, 8, 18);
   const lRing = new THREE.Mesh(ringGeo, steelMat);
-  lRing.position.set(-1.02, 1.36, 0.95);
+  lRing.position.set(-0.22, 1.01, 0.2);
   const rRing = new THREE.Mesh(ringGeo, steelMat);
-  rRing.position.set(1.02, 1.36, 0.95);
+  rRing.position.set(0.22, 1.01, 0.2);
   const chainBar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.025, 2.04, 8),
+    new THREE.CylinderGeometry(0.008, 0.008, 0.44, 8),
     steelMat
   );
   chainBar.rotation.z = Math.PI / 2;
-  chainBar.position.set(0, 1.36, 0.95);
+  chainBar.position.set(0, 1.01, 0.2);
   cuffsGroup.add(lRing, rRing, chainBar);
   cuffsGroup.visible = false;
   root.add(cuffsGroup);
 
   const targetReticleGroup = new THREE.Group();
-  targetReticleGroup.position.set(0, 2.55, 0.65);
+  targetReticleGroup.position.set(0, 1.3, 0.18);
 
   const redRingMat = new THREE.MeshBasicMaterial({
     color: 0xef4444,
@@ -2169,13 +2172,13 @@ function createAvatarRig(isP1AtPlusZ: boolean, layerIndex: 1 | 2): AvatarRig {
     opacity: 0.88,
   });
   const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.72, 0.032, 8, 28),
+    new THREE.TorusGeometry(0.18, 0.01, 8, 28),
     redRingMat
   );
   targetReticleGroup.add(outerRing);
 
   const innerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.42, 0.02, 8, 24),
+    new THREE.TorusGeometry(0.11, 0.007, 8, 24),
     redRingMat
   );
   targetReticleGroup.add(innerRing);
@@ -2191,10 +2194,10 @@ function createAvatarRig(isP1AtPlusZ: boolean, layerIndex: 1 | 2): AvatarRig {
     depthTest: false,
   });
   const badgePlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.85, 0.46),
+    new THREE.PlaneGeometry(0.68, 0.17),
     badgeMat
   );
-  badgePlane.position.set(0, -0.92, 0.15);
+  badgePlane.position.set(0, 0.26, 0.04);
   badgePlane.renderOrder = 10;
   targetReticleGroup.add(badgePlane);
 
@@ -2202,10 +2205,10 @@ function createAvatarRig(isP1AtPlusZ: boolean, layerIndex: 1 | 2): AvatarRig {
   root.add(targetReticleGroup);
 
   const opponentHitBox = new THREE.Mesh(
-    new THREE.BoxGeometry(2.3, 2.7, 1.8),
+    new THREE.BoxGeometry(0.56, 0.62, 0.48),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  opponentHitBox.position.set(0, 2.45, 0.35);
+  opponentHitBox.position.set(0, 1.24, 0.08);
   opponentHitBox.userData = { hitType: "target_opponent" };
   root.add(opponentHitBox);
 
@@ -2274,7 +2277,7 @@ export class Buckshot3DEngine {
 
   private shellTrayGroup: THREE.Group;
   private shellTrayBoxGroup!: THREE.Group;
-  private shellTrayTargetX: number = -3.45;
+  private shellTrayTargetX: number = -1.9;
   private flyingChamberShells: FlyingChamberShell[] = [];
 
   // 3D Demir Eşya Sandıkları (ItemCrateGroup) ve Adım Adım Dağıtım Sekansı
@@ -2381,36 +2384,57 @@ export class Buckshot3DEngine {
     this.raycaster = new THREE.Raycaster();
 
     this.scene = new THREE.Scene();
-    // 1. Yoğun Karanlık Üstel Sis (Duvar köşeleri ve tavan derinlikleri zifiri karanlıkta kaybolur)
-    this.scene.fog = new THREE.FogExp2(0x020203, 0.105);
+    // Sis kaldırıldı — 6.0m x 3.5m x 6.0m tuğla duvarlar ve endüstriyel arka plan net görünsün
+    this.scene.fog = null;
 
-    this.camP1 = new THREE.PerspectiveCamera(74, 1, 0.1, 45);
+    this.camP1 = new THREE.PerspectiveCamera(58, 1, 0.08, 25);
     this.camP1.layers.enable(0);
     this.camP1.layers.enable(1);
+    this.camP1.layers.disable(2); // Kendi gövde/maske katmanını kesin olarak gizle
+    this.camP1.position.set(0, 1.68, 1.66);
+    this.camP1.lookAt(0, 0.95, -0.1);
 
-    this.camP2 = new THREE.PerspectiveCamera(74, 1, 0.1, 45);
+    this.camP2 = new THREE.PerspectiveCamera(58, 1, 0.08, 25);
     this.camP2.layers.enable(0);
     this.camP2.layers.enable(2);
+    this.camP2.layers.disable(1); // Kendi gövde/maske katmanını kesin olarak gizle
+    this.camP2.position.set(0, 1.68, -1.66);
+    this.camP2.lookAt(0, 0.95, 0.1);
 
-    // 2. Kısılmış Ortam Işığı + Ana Tungsten Spot + Kontur (Rim) Işıkları
+    // 2. Ortam Işığı + Ana Tungsten Spot + 4 Duvar Işığı (PointLight)
     this.setupCinematicLighting();
 
-    // 3. Oda, Masa, Her İki Cephede Zengin Endüstriyel Dekor, God-Rays ve Uçuşan Tozlar
+    // 3. Oda, Masa, Her İki Cephede Zengin Endüstriyel Dekor ve Uçuşan Tozlar
     this.initSlotCoordinates();
     this.buildUndergroundRoom();
     this.buildVolumetricGodRaysAndDust();
+
+    // Merkezi döner tüfek halkası: (0, 0.92, 0), yarıçap 0.44m metalik platform
+    const turretRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.41, 0.44, 0.03, 32),
+      new THREE.MeshStandardMaterial({
+        color: 0x4b5563,
+        metalness: 0.85,
+        roughness: 0.35,
+      })
+    );
+    turretRing.position.set(0, 0.915, 0);
+    turretRing.userData = { hitType: "table_cancel" };
+    this.scene.add(turretRing);
 
     this.shotgunGroup = this.build3DShotgun();
     this.scene.add(this.shotgunGroup);
 
     this.severedBarrelOnTable = this.buildSeveredBarrelPiece();
-    this.severedBarrelOnTable.position.set(0.68, 0.99, 0.36);
+    this.severedBarrelOnTable.scale.setScalar(0.3);
+    this.severedBarrelOnTable.position.set(0.22, 0.93, 0.28);
     this.severedBarrelOnTable.rotation.y = 0.48;
     this.severedBarrelOnTable.visible = false;
     this.scene.add(this.severedBarrelOnTable);
 
     this.shellTrayGroup = this.build3DShellTrayBox();
-    this.shellTrayGroup.position.set(-3.45, 0.98, 0);
+    this.shellTrayGroup.scale.setScalar(0.35);
+    this.shellTrayGroup.position.set(-1.9, 0.92, 0);
     this.scene.add(this.shellTrayGroup);
 
     // Her iki oyuncunun ön orta siyah çukuruna (recessed black hatch) 3D Eşya Kutusu ekle
@@ -2460,8 +2484,8 @@ export class Buckshot3DEngine {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.94;
-      this.renderer.setClearColor(0x000000, 1);
+      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.setClearColor(0x050304, 1);
 
       // Tüm sahne kaplamalarında maksimum Anisotropic Filtering (Eğik kamera açılarında jilet keskinliği)
       const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
@@ -2497,118 +2521,78 @@ export class Buckshot3DEngine {
   }
 
   private setupCinematicLighting(): void {
-    // Düşük ortam ışığı (Sahnenin düz ve aydınlık görünmesini engeller)
-    const ambient = new THREE.AmbientLight(0x120a08, 0.14);
+    const ambient = new THREE.AmbientLight(0x241612, 0.55);
     this.scene.add(ambient);
 
-    // Masanın tam tepesinden sarkan ana tungsten SpotLight (1024x1024 PCFSoftShadowMap)
+    // Masanın tam tepesinden sarkan ana tungsten SpotLight (Kahverengi sahte koni YOK!)
     this.mainSpot = new THREE.SpotLight(
-      0xffb469,
-      46,
-      14,
-      Math.PI / 2.25,
-      0.82,
-      1.9
+      0xffc482,
+      36,
+      10,
+      Math.PI / 2.2,
+      0.65,
+      1.4
     );
-    this.mainSpot.position.set(0, 5.15, 0);
+    this.mainSpot.position.set(0, 3.25, 0);
     this.mainSpot.castShadow = true;
     this.mainSpot.shadow.mapSize.set(1024, 1024);
-    this.mainSpot.shadow.camera.near = 1.2;
-    this.mainSpot.shadow.camera.far = 10;
+    this.mainSpot.shadow.camera.near = 0.5;
+    this.mainSpot.shadow.camera.far = 6;
     this.mainSpot.shadow.bias = -0.0005;
     this.scene.add(this.mainSpot);
     this.scene.add(this.mainSpot.target);
 
-    // Masadaki 3D eşya yuvalarını aydınlatan kısa menzilli sıcak dolgu ışıkları (Duvarlara ulaşmaz!)
-    this.fillLight1 = new THREE.PointLight(0xffa94d, 4.2, 5.2, 2.0);
-    this.fillLight1.position.set(0, 2.45, 1.55);
+    // Masadaki 3D eşya yuvalarını aydınlatan sıcak dolgu ışıkları
+    this.fillLight1 = new THREE.PointLight(0xffb469, 6, 4.5, 1.5);
+    this.fillLight1.position.set(0, 1.75, 0.85);
     this.scene.add(this.fillLight1);
 
-    this.fillLight2 = new THREE.PointLight(0xffa94d, 4.2, 5.2, 2.0);
-    this.fillLight2.position.set(0, 2.45, -1.55);
+    this.fillLight2 = new THREE.PointLight(0xffb469, 6, 4.5, 1.5);
+    this.fillLight2.position.set(0, 1.75, -0.85);
     this.scene.add(this.fillLight2);
 
-    // Karakterlerin Gaz Maskesi / Porselen Maskesi ve omuzlarına düşen soğuk-kızıl Kontur Işıkları (Rim Lights)
-    // (Menzili 4.5 birim olduğu için arka duvara patlamaz, karakterleri karanlığın içinden çıkarır!)
-    const rimConfigs = [
-      { pos: new THREE.Vector3(-1.85, 3.85, -3.55), col: 0xff5a36, int: 11 },
-      { pos: new THREE.Vector3(1.85, 3.85, -3.55), col: 0x60a5fa, int: 9 },
-      { pos: new THREE.Vector3(-1.85, 3.85, 3.55), col: 0x60a5fa, int: 9 },
-      { pos: new THREE.Vector3(1.85, 3.85, 3.55), col: 0xff5a36, int: 11 },
+    // 4 Duvarın Önüne Sıcak Kehribar/Kızıl Duvar Işıkları (intensity: 25, distance: 8, decay: 1.2)
+    // Duvarlar ±3.0m'de, ışıklar ±2.4m ve y = 2.2m'de
+    const wallLights = [
+      new THREE.Vector3(0, 2.2, -2.4),
+      new THREE.Vector3(0, 2.2, 2.4),
+      new THREE.Vector3(-2.4, 2.2, 0),
+      new THREE.Vector3(2.4, 2.2, 0),
     ];
-    rimConfigs.forEach((rc) => {
-      const rl = new THREE.PointLight(rc.col, rc.int, 4.4, 2.1);
-      rl.position.copy(rc.pos);
-      this.scene.add(rl);
+    wallLights.forEach((pos, idx) => {
+      const wl = new THREE.PointLight(
+        idx % 2 === 0 ? 0xff7a36 : 0xff622e,
+        25,
+        8,
+        1.2
+      );
+      wl.position.copy(pos);
+      this.scene.add(wl);
     });
 
-    this.muzzleLight = new THREE.PointLight(0xff7700, 0, 12);
-    this.muzzleLight.position.set(0, 1.4, 0);
+    this.muzzleLight = new THREE.PointLight(0xff7700, 0, 8);
+    this.muzzleLight.position.set(0, 1.15, 0);
     this.scene.add(this.muzzleLight);
   }
 
   private buildVolumetricGodRaysAndDust(): void {
-    // 1. Tavan Lambasından ve 4 Sahne Spotundan İnen Hacimsel Işık Hüzmeleri (God-Rays)
-    const rayMat = new THREE.MeshBasicMaterial({
-      color: 0xffbe76,
-      transparent: true,
-      opacity: 0.045,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-
-    const centerCone = new THREE.Mesh(
-      new THREE.ConeGeometry(3.35, 4.3, 24, 1, true),
-      rayMat
-    );
-    centerCone.position.set(0, 3.05, 0);
-    centerCone.matrixAutoUpdate = false;
-    centerCone.updateMatrix();
-    this.scene.add(centerCone);
-
-    const sideRayMat = new THREE.MeshBasicMaterial({
-      color: 0xff8a4c,
-      transparent: true,
-      opacity: 0.032,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const spotPositions = [
-      new THREE.Vector3(-2.35, 4.5, -3.2),
-      new THREE.Vector3(2.35, 4.5, -3.2),
-      new THREE.Vector3(-2.35, 4.5, 3.2),
-      new THREE.Vector3(2.35, 4.5, 3.2),
-    ];
-    spotPositions.forEach((sp) => {
-      const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(1.15, 3.1, 14, 1, true),
-        sideRayMat
-      );
-      beam.position.set(sp.x * 0.72, 3.25, sp.z * 0.88);
-      beam.rotation.z = sp.x < 0 ? -0.35 : 0.35;
-      beam.matrixAutoUpdate = false;
-      beam.updateMatrix();
-      this.scene.add(beam);
-    });
-
-    // 2. Işığın İçinde Yavaşça Süzülen 60 Adet Mikro Toz Zerreciği (THREE.Points)
-    const dustCount = 60;
+    // Kahverengi yarı saydam ConeGeometry sahte ışık hüzmesi konileri TAMAMEN SİLİNDİ!
+    // Sadece gerçek SpotLight/PointLight ve mikro toz zerrecikleri kullanılır.
+    const dustCount = 48;
     const positions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 6.2;
-      positions[i * 3 + 1] = 1.15 + Math.random() * 3.8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 6.2;
+      positions[i * 3] = (Math.random() - 0.5) * 3.6;
+      positions[i * 3 + 1] = 0.95 + Math.random() * 2.1;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 3.6;
     }
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
 
     const dustMat = new THREE.PointsMaterial({
       color: 0xffdfa8,
-      size: 0.045,
+      size: 0.024,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.38,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -2617,38 +2601,39 @@ export class Buckshot3DEngine {
   }
 
   private initSlotCoordinates(): void {
-    const p1Rows = [1.4, 2.2];
-    const colsLeft = [-1.72, -0.94];
-    const colsRight = [0.94, 1.72];
+    // Sandığın solunda 4, sağında 4 kare (radial: 0.78m, 1.04m, lateral: -0.45, -0.25, 0.25, 0.45, y = 0.92m)
+    const p1Rows = [0.74, 0.96];
+    const colsLeft = [-0.45, -0.25];
+    const colsRight = [0.25, 0.45];
 
     this.p1SlotPositions = [
-      new THREE.Vector3(colsLeft[0], 0.96, p1Rows[0]),
-      new THREE.Vector3(colsLeft[1], 0.96, p1Rows[0]),
-      new THREE.Vector3(colsLeft[0], 0.96, p1Rows[1]),
-      new THREE.Vector3(colsLeft[1], 0.96, p1Rows[1]),
-      new THREE.Vector3(colsRight[0], 0.96, p1Rows[0]),
-      new THREE.Vector3(colsRight[1], 0.96, p1Rows[0]),
-      new THREE.Vector3(colsRight[0], 0.96, p1Rows[1]),
-      new THREE.Vector3(colsRight[1], 0.96, p1Rows[1]),
+      new THREE.Vector3(colsLeft[0], 0.92, p1Rows[0]),
+      new THREE.Vector3(colsLeft[1], 0.92, p1Rows[0]),
+      new THREE.Vector3(colsLeft[0], 0.92, p1Rows[1]),
+      new THREE.Vector3(colsLeft[1], 0.92, p1Rows[1]),
+      new THREE.Vector3(colsRight[0], 0.92, p1Rows[0]),
+      new THREE.Vector3(colsRight[1], 0.92, p1Rows[0]),
+      new THREE.Vector3(colsRight[0], 0.92, p1Rows[1]),
+      new THREE.Vector3(colsRight[1], 0.92, p1Rows[1]),
     ];
 
-    const p2Rows = [-1.4, -2.2];
+    const p2Rows = [-0.74, -0.96];
     this.p2SlotPositions = [
-      new THREE.Vector3(colsLeft[0], 0.96, p2Rows[0]),
-      new THREE.Vector3(colsLeft[1], 0.96, p2Rows[0]),
-      new THREE.Vector3(colsLeft[0], 0.96, p2Rows[1]),
-      new THREE.Vector3(colsLeft[1], 0.96, p2Rows[1]),
-      new THREE.Vector3(colsRight[0], 0.96, p2Rows[0]),
-      new THREE.Vector3(colsRight[1], 0.96, p2Rows[0]),
-      new THREE.Vector3(colsRight[0], 0.96, p2Rows[1]),
-      new THREE.Vector3(colsRight[1], 0.96, p2Rows[1]),
+      new THREE.Vector3(colsLeft[0], 0.92, p2Rows[0]),
+      new THREE.Vector3(colsLeft[1], 0.92, p2Rows[0]),
+      new THREE.Vector3(colsLeft[0], 0.92, p2Rows[1]),
+      new THREE.Vector3(colsLeft[1], 0.92, p2Rows[1]),
+      new THREE.Vector3(colsRight[0], 0.92, p2Rows[0]),
+      new THREE.Vector3(colsRight[1], 0.92, p2Rows[0]),
+      new THREE.Vector3(colsRight[0], 0.92, p2Rows[1]),
+      new THREE.Vector3(colsRight[1], 0.92, p2Rows[1]),
     ];
   }
 
   private buildSelfTargetReticle(ownerSeat: 1 | 2): THREE.Group {
     const group = new THREE.Group();
     const zSign = ownerSeat === 1 ? 1 : -1;
-    group.position.set(0, 1.24, zSign * 2.58);
+    group.position.set(0, 1.02, zSign * 1.12);
     if (ownerSeat === 2) {
       group.rotation.y = Math.PI;
     }
@@ -2661,7 +2646,7 @@ export class Buckshot3DEngine {
     });
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.28, 0.35, 24),
+      new THREE.RingGeometry(0.09, 0.12, 24),
       cyanMat
     );
     ring.rotation.x = -Math.PI / 3;
@@ -2678,19 +2663,19 @@ export class Buckshot3DEngine {
       depthTest: false,
     });
     const badge = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.75, 0.44),
+      new THREE.PlaneGeometry(0.58, 0.15),
       badgeMat
     );
-    badge.position.set(0, 0.24, 0);
+    badge.position.set(0, 0.09, 0);
     badge.rotation.x = -0.35;
     badge.renderOrder = 12;
     group.add(badge);
 
     const hitBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 0.9, 1.05),
+      new THREE.BoxGeometry(0.62, 0.32, 0.36),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    hitBox.position.set(0, 0.15, 0);
+    hitBox.position.set(0, 0.05, 0);
     hitBox.userData = { hitType: "target_self" };
     group.add(hitBox);
 
@@ -2740,7 +2725,25 @@ export class Buckshot3DEngine {
     });
 
     // 1. MASA ÜSTÜ (Kabartmalı Kirli Yeşil Çuha + Perçinli Ağır Demir Çerçeve)
-    const tableGeo = new THREE.BoxGeometry(6.2, 0.16, 6.2);
+    // Sekizgen masa: dış yarıçap TAM 1.38m, kalınlık 0.08m, üst yüzey y = 0.90m
+    const OCT_R = 1.38;
+    const tableGeo = new THREE.CylinderGeometry(OCT_R, OCT_R, 0.08, 8);
+    tableGeo.rotateY(Math.PI / 8);
+    {
+      const posAttr = tableGeo.attributes.position;
+      const normAttr = tableGeo.attributes.normal;
+      const uvAttr = tableGeo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        if (normAttr.getY(i) > 0.5) {
+          uvAttr.setXY(
+            i,
+            0.5 + posAttr.getX(i) / (2 * OCT_R),
+            0.5 - posAttr.getZ(i) / (2 * OCT_R)
+          );
+        }
+      }
+      uvAttr.needsUpdate = true;
+    }
     const feltSurfaceMat = new THREE.MeshStandardMaterial({
       map: feltTex.map,
       bumpMap: feltTex.bumpMap,
@@ -2749,16 +2752,9 @@ export class Buckshot3DEngine {
       roughness: 0.88,
       metalness: 0.05,
     });
-    const tableMaterials = [
-      rustMetalMat,
-      rustMetalMat,
-      feltSurfaceMat,
-      rustMetalMat,
-      rustMetalMat,
-      rustMetalMat,
-    ];
+    const tableMaterials = [rustMetalMat, feltSurfaceMat, rustMetalMat];
     const tableMesh = new THREE.Mesh(tableGeo, tableMaterials);
-    tableMesh.position.set(0, 0.88, 0);
+    tableMesh.position.set(0, 0.86, 0);
     tableMesh.receiveShadow = true;
     tableMesh.userData = { hitType: "table_cancel" };
     tableMesh.matrixAutoUpdate = false;
@@ -2769,33 +2765,27 @@ export class Buckshot3DEngine {
     // Sabit arka plan objelerini tek grupta topla ve matrixAutoUpdate = false ile FPS koru
     const staticDecor = new THREE.Group();
 
-    // Masa Kenar Demir Bordürleri ve Metal Perçinler (Rivets)
-    const rimFB = new THREE.BoxGeometry(6.48, 0.24, 0.2);
-    const rimNorth = new THREE.Mesh(rimFB, rustMetalMat);
-    rimNorth.position.set(0, 0.91, -3.16);
-    const rimSouth = new THREE.Mesh(rimFB, rustMetalMat);
-    rimSouth.position.set(0, 0.91, 3.16);
-
-    const rimLR = new THREE.BoxGeometry(0.2, 0.24, 6.48);
-    const rimWest = new THREE.Mesh(rimLR, rustMetalMat);
-    rimWest.position.set(-3.16, 0.91, 0);
-    const rimEast = new THREE.Mesh(rimLR, rustMetalMat);
-    rimEast.position.set(3.16, 0.91, 0);
-    staticDecor.add(rimNorth, rimSouth, rimWest, rimEast);
-
-    const rivetGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.03, 8);
-    for (let r = -2.8; r <= 2.8; r += 0.7) {
-      [-3.16, 3.16].forEach((rz) => {
-        const rv = new THREE.Mesh(rivetGeo, darkIronMat);
-        rv.position.set(r, 1.035, rz);
-        staticDecor.add(rv);
-      });
-      [-3.16, 3.16].forEach((rx) => {
-        const rv = new THREE.Mesh(rivetGeo, darkIronMat);
-        rv.position.set(rx, 1.035, r);
-        staticDecor.add(rv);
-      });
+    // Masa kenar çerçevesi ve perçinler: yüzeyden yukarı taşmaz (y <= 0.905)
+    const edgeDist = OCT_R * Math.cos(Math.PI / 8);
+    const sideLen = 2 * OCT_R * Math.sin(Math.PI / 8) + 0.04;
+    for (let e = 0; e < 8; e++) {
+      const edgeGroup = new THREE.Group();
+      edgeGroup.rotation.y = (e * Math.PI) / 4;
+      const rim = new THREE.Mesh(
+        new THREE.BoxGeometry(sideLen, 0.085, 0.055),
+        rustMetalMat
+      );
+      rim.position.set(0, 0.86, edgeDist + 0.02);
+      edgeGroup.add(rim);
+      this.scene.add(edgeGroup);
     }
+
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.58, 0.82, 16),
+      darkIronMat
+    );
+    pedestal.position.set(0, 0.41, 0);
+    this.scene.add(pedestal);
 
     // 2. KABARTMALI KİRLİ TUĞLA DUVARLAR VE ZEMİN (bumpScale: 0.06)
     const roomGeo = new THREE.BoxGeometry(15.6, 8.8, 15.6);
@@ -2808,7 +2798,7 @@ export class Buckshot3DEngine {
       side: THREE.BackSide,
     });
     const roomMesh = new THREE.Mesh(roomGeo, roomMat);
-    roomMesh.position.set(0, 3.8, 0);
+    roomMesh.position.set(0, 4.4, 0);
     staticDecor.add(roomMesh);
 
     // 3. TAVAN ÇELİK I-KİRİŞLER, OLUKLU SAC PANELLER VE SARKAN ANA TUNGSTEN LAMBA
@@ -3213,24 +3203,8 @@ export class Buckshot3DEngine {
     staticDecor.add(buildEndWallSet(-1));
     staticDecor.add(buildEndWallSet(1));
 
-    // Her iki oyuncunun tam ön ortasında masa içi gömülü siyah dikdörtgen kuyu çerçevesi (Recessed Black Hatch Pit)
-    const pitMat = new THREE.MeshBasicMaterial({ color: 0x020203 });
-    [-1.82, 1.82].forEach((hz) => {
-      const pitSurface = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.06, 0.72),
-        pitMat
-      );
-      pitSurface.rotation.x = -Math.PI / 2;
-      pitSurface.position.set(0, 0.963, hz);
-      staticDecor.add(pitSurface);
+    // Siyah gömme hazne oyukları masa dokusunda (u * 1.02) çizili — ayrı kutu/çukur mesh'i YOK.
 
-      const rimFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.12, 0.024, 0.78),
-        darkIronMat
-      );
-      rimFrame.position.set(0, 0.954, hz);
-      staticDecor.add(rimFrame);
-    });
 
     // Yan duvarlarda (-X ve +X) boydan boya uzanan çelik borular
     [-6.8, 6.8].forEach((wx) => {
@@ -3244,6 +3218,8 @@ export class Buckshot3DEngine {
     });
 
     // Tüm sabit dekor objelerinde matrixAutoUpdate = false uygulayarak akıllı tahtada 60 FPS hızı koru
+    // Oda dekorunu 6.0m x 3.5m x 6.0m kompakt tuğla odaya sığdır (duvarlar ±3.0m)
+    staticDecor.scale.set(6.0 / 15.6, 3.5 / 8.8, 6.0 / 15.6);
     staticDecor.traverse((obj) => {
       const m = obj as THREE.Mesh;
       if (m.isMesh) {
@@ -3257,7 +3233,6 @@ export class Buckshot3DEngine {
 
     // 7. MASANIN SAĞINDAKİ 4 BOBİNLİ PASLI CRT MONİTÖR & DEFİBRİLATÖR ŞARJ ÜNİTESİ (Video-Accurate 4-Coil CRT)
     const monGroup = new THREE.Group();
-    monGroup.position.set(2.46, 1.42, 0);
 
     const crtBodyMat = new THREE.MeshStandardMaterial({
       map: rustTex.map,
@@ -3372,7 +3347,15 @@ export class Buckshot3DEngine {
     this.cutWireSparkMesh.visible = false;
     monGroup.add(this.cutWireSparkMesh);
 
+    // Her oyuncunun sol-ön köşesinde (radial 1.18m, lateral -0.56m, y = 0.98m) kendi kamerasına dönük ⚡ monitör
+    monGroup.scale.setScalar(0.3);
+    monGroup.position.set(-0.56, 0.98, 1.18);
+    monGroup.rotation.y = Math.PI / 2;
     this.scene.add(monGroup);
+    const monGroupP2 = monGroup.clone(true);
+    monGroupP2.position.set(0.56, 0.98, -1.18);
+    monGroupP2.rotation.y = -Math.PI / 2;
+    this.scene.add(monGroupP2);
     this.updateCrtScreenCanvas();
   }
 
@@ -3506,7 +3489,9 @@ export class Buckshot3DEngine {
   // ============================================================================
   private build3DShotgun(): THREE.Group {
     const gun = new THREE.Group();
-    gun.position.set(0, 1.07, 0);
+    gun.position.set(0, 0.96, 0);
+    // 2.7m'lik model -> 0.82m uzunluğunda gerçek ölçek
+    gun.scale.setScalar(0.3);
 
     const walnutTex = createWalnutWoodTextures();
     const steelTex = createBrushedSteelTexture();
@@ -3865,7 +3850,8 @@ export class Buckshot3DEngine {
     const root = new THREE.Group();
     const zSign = ownerSeat === 1 ? 1 : -1;
     // Başlangıçta her oyuncunun tam ön ortasındaki gömülü siyah çukurda (z = ±1.82) gizli durur
-    root.position.set(0, 0.22, zSign * 1.82);
+    root.position.set(0, 0.22, zSign * 1.02);
+    root.scale.setScalar(0.283); // 0.92 x 0.64 -> 0.26m x 0.18m
     if (ownerSeat === 2) {
       root.rotation.y = Math.PI;
     }
@@ -4025,7 +4011,8 @@ export class Buckshot3DEngine {
   private buildDefibPaddlesRig(ownerSeat: 1 | 2): DefibPaddlesRig {
     const root = new THREE.Group();
     const zSign = ownerSeat === 1 ? 1 : -1;
-    root.position.set(0, 3.12, zSign * 3.85);
+    root.position.set(0, 1.12, zSign * 1.4);
+    root.scale.setScalar(0.4);
     if (ownerSeat === 2) {
       root.rotation.y = Math.PI;
     }
@@ -4209,8 +4196,8 @@ export class Buckshot3DEngine {
         const isP1 = entry.ownerSeat === 1;
         const startPos = new THREE.Vector3(
           0,
-          0.92,
-          isP1 ? 1.82 : -1.82
+          1.0,
+          isP1 ? 1.02 : -1.02
         );
         const targetPos = (
           isP1
@@ -4221,7 +4208,7 @@ export class Buckshot3DEngine {
         // Sandık içinden masa karesine parabolik Bezier yay rotası
         const midControl = new THREE.Vector3(
           targetPos.x * 0.55,
-          1.78,
+          1.22,
           (startPos.z + targetPos.z) * 0.5
         );
         const curve = new THREE.QuadraticBezierCurve3(
@@ -4232,7 +4219,7 @@ export class Buckshot3DEngine {
 
         const mesh = create3DItemModel(entry.itemKey);
         mesh.position.copy(startPos);
-        mesh.scale.setScalar(0.72);
+        mesh.scale.setScalar(0.2);
         mesh.visible = false; // Sırası gelene kadar sandığın içinde gizli
         this.scene.add(mesh);
 
@@ -4256,7 +4243,7 @@ export class Buckshot3DEngine {
 
   // Eşya tebeşir kareye oturduğunda çıkan 3D toz halkası (Dust Ring)
   private spawnDustRing(pos: THREE.Vector3): void {
-    const ringGeo = new THREE.RingGeometry(0.14, 0.24, 20);
+    const ringGeo = new THREE.RingGeometry(0.05, 0.09, 20);
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xd6d3d1,
       transparent: true,
@@ -4266,7 +4253,7 @@ export class Buckshot3DEngine {
     });
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
     ringMesh.rotation.x = -Math.PI / 2;
-    ringMesh.position.set(pos.x, 0.972, pos.z);
+    ringMesh.position.set(pos.x, 0.915, pos.z);
     this.scene.add(ringMesh);
     this.dustRings.push({ mesh: ringMesh, progress: 0 });
   }
@@ -4278,12 +4265,12 @@ export class Buckshot3DEngine {
     for (let i = 0; i < count; i++) {
       const shType = shells[i];
       const startPos = new THREE.Vector3(
-        -2.32,
-        1.06,
-        -0.82 + i * 0.24
+        -0.88,
+        1.0,
+        (-0.82 + i * 0.24) * 0.35
       );
-      const endPos = new THREE.Vector3(0, 1.09, 0.05);
-      const ctrlPos = new THREE.Vector3(-1.1, 1.58, -0.35 + i * 0.08);
+      const endPos = new THREE.Vector3(0, 1.0, 0.0);
+      const ctrlPos = new THREE.Vector3(-0.45, 1.3, (-0.35 + i * 0.08) * 0.35);
       const curve = new THREE.QuadraticBezierCurve3(startPos, ctrlPos, endPos);
 
       setTimeout(() => {
@@ -4409,14 +4396,14 @@ export class Buckshot3DEngine {
         this.ejectedShells.forEach((es) => this.scene.remove(es.mesh));
         this.ejectedShells = [];
 
-        this.shellTrayTargetX = -2.32;
+        this.shellTrayTargetX = -0.88;
         next.revealShells.forEach((shType, idx) => {
           const shMesh = this.create3DShellMesh(shType);
           shMesh.position.set(0, 0.08, -0.82 + idx * 0.24);
           this.shellTrayGroup.add(shMesh);
         });
       } else {
-        this.shellTrayTargetX = -3.45;
+        this.shellTrayTargetX = -1.9;
       }
     }
 
@@ -4479,6 +4466,7 @@ export class Buckshot3DEngine {
     ): THREE.Group => {
       const wrapper = new THREE.Group();
       wrapper.position.copy(pos);
+      wrapper.scale.setScalar(0.34);
       if (trayOwner === 2) {
         wrapper.rotation.y = Math.PI;
       }
@@ -4610,15 +4598,16 @@ export class Buckshot3DEngine {
   public triggerPumpEjectShell(type: ShellType): void {
     this.pumpOffsetZ = -0.25;
     const shellMesh = this.create3DShellMesh(type);
-    shellMesh.position.set(0.08, 1.15, 0);
+    shellMesh.scale.setScalar(0.35);
+    shellMesh.position.set(0.04, 1.05, 0);
     this.scene.add(shellMesh);
 
     this.ejectedShells.push({
       mesh: shellMesh,
       vel: new THREE.Vector3(
-        0.045 + Math.random() * 0.04,
-        0.08 + Math.random() * 0.03,
-        (Math.random() - 0.5) * 0.06
+        0.012 + Math.random() * 0.012,
+        0.025 + Math.random() * 0.01,
+        (Math.random() - 0.5) * 0.018
       ),
       rotVel: new THREE.Vector3(0.24, 0.36 * (Math.random() - 0.5), 0.28),
       settled: false,
@@ -4643,6 +4632,7 @@ export class Buckshot3DEngine {
 
     const animModel = create3DItemModel(itemKey);
     animModel.position.copy(startVec);
+    animModel.scale.setScalar(0.5);
     if (userSeat === 2) {
       animModel.rotation.y = Math.PI;
     }
@@ -4657,14 +4647,14 @@ export class Buckshot3DEngine {
       itemKey === "handcuffs";
 
     const targetVec = isGunTableItem
-      ? new THREE.Vector3(0, 1.35, zSign * 0.25)
-      : new THREE.Vector3(0, 2.72, zSign * 3.45);
+      ? new THREE.Vector3(0, 1.12, zSign * 0.3)
+      : new THREE.Vector3(0, 1.35, zSign * 1.0);
 
     const sideSign = startVec.x < 0 ? -1 : 1;
     const tossVec = new THREE.Vector3(
-      sideSign * 4.2,
-      -0.65,
-      zSign * 1.6
+      sideSign * 1.5,
+      0.45,
+      zSign * 1.3
     );
 
     this.activeItemAnim = {
@@ -4687,16 +4677,17 @@ export class Buckshot3DEngine {
         this.scene.remove(this.sawingHandsawMesh);
       }
       this.sawingHandsawMesh = create3DItemModel("handsaw");
+      this.sawingHandsawMesh.scale.setScalar(0.4);
       this.scene.add(this.sawingHandsawMesh);
 
-      this.spawnSparks(new THREE.Vector3(0, 1.22, 0.45), 0xf97316, 32);
+      this.spawnSparks(new THREE.Vector3(0.22, 1.02, 0.1), 0xf97316, 32);
     } else if (itemKey === "inverter") {
-      this.spawnSparks(new THREE.Vector3(0, 1.2, 0), 0xa855f7, 24);
+      this.spawnSparks(new THREE.Vector3(0, 1.05, 0), 0xa855f7, 24);
     }
   }
 
   private spawnGunpowderSmoke(origin: THREE.Vector3): void {
-    const smokeGeo = new THREE.DodecahedronGeometry(0.16, 0);
+    const smokeGeo = new THREE.DodecahedronGeometry(0.07, 0);
     for (let i = 0; i < 16; i++) {
       const shade = 0x57534e;
       const mat = new THREE.MeshBasicMaterial({
@@ -4741,8 +4732,8 @@ export class Buckshot3DEngine {
       this.flashFramesRemaining = 2;
       this.muzzleLight.intensity = isSawedOff ? 48 : 34;
 
-      const barrelTipZ = targetSeat === 1 ? 1.15 : -1.15;
-      const muzzlePos = new THREE.Vector3(0, 1.38, barrelTipZ);
+      const barrelTipZ = targetSeat === 1 ? 0.38 : -0.38;
+      const muzzlePos = new THREE.Vector3(0, 1.1, barrelTipZ);
       this.muzzleLight.position.copy(muzzlePos);
 
       this.spawnSparks(muzzlePos, 0xff6b00, isSawedOff ? 40 : 26);
@@ -4971,14 +4962,14 @@ export class Buckshot3DEngine {
       if (tSeq <= this.crateRiseDur) {
         const p = Math.min(1, tSeq / this.crateRiseDur);
         const easeOut = 1 - Math.pow(1 - p, 3);
-        const curY = THREE.MathUtils.lerp(0.24, 0.94, easeOut);
+        const curY = THREE.MathUtils.lerp(0.24, 0.93, easeOut);
         this.crateP1.root.position.y = curY;
         this.crateP2.root.position.y = curY;
       }
       // Aşama 2 (0.45 - 0.75 sn): Mandal Kurtulması & Demir Kapak Açılışı (-115°)
       else if (tSeq <= openEnd) {
-        this.crateP1.root.position.y = 0.94;
-        this.crateP2.root.position.y = 0.94;
+        this.crateP1.root.position.y = 0.93;
+        this.crateP2.root.position.y = 0.93;
         if (!this.crateLidSoundPlayed) {
           this.crateLidSoundPlayed = true;
           sound.playCrateLidOpen();
@@ -4995,8 +4986,8 @@ export class Buckshot3DEngine {
       }
       // Aşama 3: Eşyaların Tek Tek Sandıktan Çıkıp Masaya Konması
       else if (tSeq <= itemsEnd) {
-        this.crateP1.root.position.y = 0.94;
-        this.crateP2.root.position.y = 0.94;
+        this.crateP1.root.position.y = 0.93;
+        this.crateP2.root.position.y = 0.93;
         this.crateP1.lidPivot.rotation.x = -2.007;
         this.crateP2.lidPivot.rotation.x = -2.007;
       }
@@ -5016,7 +5007,7 @@ export class Buckshot3DEngine {
 
         if (p > 0.32) {
           const downP = (p - 0.32) / 0.68;
-          const curY = THREE.MathUtils.lerp(0.94, 0.22, downP * downP);
+          const curY = THREE.MathUtils.lerp(0.93, 0.22, downP * downP);
           this.crateP1.root.position.y = curY;
           this.crateP2.root.position.y = curY;
         }
@@ -5055,7 +5046,7 @@ export class Buckshot3DEngine {
 
         fl.curve.getPoint(smoothP, fl.mesh.position);
         // Scale 0.72 -> 1.0
-        const sc = THREE.MathUtils.lerp(0.72, 1.0, smoothP);
+        const sc = THREE.MathUtils.lerp(0.2, 0.34, smoothP);
         fl.mesh.scale.setScalar(sc);
 
         // Havada hafif dönüş
@@ -5092,7 +5083,7 @@ export class Buckshot3DEngine {
         const b = this.p1SlotBounce[i] / 0.36;
         const m1 = this.p1ItemMeshes[i];
         if (m1) {
-          const bounceY = Math.abs(Math.sin(b * Math.PI * 2.5)) * b * 0.14;
+          const bounceY = Math.abs(Math.sin(b * Math.PI * 2.5)) * b * 0.05;
           m1.position.y = this.p1SlotPositions[i].y + bounceY;
         }
       }
@@ -5101,7 +5092,7 @@ export class Buckshot3DEngine {
         const b = this.p2SlotBounce[i] / 0.36;
         const m2 = this.p2ItemMeshes[i];
         if (m2) {
-          const bounceY = Math.abs(Math.sin(b * Math.PI * 2.5)) * b * 0.14;
+          const bounceY = Math.abs(Math.sin(b * Math.PI * 2.5)) * b * 0.05;
           m2.position.y = this.p2SlotPositions[i].y + bounceY;
         }
       }
@@ -5169,12 +5160,12 @@ export class Buckshot3DEngine {
     if (this.sawingTimer > 0) {
       this.sawingTimer -= dt;
       if (this.sawingHandsawMesh) {
-        const stroke = Math.sin(elapsed * 42) * 0.16;
-        this.sawingHandsawMesh.position.set(stroke, 1.25, 0.35);
+        const stroke = Math.sin(elapsed * 42) * 0.05;
+        this.sawingHandsawMesh.position.set(0.22 + stroke, 1.08, 0.1);
         this.sawingHandsawMesh.rotation.set(0, Math.PI / 2, -0.2);
       }
       if (Math.random() < 0.65) {
-        this.spawnSparks(new THREE.Vector3(0, 1.2, 0.35), 0xf97316, 3);
+        this.spawnSparks(new THREE.Vector3(0.22, 1.02, 0.1), 0xf97316, 3);
       }
       if (this.sawingTimer <= 0) {
         if (this.sawingHandsawMesh) {
@@ -5185,11 +5176,12 @@ export class Buckshot3DEngine {
         this.cutBarrelRingMesh.visible = true;
 
         const fallingMesh = this.buildSeveredBarrelPiece();
-        fallingMesh.position.set(0.35, 1.25, 0.15);
+        fallingMesh.scale.setScalar(0.3);
+        fallingMesh.position.set(0.3, 1.05, 0.1);
         this.scene.add(fallingMesh);
         this.fallingBarrelPiece = {
           mesh: fallingMesh,
-          vel: new THREE.Vector3(0.025, 0.055, 0.018),
+          vel: new THREE.Vector3(0.007, 0.016, 0.01),
           rotVel: new THREE.Vector3(0.18, 0.22, 0.28),
           bounces: 0,
           settled: false,
@@ -5200,13 +5192,13 @@ export class Buckshot3DEngine {
     if (this.fallingBarrelPiece && !this.fallingBarrelPiece.settled) {
       const fb = this.fallingBarrelPiece;
       fb.mesh.position.add(fb.vel);
-      fb.vel.y -= 0.0065;
+      fb.vel.y -= 0.0018;
       fb.mesh.rotation.x += fb.rotVel.x;
       fb.mesh.rotation.y += fb.rotVel.y;
       fb.mesh.rotation.z += fb.rotVel.z;
 
-      if (fb.mesh.position.y <= 0.99) {
-        fb.mesh.position.y = 0.99;
+      if (fb.mesh.position.y <= 0.93) {
+        fb.mesh.position.y = 0.93;
         fb.bounces += 1;
         if (fb.bounces === 1) {
           sound.playShellCasingDrop();
@@ -5226,33 +5218,33 @@ export class Buckshot3DEngine {
 
     // 6. Pompalı Tüfek Konum ve Sağ Omuz FPS Nişan Alma Fiziği (Boştayken beyaz tebeşir çember içinde hafif çapraz durur)
     let targetGunX = 0;
-    let targetGunY = 1.07;
+    let targetGunY = 0.96;
     let targetGunZ = 0;
     let targetGunRotY = Math.PI / 2 + 0.26;
     let targetGunRotX = 0;
 
     if (st.gunAim === "p2") {
-      targetGunX = 0.22;
-      targetGunY = 1.56;
-      targetGunZ = 0.15;
+      targetGunX = 0.06;
+      targetGunY = 1.1;
+      targetGunZ = 0.1;
       targetGunRotY = Math.PI;
       targetGunRotX = -0.06;
     } else if (st.gunAim === "p1") {
-      targetGunX = -0.22;
-      targetGunY = 1.56;
-      targetGunZ = -0.15;
+      targetGunX = -0.06;
+      targetGunY = 1.1;
+      targetGunZ = -0.1;
       targetGunRotY = 0;
       targetGunRotX = -0.06;
     } else if (st.gunPickedUpBy === 1) {
-      targetGunX = 0.24;
-      targetGunY = 1.46;
-      targetGunZ = 0.68;
+      targetGunX = 0.1;
+      targetGunY = 1.06;
+      targetGunZ = 0.32;
       targetGunRotY = Math.PI * 0.96;
       targetGunRotX = -0.05;
     } else if (st.gunPickedUpBy === 2) {
-      targetGunX = -0.24;
-      targetGunY = 1.46;
-      targetGunZ = -0.68;
+      targetGunX = -0.1;
+      targetGunY = 1.06;
+      targetGunZ = -0.32;
       targetGunRotY = Math.PI * 0.04;
       targetGunRotX = -0.05;
     }
@@ -5318,32 +5310,32 @@ export class Buckshot3DEngine {
       const zSign = seat === 1 ? 1 : -1;
 
       // Vurulan karakter 1.5 saniye boyunca #000000 zifiri karanlık boşluğun derinliğine savrulur ve sonra geri çıkar
-      const voidDepth = voidTimer > 0.35 ? 2.85 : 0;
-      const leanZ = isAimedAtMe ? 0.36 : isMyTurn ? -0.18 : 0;
+      const voidDepth = voidTimer > 0.35 ? 0.9 : 0;
+      const leanZ = isAimedAtMe ? 0.1 : isMyTurn ? -0.05 : 0;
       const targetRootZ =
-        zSign * (4.18 + leanZ + hitRecoil * 1.45 + voidDepth);
+        zSign * (1.52 + leanZ + hitRecoil * 0.2 + voidDepth);
       av.root.position.z = THREE.MathUtils.lerp(
         av.root.position.z,
         targetRootZ,
         dt * 7.5
       );
 
-      const flinchTremor = isAimedAtMe ? Math.sin(elapsed * 30) * 0.025 : 0;
+      const flinchTremor = isAimedAtMe ? Math.sin(elapsed * 30) * 0.008 : 0;
       const flinchTiltZ = isAimedAtMe ? 0.14 : 0;
 
       av.maskGroup.position.y =
-        2.98 +
-        Math.sin(elapsed * 2.2 + phaseOff) * 0.05 -
-        hitRecoil * 0.45 -
-        (voidTimer > 0.35 ? 0.65 : 0);
+        1.3 +
+        Math.sin(elapsed * 2.2 + phaseOff) * 0.012 -
+        hitRecoil * 0.06 -
+        (voidTimer > 0.35 ? 0.22 : 0);
       av.maskGroup.position.x = flinchTremor;
       av.maskGroup.rotation.z =
         Math.sin(elapsed * 1.4 + phaseOff) * 0.035 + flinchTiltZ;
-      av.maskGroup.rotation.x = -hitRecoil * 0.75 + (isAimedAtMe ? -0.12 : 0);
+      av.maskGroup.rotation.x = -hitRecoil * 0.3 + (isAimedAtMe ? -0.12 : 0);
 
       av.torsoGroup.position.y =
-        1.85 + Math.sin(elapsed * 2.2 + phaseOff) * 0.03;
-      av.torsoGroup.rotation.x = -hitRecoil * 0.42;
+        1.05 + Math.sin(elapsed * 2.2 + phaseOff) * 0.01;
+      av.torsoGroup.rotation.x = -hitRecoil * 0.2;
 
       if (av.targetReticleGroup.visible) {
         av.targetReticleGroup.children[0].rotation.z = elapsed * 1.6;
@@ -5358,9 +5350,9 @@ export class Buckshot3DEngine {
       if (isCuffed) {
         // Kelepçelenen oyuncunun iki eli yan yana gelir ve 3D demir kelepçe bileklerine kilitlenip çaresizce titrer!
         const cuffShake = Math.sin(elapsed * 28 + phaseOff) * 0.025;
-        leftTarget.set(-0.28 + cuffShake, 1.18, 1.65);
-        rightTarget.set(0.28 - cuffShake, 1.18, 1.65);
-        av.cuffsGroup.position.set(cuffShake * 0.5, 1.18, 1.65);
+        leftTarget.set(-0.1 + cuffShake, 1.02, 0.2);
+        rightTarget.set(0.1 - cuffShake, 1.02, 0.2);
+        av.cuffsGroup.position.set(cuffShake * 0.5, 0.0, 0.0);
         av.cuffsGroup.rotation.z = cuffShake * 1.8;
       } else if (crateGrabWorld) {
         const localGrab = av.root.worldToLocal(crateGrabWorld.clone());
@@ -5383,18 +5375,18 @@ export class Buckshot3DEngine {
           rightTarget.copy(localTarget);
         }
       } else if (isHoldingShotgun) {
-        leftTarget.set(-0.32, 1.38, 2.75);
-        rightTarget.set(0.32, 1.38, 2.45);
+        leftTarget.set(-0.1, 1.06, 1.05);
+        rightTarget.set(0.1, 1.06, 1.25);
       } else if (isAimedAtMe) {
-        leftTarget.set(-0.78, 1.85, 0.92);
-        rightTarget.set(0.78, 1.85, 0.92);
+        leftTarget.set(-0.3, 1.38, 0.3);
+        rightTarget.set(0.3, 1.38, 0.3);
       } else if (isMyTurn) {
-        leftTarget.z += 0.32;
-        rightTarget.z += 0.32;
+        leftTarget.z += 0.1;
+        rightTarget.z += 0.1;
       }
 
-      leftTarget.y += Math.sin(elapsed * 2.6 + phaseOff) * 0.035;
-      rightTarget.y += Math.cos(elapsed * 2.6 + phaseOff) * 0.035;
+      leftTarget.y += Math.sin(elapsed * 2.6 + phaseOff) * 0.01;
+      rightTarget.y += Math.cos(elapsed * 2.6 + phaseOff) * 0.01;
 
       av.leftHand.position.lerp(leftTarget, dt * 11);
       av.rightHand.position.lerp(rightTarget, dt * 11);
@@ -5522,13 +5514,13 @@ export class Buckshot3DEngine {
     this.ejectedShells.forEach((sh) => {
       if (sh.settled) return;
       sh.mesh.position.add(sh.vel);
-      sh.vel.y -= 0.0055;
+      sh.vel.y -= 0.0016;
       sh.mesh.rotation.x += sh.rotVel.x;
       sh.mesh.rotation.y += sh.rotVel.y;
       sh.mesh.rotation.z += sh.rotVel.z;
 
-      if (sh.mesh.position.y <= 0.99) {
-        sh.mesh.position.y = 0.99;
+      if (sh.mesh.position.y <= 0.93) {
+        sh.mesh.position.y = 0.93;
         sh.bounces += 1;
         if (sh.bounces === 1) {
           sound.playShellCasingDrop();
@@ -5593,57 +5585,59 @@ export class Buckshot3DEngine {
     const bobX2 = Math.cos(elapsed * 0.9 + 1.5) * 0.022;
 
     const isDuel = st.mode === "duel";
-    const baseCamY = isDuel ? 3.64 : 3.48;
-    const baseCamZ = isDuel ? 5.24 : 4.88;
+    void isDuel;
+    // Kesin kamera: (u * 1.66, 1.68) -> lookAt (-u * 0.10, 0.95)
+    const baseCamY = 1.68;
+    const baseCamZ = 1.66;
 
     const p1BasePos = isRevealing
-      ? new THREE.Vector3(-1.35, 2.38, 1.92)
+      ? new THREE.Vector3(-0.7, 1.55, 1.3)
       : isMonitorCutIn
-      ? new THREE.Vector3(0.95, 2.18, 1.65)
+      ? new THREE.Vector3(0.3, 1.4, 1.55)
       : new THREE.Vector3(
           bobX1,
-          baseCamY + bobY1 - p1ActionLean * 0.14 + this.cam1Knockback * 0.55,
-          baseCamZ - p1ActionLean * 0.36 + this.cam1Knockback * 1.35
+          baseCamY + bobY1 - p1ActionLean * 0.05 + this.cam1Knockback * 0.18,
+          baseCamZ - p1ActionLean * 0.1 + this.cam1Knockback * 0.4
         );
     const p1LookTarget = isRevealing
-      ? new THREE.Vector3(-2.32, 1.02, 0)
+      ? new THREE.Vector3(-0.9, 0.95, 0)
       : isMonitorCutIn
-      ? new THREE.Vector3(2.38, 1.44, 0)
+      ? new THREE.Vector3(-0.56, 1.0, 1.18)
       : new THREE.Vector3(
           bobX1 * 0.4,
-          1.38 + p1ActionLean * 0.12 + this.cam1Knockback * 1.4,
-          -0.35
+          0.95 + p1ActionLean * 0.03 + this.cam1Knockback * 0.3,
+          -0.1
         );
 
     if (this.cam1Shake > 0) {
-      p1BasePos.x += (Math.random() - 0.5) * this.cam1Shake;
-      p1BasePos.y += (Math.random() - 0.5) * this.cam1Shake;
+      p1BasePos.x += (Math.random() - 0.5) * this.cam1Shake * 0.3;
+      p1BasePos.y += (Math.random() - 0.5) * this.cam1Shake * 0.3;
     }
     this.camP1.position.lerp(p1BasePos, dt * 7.5);
     this.camP1.lookAt(p1LookTarget);
 
     const p2BasePos = isRevealing
-      ? new THREE.Vector3(-1.35, 2.38, -1.92)
+      ? new THREE.Vector3(-0.7, 1.55, -1.3)
       : isMonitorCutIn
-      ? new THREE.Vector3(0.95, 2.18, -1.65)
+      ? new THREE.Vector3(-0.3, 1.4, -1.55)
       : new THREE.Vector3(
           bobX2,
-          baseCamY + bobY2 - p2ActionLean * 0.14 + this.cam2Knockback * 0.55,
-          -baseCamZ + p2ActionLean * 0.36 - this.cam2Knockback * 1.35
+          baseCamY + bobY2 - p2ActionLean * 0.05 + this.cam2Knockback * 0.18,
+          -baseCamZ + p2ActionLean * 0.1 - this.cam2Knockback * 0.4
         );
     const p2LookTarget = isRevealing
-      ? new THREE.Vector3(-2.32, 1.02, 0)
+      ? new THREE.Vector3(-0.9, 0.95, 0)
       : isMonitorCutIn
-      ? new THREE.Vector3(2.38, 1.44, 0)
+      ? new THREE.Vector3(0.56, 1.0, -1.18)
       : new THREE.Vector3(
           bobX2 * 0.4,
-          1.38 + p2ActionLean * 0.12 + this.cam2Knockback * 1.4,
-          0.35
+          0.95 + p2ActionLean * 0.03 + this.cam2Knockback * 0.3,
+          0.1
         );
 
     if (this.cam2Shake > 0) {
-      p2BasePos.x += (Math.random() - 0.5) * this.cam2Shake;
-      p2BasePos.y += (Math.random() - 0.5) * this.cam2Shake;
+      p2BasePos.x += (Math.random() - 0.5) * this.cam2Shake * 0.3;
+      p2BasePos.y += (Math.random() - 0.5) * this.cam2Shake * 0.3;
     }
     this.camP2.position.lerp(p2BasePos, dt * 7.5);
     this.camP2.lookAt(p2LookTarget);
@@ -5667,7 +5661,7 @@ export class Buckshot3DEngine {
       this.renderer.setScissorTest(false);
       this.renderer.autoClear = false;
       this.renderer.clear();
-      this.camP1.fov = 66;
+      this.camP1.fov = 58;
       this.camP1.aspect = w / h;
       this.camP1.updateProjectionMatrix();
       this.renderer.setViewport(0, 0, w, h);
@@ -5682,8 +5676,8 @@ export class Buckshot3DEngine {
       const aspect1 = halfW / h;
       this.camP1.fov =
         aspect1 < 1
-          ? Math.min(86, Math.round(74 / Math.max(0.78, aspect1 * 0.96)))
-          : 74;
+          ? Math.min(78, Math.round(58 / Math.max(0.78, aspect1 * 0.96)))
+          : 58;
       this.camP1.aspect = aspect1;
       this.camP1.updateProjectionMatrix();
       this.renderer.setViewport(0, 0, halfW, h);
@@ -5695,8 +5689,8 @@ export class Buckshot3DEngine {
       const aspect2 = rightW / h;
       this.camP2.fov =
         aspect2 < 1
-          ? Math.min(86, Math.round(74 / Math.max(0.78, aspect2 * 0.96)))
-          : 74;
+          ? Math.min(78, Math.round(58 / Math.max(0.78, aspect2 * 0.96)))
+          : 58;
       this.camP2.aspect = aspect2;
       this.camP2.updateProjectionMatrix();
       this.renderer.setViewport(halfW, 0, rightW, h);

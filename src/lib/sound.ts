@@ -1589,6 +1589,182 @@ class ArcadeSoundEngine {
     down.start(now + 0.04);
     down.stop(now + 0.52);
   }
+
+  // ============================================================================
+  // MONOPOLY AKILLI TAHTA PROSEDÜREL SES EFEKTLERİ
+  // ============================================================================
+
+  // Monopoly: Çift Zar Yuvarlanma Sesi (1.1sn Boyunca Yumuşak Masa Oyunu Zar Tıkırtısı)
+  public playMonopolyDiceRoll(): void {
+    if (this.muted) return;
+    this.vibrate([12, 24, 12, 28, 16]);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const hits = [0, 0.09, 0.19, 0.3, 0.42, 0.56, 0.71, 0.88, 1.05];
+    hits.forEach((off, idx) => {
+      const t = now + off;
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.createNoiseBuffer(ctx, 0.035);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(950 + idx * 85, t);
+      filter.Q.setValueAtTime(2.2, t);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.15, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(t);
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(360 + idx * 32, t);
+      osc.frequency.exponentialRampToValueAtTime(150, t + 0.04);
+      oGain.gain.setValueAtTime(0.13, t);
+      oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.045);
+    });
+  }
+
+  // Monopoly: Adım Adım Piyon Zıplama Sesi (Yükselen Ton)
+  public playMonopolyStep(stepIndex: number = 0): void {
+    if (this.muted) return;
+    this.vibrate(8);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const baseFreq = 340 + (stepIndex % 12) * 28;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.38, now + 0.055);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  // Monopoly: Satın Alma / Kira Ödeme / Maaş Alma (*Ka-Ching!* Çift Tonlu Yazar Kasa Çanı)
+  public playMonopolyCash(isPositive: boolean = true): void {
+    if (this.muted) return;
+    this.vibrate(isPositive ? [14, 24, 18] : [20, 30]);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const notes = isPositive ? [987.77, 1318.51] : [659.25, 493.88];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.26);
+
+      const bell = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bell.type = "sine";
+      bell.frequency.setValueAtTime(freq * 2, t);
+      bGain.gain.setValueAtTime(0.08, t);
+      bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      bell.connect(bGain);
+      bGain.connect(ctx.destination);
+      bell.start(t);
+      bell.stop(t + 0.2);
+    });
+  }
+
+  // Monopoly: Şans / Kamu Fonu Kart Çevirme Sesi
+  public playMonopolyCardDraw(): void {
+    this.playCardFlip();
+  }
+
+  // Monopoly: Hapse Girme Sesi (Ağır Metalik Demir Parmaklık Kilidi)
+  public playMonopolyJail(): void {
+    if (this.muted) return;
+    this.vibrate([35, 25, 45]);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Demir kapı kapanışı + metalik çubuk rezonansı
+    [0, 0.09].forEach((off, idx) => {
+      const t = now + off;
+      const clank = ctx.createOscillator();
+      const gain = ctx.createGain();
+      clank.type = idx === 0 ? "sawtooth" : "triangle";
+      clank.frequency.setValueAtTime(idx === 0 ? 480 : 820, t);
+      clank.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+      gain.gain.setValueAtTime(0.26, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      clank.connect(gain);
+      gain.connect(ctx.destination);
+      clank.start(t);
+      clank.stop(t + 0.22);
+    });
+  }
+
+  // Monopoly: Açık Artırma (İhale) Teklif / Tokmak Sesi
+  public playMonopolyGavel(): void {
+    if (this.muted) return;
+    this.vibrate(14);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  }
+
+  // Monopoly: İflas Dramatik Çöküş Sesi
+  public playMonopolyBankrupt(): void {
+    if (this.muted) return;
+    this.vibrate([40, 30, 60]);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const notes = [392.0, 349.23, 311.13, 261.63];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.92, t + 0.14);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  }
 }
 
 export const sound = new ArcadeSoundEngine();
