@@ -282,6 +282,413 @@ function CornerHollySvg({ flip = false }: { flip?: boolean }) {
   );
 }
 
+// SAĞ KENAR: Kullanıcının yüklediği görseldeki kırmızı-siyah ekose dikey yılbaşı süsleme afişi (KAPISIZ, sadece süslemeler!)
+function RightChristmasBannerSvg() {
+  return (
+    <svg
+      viewBox="0 0 150 560"
+      className="h-[78vh] max-h-[680px] w-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        {/* Kırmızı-Siyah Buffalo Ekose Deseni */}
+        <pattern
+          id="buffaloPlaid"
+          width="30"
+          height="30"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="30" height="30" fill="#991b1b" />
+          <rect width="15" height="15" fill="#dc2626" />
+          <rect x="15" y="15" width="15" height="15" fill="#09090b" />
+          <rect x="15" y="0" width="15" height="15" fill="#7f1d1d" opacity="0.85" />
+          <rect x="0" y="15" width="15" height="15" fill="#7f1d1d" opacity="0.85" />
+        </pattern>
+      </defs>
+
+      {/* Üst Asma İpi */}
+      <path d="M22 30 L75 4 L128 30" stroke="#78350f" strokeWidth="2.5" fill="none" />
+      <circle cx="75" cy="5" r="3.5" fill="#fbbf24" />
+
+      {/* Üst ve Alt Ahşap/Metal Çubuklar */}
+      <rect x="10" y="28" width="130" height="7" rx="3.5" fill="#18181b" stroke="#fbbf24" strokeWidth="1" />
+      <rect x="10" y="544" width="130" height="7" rx="3.5" fill="#18181b" stroke="#fbbf24" strokeWidth="1" />
+
+      {/* Ana Ekose Afiş Gövdesi */}
+      <rect
+        x="16"
+        y="34"
+        width="118"
+        height="512"
+        rx="4"
+        fill="url(#buffaloPlaid)"
+        stroke="#450a0a"
+        strokeWidth="2"
+      />
+      {/* Köşe Metal Halkaları */}
+      <circle cx="24" cy="42" r="3.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.2" />
+      <circle cx="126" cy="42" r="3.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.2" />
+      <circle cx="24" cy="538" r="3.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.2" />
+      <circle cx="126" cy="538" r="3.5" fill="#cbd5e1" stroke="#334155" strokeWidth="1.2" />
+
+      {/* 1. Üst Asılı Sarı Yılbaşı Işıkları */}
+      <path d="M18 42 Q75 76, 132 42" stroke="#e2e8f0" strokeWidth="2" fill="none" />
+      {[
+        { cx: 34, cy: 52 },
+        { cx: 55, cy: 61 },
+        { cx: 75, cy: 64 },
+        { cx: 95, cy: 61 },
+        { cx: 116, cy: 52 },
+      ].map((b, i) => (
+        <g key={i}>
+          <circle cx={b.cx} cy={b.cy} r="7.5" fill="#fde047" opacity="0.35" />
+          <ellipse cx={b.cx} cy={b.cy + 2} rx="4" ry="5.5" fill="#fef08a" stroke="#f59e0b" strokeWidth="1" />
+        </g>
+      ))}
+
+      {/* 2. Kurabiye Ev (Gingerbread House) + Yanan Mum */}
+      <g transform="translate(26, 86)">
+        {/* Çatı Karı */}
+        <path d="M4 28 L34 2 L64 28 Z" fill="#b45309" stroke="#fef3c7" strokeWidth="3.5" strokeLinejoin="round" />
+        {/* Ev Gövde */}
+        <rect x="11" y="27" width="46" height="36" rx="4" fill="#d97706" stroke="#fef3c7" strokeWidth="2" />
+        {/* Yuvarlak Pencere */}
+        <circle cx="34" cy="44" r="9" fill="#fef3c7" stroke="#92400e" strokeWidth="2" />
+        <line x1="34" y1="35" x2="34" y2="53" stroke="#92400e" strokeWidth="1.8" />
+        <line x1="25" y1="44" x2="43" y2="44" stroke="#92400e" strokeWidth="1.8" />
+        {/* Yanan Beyaz Mum & Yeşil Şamdan */}
+        <rect x="82" y="18" width="11" height="36" rx="3" fill="#fffbeb" stroke="#e2e8f0" strokeWidth="1" />
+        <path d="M87.5 3 C92 10, 92 16, 87.5 18 C83 16, 83 10, 87.5 3 Z" fill="#fbbf24" />
+        <path d="M87.5 8 C89.5 12, 89.5 15, 87.5 16.5 C85.5 15, 85.5 12, 87.5 8 Z" fill="#fef08a" />
+        <rect x="77" y="54" width="21" height="5" rx="2.5" fill="#15803d" />
+        <rect x="84" y="59" width="7" height="10" fill="#16a34a" />
+        <rect x="78" y="68" width="19" height="5" rx="2.5" fill="#15803d" />
+      </g>
+
+      {/* 3. İkinci Kurabiye Ev + Baston Şeker */}
+      <g transform="translate(24, 166)">
+        <path d="M2 24 L30 2 L58 24 Z" fill="#ffffff" stroke="#fde68a" strokeWidth="2" strokeLinejoin="round" />
+        <rect x="8" y="24" width="44" height="34" rx="4" fill="#c2410c" stroke="#ffffff" strokeWidth="2" />
+        <path d="M23 58 L23 42 C23 36, 37 36, 37 42 L37 58 Z" fill="#7c2d12" stroke="#fef3c7" strokeWidth="2" />
+        {/* Baston Şeker (Candy Cane) */}
+        <path
+          d="M84 56 L84 26 C84 14, 100 14, 100 25"
+          stroke="#ffffff"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M84 56 L84 26 C84 14, 100 14, 100 25"
+          stroke="#ef4444"
+          strokeWidth="8"
+          strokeDasharray="6 7"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* 4. Kırmızı Altın Kızak */}
+      <g transform="translate(26, 236)">
+        <path
+          d="M6 48 L78 48 C88 48, 92 38, 86 32"
+          stroke="#f8fafc"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <line x1="24" y1="38" x2="22" y2="48" stroke="#f8fafc" strokeWidth="3" />
+        <line x1="62" y1="38" x2="64" y2="48" stroke="#f8fafc" strokeWidth="3" />
+        <path
+          d="M8 14 C12 34, 24 40, 46 40 L74 40 C82 40, 84 28, 76 22 C66 28, 48 26, 38 18 C28 12, 16 10, 8 14 Z"
+          fill="#dc2626"
+          stroke="#fbbf24"
+          strokeWidth="2.5"
+        />
+      </g>
+
+      {/* 5. Yeşil Yılbaşı Çelengi + Kırmızı Fiyonk + Altın Çan */}
+      <g transform="translate(32, 300)">
+        <circle cx="43" cy="40" r="32" stroke="#15803d" strokeWidth="14" />
+        <circle cx="43" cy="40" r="32" stroke="#22c55e" strokeWidth="8" strokeDasharray="10 8" />
+        {/* Kırmızı Meyveler */}
+        {[0, 60, 120, 180, 240, 300].map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          return (
+            <circle
+              key={deg}
+              cx={43 + Math.cos(rad) * 32}
+              cy={40 + Math.sin(rad) * 32}
+              r="3.8"
+              fill="#ef4444"
+            />
+          );
+        })}
+        {/* Üst Kırmızı Fiyonk */}
+        <path d="M43 10 L27 2 L31 18 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.2" />
+        <path d="M43 10 L59 2 L55 18 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth="1.2" />
+        <circle cx="43" cy="10" r="4.5" fill="#dc2626" />
+        {/* Ortadaki Altın Çan */}
+        <path
+          d="M32 48 C32 32, 37 24, 43 24 C49 24, 54 32, 54 48 L58 53 L28 53 Z"
+          fill="#fbbf24"
+          stroke="#b45309"
+          strokeWidth="1.8"
+        />
+        <circle cx="43" cy="55" r="4" fill="#d97706" />
+      </g>
+
+      {/* 6. Gülen Altın Yıldız + Karlı Çam Ağacı */}
+      <g transform="translate(22, 392)">
+        {/* Gülen Yıldız */}
+        <path
+          d="M32 4 L40 21 L59 23 L45 36 L49 55 L32 45 L15 55 L19 36 L5 23 L24 21 Z"
+          fill="#fde047"
+          stroke="#d97706"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <circle cx="26" cy="29" r="2.2" fill="#1e293b" />
+        <circle cx="38" cy="29" r="2.2" fill="#1e293b" />
+        <circle cx="32" cy="34" r="3.2" fill="#ef4444" />
+        {/* Karlı Çam Ağacı */}
+        <g transform="translate(64, 4)">
+          <rect x="17" y="46" width="8" height="10" fill="#78350f" />
+          <path d="M21 4 L4 34 L38 34 Z" fill="#16a34a" />
+          <path d="M21 18 L2 48 L40 48 Z" fill="#15803d" />
+          <ellipse cx="21" cy="54" rx="20" ry="6" fill="#ffffff" />
+          <circle cx="21" cy="3" r="3.5" fill="#fde047" />
+        </g>
+      </g>
+
+      {/* 7. En Alt: Hediye Kutusu + Geyik Boynuzlu Kırmızı Çan */}
+      <g transform="translate(26, 472)">
+        {/* Beyaz-Kırmızı Hediye Paketi */}
+        <rect x="4" y="18" width="38" height="38" rx="4" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
+        <rect x="19" y="18" width="8" height="38" fill="#ef4444" />
+        <rect x="4" y="33" width="38" height="8" fill="#ef4444" />
+        <path d="M23 18 C14 8, 8 15, 18 18 Z" fill="#dc2626" />
+        <path d="M23 18 C32 8, 38 15, 28 18 Z" fill="#dc2626" />
+
+        {/* Geyik Boynuzlu Kırmızı Çan */}
+        <g transform="translate(52, 4)">
+          <path
+            d="M16 14 L10 0 M13 6 L19 2 M30 14 L36 0 M33 6 L27 2"
+            stroke="#d97706"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M8 44 C8 22, 14 14, 23 14 C32 14, 38 22, 38 44 L43 49 L3 49 Z"
+            fill="#ef4444"
+            stroke="#991b1b"
+            strokeWidth="2"
+          />
+          <circle cx="23" cy="52" r="5" fill="#fbbf24" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+// SOL KENAR: Neşeli, El Sallayan, Hediye Çuvallı Noel Baba & Kardan Adam Süslemesi
+function LeftSantaDecorSvg() {
+  return (
+    <svg
+      viewBox="0 0 165 560"
+      className="h-[78vh] max-h-[680px] w-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Üst Asma İpi & Koyu Çam Banner Çerçevesi */}
+      <path d="M26 30 L82 4 L138 30" stroke="#78350f" strokeWidth="2.5" fill="none" />
+      <circle cx="82" cy="5" r="3.5" fill="#fbbf24" />
+      <rect x="12" y="28" width="140" height="7" rx="3.5" fill="#18181b" stroke="#fbbf24" strokeWidth="1" />
+      <rect x="12" y="544" width="140" height="7" rx="3.5" fill="#18181b" stroke="#fbbf24" strokeWidth="1" />
+
+      {/* Koyu Çam Yeşili + Kırmızı Ekose Kenarlıklı Gövde */}
+      <rect
+        x="18"
+        y="34"
+        width="128"
+        height="512"
+        rx="4"
+        fill="#0b3b24"
+        stroke="#dc2626"
+        strokeWidth="4"
+      />
+      <rect
+        x="24"
+        y="40"
+        width="116"
+        height="500"
+        rx="2"
+        fill="none"
+        stroke="#fbbf24"
+        strokeWidth="1.2"
+        strokeDasharray="6 4"
+        opacity="0.7"
+      />
+
+      {/* Kar Taneleri Arka Plan */}
+      {[
+        [38, 60],
+        [126, 68],
+        [40, 180],
+        [128, 220],
+        [36, 390],
+        [126, 415],
+      ].map(([cx, cy], idx) => (
+        <g key={idx} transform={`translate(${cx}, ${cy})`} opacity="0.8">
+          <line x1="-6" y1="0" x2="6" y2="0" stroke="#ffffff" strokeWidth="1.5" />
+          <line x1="0" y1="-6" x2="0" y2="6" stroke="#ffffff" strokeWidth="1.5" />
+          <line x1="-4" y1="-4" x2="4" y2="4" stroke="#ffffff" strokeWidth="1.2" />
+          <line x1="4" y1="-4" x2="-4" y2="4" stroke="#ffffff" strokeWidth="1.2" />
+        </g>
+      ))}
+
+      {/* Üst Altın Yıldız & "HO HO HO!" Rozeti */}
+      <path
+        d="M82 48 L87 60 L100 61 L90 70 L93 83 L82 76 L71 83 L74 70 L64 61 L77 60 Z"
+        fill="#fde047"
+        stroke="#d97706"
+        strokeWidth="1.5"
+      />
+      <text
+        x="82"
+        y="104"
+        textAnchor="middle"
+        fill="#fef08a"
+        fontSize="15"
+        fontWeight="900"
+        letterSpacing="1"
+      >
+        HO HO HO!
+      </text>
+
+      {/* BÜYÜK SEVİMLİ NOEL BABA FİGÜRÜ */}
+      <g transform="translate(22, 122)">
+        {/* Arkadaki Hediye Çuvalı */}
+        <ellipse cx="96" cy="145" rx="22" ry="32" fill="#92400e" stroke="#451a03" strokeWidth="2.5" />
+        <rect x="86" y="102" width="16" height="16" rx="2" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.5" />
+        <rect x="96" y="108" width="14" height="14" rx="2" fill="#22c55e" stroke="#fde047" strokeWidth="1.5" />
+
+        {/* Noel Baba Çizmeleri */}
+        <rect x="34" y="206" width="22" height="24" rx="6" fill="#18181b" />
+        <rect x="64" y="206" width="22" height="24" rx="6" fill="#18181b" />
+        <ellipse cx="42" cy="228" rx="14" ry="7" fill="#09090b" />
+        <ellipse cx="78" cy="228" rx="14" ry="7" fill="#09090b" />
+
+        {/* Kırmızı Gövde / Palto */}
+        <path
+          d="M22 198 C22 126, 98 126, 98 198 Z"
+          fill="#dc2626"
+          stroke="#7f1d1d"
+          strokeWidth="2.5"
+        />
+        {/* Beyaz Kürk Etek & Ön Şerit */}
+        <rect x="19" y="192" width="82" height="15" rx="7.5" fill="#ffffff" />
+        <rect x="54" y="128" width="12" height="68" fill="#ffffff" />
+
+        {/* Siyah Kemer & Büyük Altın Toka */}
+        <rect x="23" y="164" width="74" height="12" rx="3" fill="#18181b" />
+        <rect x="50" y="161" width="20" height="18" rx="3" fill="#fbbf24" stroke="#92400e" strokeWidth="2" />
+        <rect x="55" y="166" width="10" height="8" rx="1" fill="#18181b" />
+
+        {/* Sol Kol (Yukarı El Sallayan!) */}
+        <path
+          d="M32 142 C14 134, 6 112, 14 96"
+          stroke="#dc2626"
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
+        <circle cx="15" cy="94" r="9.5" fill="#ffffff" />
+        <circle cx="15" cy="87" r="7.5" fill="#dc2626" />
+
+        {/* Sağ Kol (Çuvalı Tutan) */}
+        <path
+          d="M88 142 C102 150, 104 166, 94 176"
+          stroke="#dc2626"
+          strokeWidth="15"
+          strokeLinecap="round"
+        />
+        <circle cx="94" cy="176" r="8" fill="#ffffff" />
+
+        {/* Noel Baba Kafası */}
+        <circle cx="60" cy="86" r="28" fill="#fed7aa" stroke="#f59e0b" strokeWidth="1.5" />
+        {/* Gülümseyen Gözler & Kırmızı Yanaklar */}
+        <circle cx="49" cy="80" r="3.2" fill="#0f172a" />
+        <circle cx="71" cy="80" r="3.2" fill="#0f172a" />
+        <circle cx="50" cy="79" r="1.1" fill="#ffffff" />
+        <circle cx="72" cy="79" r="1.1" fill="#ffffff" />
+        <circle cx="41" cy="89" r="5" fill="#fb7185" opacity="0.65" />
+        <circle cx="79" cy="89" r="5" fill="#fb7185" opacity="0.65" />
+        <circle cx="60" cy="88" r="4.5" fill="#ef4444" />
+
+        {/* Gür Beyaz Sakal & Bıyık */}
+        <path
+          d="M32 92 C28 134, 52 150, 60 150 C68 150, 92 134, 88 92 C78 100, 42 100, 32 92 Z"
+          fill="#ffffff"
+          stroke="#e2e8f0"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M42 96 C48 106, 56 104, 60 98 C64 104, 72 106, 78 96"
+          stroke="#e2e8f0"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M53 105 Q60 113, 67 105"
+          stroke="#dc2626"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+
+        {/* Kırmızı Noel Baba Şapkası + Beyaz Ponpon */}
+        <path
+          d="M32 68 C36 30, 82 22, 92 64 C99 70, 108 78, 106 90 C96 82, 92 74, 88 68 Z"
+          fill="#dc2626"
+          stroke="#7f1d1d"
+          strokeWidth="2"
+        />
+        <rect x="28" y="60" width="64" height="14" rx="7" fill="#ffffff" />
+        <circle cx="106" cy="92" r="9" fill="#ffffff" />
+      </g>
+
+      {/* Alt Bölüm: Küçük Süslü Çam Ağacı + Kardan Adam + Hediyeler */}
+      <g transform="translate(28, 396)">
+        {/* Çam Ağacı */}
+        <rect x="22" y="106" width="12" height="18" fill="#78350f" />
+        <path d="M28 14 L4 58 L52 58 Z" fill="#16a34a" />
+        <path d="M28 40 L0 86 L56 86 Z" fill="#15803d" />
+        <path d="M28 66 L-4 112 L60 112 Z" fill="#166534" />
+        <circle cx="28" cy="12" r="6" fill="#fde047" />
+        <circle cx="18" cy="52" r="3.5" fill="#ef4444" />
+        <circle cx="36" cy="68" r="3.5" fill="#fbbf24" />
+        <circle cx="16" cy="84" r="3.5" fill="#38bdf8" />
+        <circle cx="38" cy="98" r="3.5" fill="#f472b6" />
+
+        {/* Sevimli Kardan Adam */}
+        <g transform="translate(62, 42)">
+          <circle cx="24" cy="66" r="20" fill="#ffffff" />
+          <circle cx="24" cy="36" r="14" fill="#ffffff" />
+          <rect x="12" y="10" width="24" height="14" rx="2" fill="#18181b" />
+          <rect x="7" y="21" width="34" height="4" rx="2" fill="#18181b" />
+          <rect x="12" y="18" width="24" height="3.5" fill="#dc2626" />
+          <circle cx="19" cy="33" r="2" fill="#0f172a" />
+          <circle cx="29" cy="33" r="2" fill="#0f172a" />
+          <polygon points="24,36 36,39 24,41" fill="#f97316" />
+          <rect x="12" y="46" width="24" height="6" rx="3" fill="#ef4444" />
+          <circle cx="24" cy="60" r="2.2" fill="#18181b" />
+          <circle cx="24" cy="70" r="2.2" fill="#18181b" />
+        </g>
+
+        {/* Kar Zemini */}
+        <ellipse cx="54" cy="128" rx="56" ry="12" fill="#f8fafc" opacity="0.92" />
+      </g>
+    </svg>
+  );
+}
+
 export default function ChristmasOverlay({
   themeEnabled,
   inGame,
@@ -569,7 +976,30 @@ export default function ChristmasOverlay({
             <CornerHollySvg flip />
           </div>
 
-          {/* 4. Ana Menü Alt Kenarında Karlı Kış Tepesi & Minik Çamlar */}
+          {/* 4. Ana Menüde Sol Tarafta Noel Baba & Sağ Tarafta Yılbaşı Süsleme Afişi (Kapısız!) */}
+          {!inGame && (
+            <>
+              <motion.div
+                initial={{ x: -30, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+                className="hidden lg:flex fixed left-1.5 xl:left-2.5 top-1/2 -translate-y-1/2 items-center"
+              >
+                <LeftSantaDecorSvg />
+              </motion.div>
+
+              <motion.div
+                initial={{ x: 30, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+                className="hidden lg:flex fixed right-1.5 xl:right-2.5 top-1/2 -translate-y-1/2 items-center"
+              >
+                <RightChristmasBannerSvg />
+              </motion.div>
+            </>
+          )}
+
+          {/* 5. Ana Menü Alt Kenarında Karlı Kış Tepesi */}
           {!inGame && (
             <div className="absolute bottom-0 left-0 right-0 h-14 opacity-55">
               <svg

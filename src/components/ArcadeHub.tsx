@@ -324,31 +324,42 @@ export default function ArcadeHub() {
     if (!audio) return;
     audio.volume = musicVolume;
 
-    const tryPlay = () => {
+    const tryPlayNow = () => {
       if (userPausedMusicRef.current) return;
-      audio
-        .play()
-        .then(() => {
+      audio.muted = false;
+      audio.volume = musicVolume;
+      const p = audio.play();
+      if (p) {
+        p.then(() => {
           setMusicPlaying(true);
-        })
-        .catch(() => {
-          // Tarayıcı otomatik oynatmayı engelledi; ilk kullanıcı etkileşiminde başlatılacak
+        }).catch(() => {
+          // Tarayıcı ilk sesli autoplay'i engellerse herhangi bir etkileşimde anında başlat
         });
-    };
-
-    tryPlay();
-
-    const onFirstInteraction = () => {
-      if (!userPausedMusicRef.current && audio.paused) {
-        tryPlay();
       }
     };
 
-    window.addEventListener("pointerdown", onFirstInteraction, { passive: true });
-    window.addEventListener("keydown", onFirstInteraction, { passive: true });
+    tryPlayNow();
+
+    const unlockAndPlay = () => {
+      if (userPausedMusicRef.current) return;
+      if (audio.paused || audio.muted) {
+        tryPlayNow();
+      }
+    };
+
+    const events: (keyof WindowEventMap)[] = [
+      "pointerdown",
+      "touchstart",
+      "click",
+      "keydown",
+      "wheel",
+    ];
+    events.forEach((ev) =>
+      window.addEventListener(ev, unlockAndPlay, { passive: true })
+    );
+
     return () => {
-      window.removeEventListener("pointerdown", onFirstInteraction);
-      window.removeEventListener("keydown", onFirstInteraction);
+      events.forEach((ev) => window.removeEventListener(ev, unlockAndPlay));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -483,14 +494,20 @@ export default function ArcadeHub() {
   return (
     <div
       className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none px-2.5 py-2 sm:px-4 sm:py-3 ${
-        activeSession ? "touch-none" : christmasEnabled ? "pt-6 sm:pt-7" : ""
+        activeSession
+          ? "touch-none"
+          : christmasEnabled
+          ? "pt-6 sm:pt-7 lg:px-40 xl:px-48"
+          : ""
       }`}
     >
-      {/* Arka Plan Yılbaşı Şarkısı (Last Christmas slightly slowed + reverb) */}
+      {/* Arka Plan Yılbaşı Şarkısı (Siteye Girince Otomatik Başlar — İsteyen Kapatabilir) */}
       <audio
         ref={bgAudioRef}
         src="/audio/last-christmas.mp3"
+        autoPlay
         loop
+        playsInline
         preload="auto"
         onPlay={() => setMusicPlaying(true)}
         onPause={() => setMusicPlaying(false)}
@@ -637,7 +654,7 @@ export default function ArcadeHub() {
                   <Music className="h-3 w-3 text-rose-300" /> Last Christmas
                 </span>
                 <span className="text-[9px] font-bold text-slate-300">
-                  {musicPlaying ? "Çalıyor (Slowed)" : "Başlatmak İçin Tıkla"}
+                  {musicPlaying ? "Çalıyor • Kapatmak İçin Tıkla" : "Müziği Aç"}
                 </span>
               </div>
               {musicPlaying && (
