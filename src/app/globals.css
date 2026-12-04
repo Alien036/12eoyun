@@ -41,4 +41,51 @@ body {
   font-family: "Nunito", "Fredoka", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Yılbaşı & Noel Teması Animasyonları */
+@keyframes christmasTwinkle {
+  0%, 100% {
+    opacity: 1;
+    filter: brightness(1.25) drop-shadow(0 0 8px currentColor);
+    transform: scale(1.06);
+  }
+  50% {
+    opacity: 0.42;
+    filter: brightness(0.75) drop-shadow(0 0 2px currentColor);
+    transform: scale(0.92);
+  }
+}
+
+@keyframes ornamentSway {
+  0%, 100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes eqBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-xmas-twinkle {
+  animation: christmasTwinkle 2.2s ease-in-out infinite;
+}
+
+.animate-ornament-sway {
+  transform-origin: top center;
+  animation: ornamentSway 3.6s ease-in-out infinite;
+}
+
+.animate-eq-bar {
+  transform-origin: bottom center;
+  animation: eqBar 0.85s ease-in-out infinite;
+}
+
+
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Gamepad2,
@@ -9,6 +9,9 @@ import {
   Volume2,
   VolumeX,
   Play,
+  Pause,
+  Music,
+  Snowflake,
   Crown,
   Swords,
   Sparkles,
@@ -46,6 +49,7 @@ import BuckshotView from "@/games/buckshot/BuckshotView";
 import LiarsRouletteView from "@/games/liars-roulette/LiarsRouletteView";
 import WireRouletteView from "@/games/wire-roulette/WireRouletteView";
 import MonopolyView from "@/games/monopoly/MonopolyView";
+import ChristmasOverlay from "./christmas/ChristmasOverlay";
 
 interface GameCardConfig {
   key: GameKey;
@@ -248,9 +252,9 @@ const NAV_ITEMS: {
 }[] = [
   {
     key: "arcade",
-    label: "13 Oyun",
+    label: "14 Oyun",
     Icon: Gamepad2,
-    pillClass: "bg-indigo-600 shadow-[0_0_16px_rgba(99,102,241,0.55)]",
+    pillClass: "bg-rose-600 shadow-[0_0_16px_rgba(225,29,72,0.55)]",
     textActiveClass: "text-white",
   },
   {
@@ -301,6 +305,83 @@ export default function ArcadeHub() {
     "connected"
   );
   const [muted, setMuted] = useState(false);
+
+  // Noel & Yılbaşı Teması + Arka Plan Müziği (Last Christmas slightly slowed + reverb)
+  const [christmasEnabled, setChristmasEnabled] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(0.38);
+  const userPausedMusicRef = useRef(false);
+  const bgAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+    audio.volume = musicVolume;
+  }, [musicVolume]);
+
+  useEffect(() => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+    audio.volume = musicVolume;
+
+    const tryPlay = () => {
+      if (userPausedMusicRef.current) return;
+      audio
+        .play()
+        .then(() => {
+          setMusicPlaying(true);
+        })
+        .catch(() => {
+          // Tarayıcı otomatik oynatmayı engelledi; ilk kullanıcı etkileşiminde başlatılacak
+        });
+    };
+
+    tryPlay();
+
+    const onFirstInteraction = () => {
+      if (!userPausedMusicRef.current && audio.paused) {
+        tryPlay();
+      }
+    };
+
+    window.addEventListener("pointerdown", onFirstInteraction, { passive: true });
+    window.addEventListener("keydown", onFirstInteraction, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", onFirstInteraction);
+      window.removeEventListener("keydown", onFirstInteraction);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleToggleMusic = useCallback(() => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      userPausedMusicRef.current = false;
+      audio.volume = musicVolume;
+      audio
+        .play()
+        .then(() => setMusicPlaying(true))
+        .catch(() => {});
+    } else {
+      userPausedMusicRef.current = true;
+      audio.pause();
+      setMusicPlaying(false);
+    }
+  }, [musicVolume]);
+
+  const handleCycleMusicVolume = useCallback(() => {
+    setMusicVolume((prev) => {
+      if (prev < 0.25) return 0.38;
+      if (prev < 0.55) return 0.68;
+      return 0.18;
+    });
+  }, []);
+
+  const handleToggleChristmas = useCallback(() => {
+    sound.playClick();
+    setChristmasEnabled((prev) => !prev);
+  }, []);
 
   useEffect(() => {
     setMuted(sound.isMuted());
@@ -402,10 +483,32 @@ export default function ArcadeHub() {
   return (
     <div
       className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none px-2.5 py-2 sm:px-4 sm:py-3 ${
-        activeSession ? "touch-none" : ""
+        activeSession ? "touch-none" : christmasEnabled ? "pt-6 sm:pt-7" : ""
       }`}
     >
-      {/* Dinamik GPU Hızlandırmalı Neon / Aurora Ortam Işığı */}
+      {/* Arka Plan Yılbaşı Şarkısı (Last Christmas slightly slowed + reverb) */}
+      <audio
+        ref={bgAudioRef}
+        src="/audio/last-christmas.mp3"
+        loop
+        preload="auto"
+        onPlay={() => setMusicPlaying(true)}
+        onPause={() => setMusicPlaying(false)}
+      />
+
+      {/* Yılbaşı Süslemeleri, Kar Yağışı ve Köşelerden Geçen Noel Babalı Geyikli Kızaklar */}
+      <ChristmasOverlay
+        themeEnabled={christmasEnabled}
+        inGame={Boolean(activeSession)}
+        musicPlaying={musicPlaying}
+        musicMuted={false}
+        musicVolume={musicVolume}
+        onToggleMusic={handleToggleMusic}
+        onCycleVolume={handleCycleMusicVolume}
+        onToggleTheme={handleToggleChristmas}
+      />
+
+      {/* Dinamik GPU Hızlandırmalı Neon / Yılbaşı Aurora Ortam Işığı */}
       <motion.div
         animate={{
           x: [-24, 28, -24],
@@ -422,6 +525,8 @@ export default function ArcadeHub() {
         className={`pointer-events-none absolute -top-28 left-1/4 h-80 w-[28rem] rounded-full blur-[115px] will-change-transform ${
           comboEnergy >= 3
             ? "bg-amber-500"
+            : christmasEnabled
+            ? "bg-rose-600"
             : comboEnergy >= 1
             ? "bg-cyan-400"
             : "bg-indigo-600"
@@ -441,7 +546,11 @@ export default function ArcadeHub() {
           opacity: { duration: 0.45 },
         }}
         className={`pointer-events-none absolute -bottom-28 right-1/5 h-80 w-96 rounded-full blur-[115px] will-change-transform ${
-          comboEnergy >= 3 ? "bg-rose-500" : "bg-fuchsia-600"
+          comboEnergy >= 3
+            ? "bg-rose-500"
+            : christmasEnabled
+            ? "bg-emerald-600"
+            : "bg-fuchsia-600"
         }`}
       />
 
@@ -461,26 +570,112 @@ export default function ArcadeHub() {
             }}
             className="flex items-center gap-2.5 text-left cursor-pointer"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 text-xl shadow-[0_0_22px_rgba(99,102,241,0.5)]">
-              🕹️
+            <div
+              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl text-xl shadow-lg ${
+                christmasEnabled
+                  ? "bg-gradient-to-br from-rose-500 via-red-600 to-emerald-600 shadow-[0_0_24px_rgba(244,63,94,0.55)] ring-2 ring-amber-300/60"
+                  : "bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 shadow-[0_0_22px_rgba(99,102,241,0.5)]"
+              }`}
+            >
+              {christmasEnabled ? "🎅" : "🕹️"}
+              {christmasEnabled && (
+                <span className="absolute -top-2 -right-2 text-xs">🎄</span>
+              )}
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <h1 className="text-sm sm:text-lg font-black tracking-tight text-white">
                   12-E Sınıf Oyun Merkezi
                 </h1>
-                <span className="hidden sm:inline-block rounded-full bg-indigo-500/25 border border-indigo-400/35 px-2.5 py-0.5 text-[10px] font-black text-indigo-300">
-                  13 OYUN • AKILLI TAHTA & PSİKOLOJİK DÜELLO
+                <span
+                  className={`hidden sm:inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${
+                    christmasEnabled
+                      ? "bg-rose-500/25 border-amber-300/50 text-amber-200"
+                      : "bg-indigo-500/25 border-indigo-400/35 text-indigo-300"
+                  }`}
+                >
+                  {christmasEnabled
+                    ? "🎄 YILBAŞI ÖZEL • 14 OYUN"
+                    : "14 OYUN • AKILLI TAHTA & PSİKOLOJİK DÜELLO"}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden xs:block">
-                Buckshot Roulette • Akıllı Tahta Oyunları • Hayalet PIN Koruması
+              <p className="text-[11px] text-slate-300 hidden xs:block">
+                {christmasEnabled
+                  ? "❄️ Mutlu Yıllar 12-E! • Monopoly, Buckshot & Akıllı Tahta Oyunları"
+                  : "Buckshot Roulette • Akıllı Tahta Oyunları • Hayalet PIN Koruması"}
               </p>
             </div>
           </motion.button>
 
-          {/* Orta / Sağ Navigasyon + Ses Aç/Kapat */}
+          {/* Orta / Sağ Navigasyon + Yılbaşı Müzik & Efekt Kontrolleri */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Last Christmas Arka Plan Müzik Çalar Hapı */}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_LIQUID}
+              onClick={handleToggleMusic}
+              title={
+                musicPlaying
+                  ? "Last Christmas Müziğini Duraklat"
+                  : "Last Christmas Müziğini Başlat"
+              }
+              className={`flex h-[48px] items-center gap-2 rounded-2xl border px-3 transition cursor-pointer ${
+                musicPlaying
+                  ? "border-rose-400/55 bg-gradient-to-r from-rose-600/30 via-amber-500/20 to-emerald-600/30 text-amber-100 shadow-[0_0_20px_rgba(244,63,94,0.35)]"
+                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-300"
+              }`}
+            >
+              {musicPlaying ? (
+                <Pause className="h-4 w-4 text-amber-300 shrink-0" />
+              ) : (
+                <Play className="h-4 w-4 text-emerald-300 shrink-0 fill-current" />
+              )}
+              <div className="hidden lg:flex flex-col items-start leading-tight">
+                <span className="text-[10px] font-black text-amber-200 flex items-center gap-1">
+                  <Music className="h-3 w-3 text-rose-300" /> Last Christmas
+                </span>
+                <span className="text-[9px] font-bold text-slate-300">
+                  {musicPlaying ? "Çalıyor (Slowed)" : "Başlatmak İçin Tıkla"}
+                </span>
+              </div>
+              {musicPlaying && (
+                <span className="hidden sm:flex items-end gap-0.5 h-3.5">
+                  <span
+                    className="animate-eq-bar w-0.5 h-full rounded-full bg-rose-400"
+                    style={{ animationDelay: "0s" }}
+                  />
+                  <span
+                    className="animate-eq-bar w-0.5 h-full rounded-full bg-amber-300"
+                    style={{ animationDelay: "0.25s" }}
+                  />
+                  <span
+                    className="animate-eq-bar w-0.5 h-full rounded-full bg-emerald-400"
+                    style={{ animationDelay: "0.5s" }}
+                  />
+                </span>
+              )}
+            </motion.button>
+
+            {/* Noel Teması Aç/Kapat Düğmesi */}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.92 }}
+              transition={SPRING_LIQUID}
+              onClick={handleToggleChristmas}
+              aria-label={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
+              title={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
+              className={`flex h-[48px] w-[48px] items-center justify-center rounded-2xl border transition cursor-pointer ${
+                christmasEnabled
+                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.3)]"
+                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-400"
+              }`}
+            >
+              <Snowflake className="h-5 w-5" />
+            </motion.button>
+
             <div className="flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-900/85 p-1 backdrop-blur-md">
               {NAV_ITEMS.map((item) => {
                 const isActive = navSection === item.key;
@@ -524,8 +719,8 @@ export default function ArcadeHub() {
               whileTap={{ scale: 0.92 }}
               transition={SPRING_LIQUID}
               onClick={handleToggleSound}
-              aria-label={muted ? "Sesi Aç" : "Sesi Kapat"}
-              title={muted ? "Sesi Aç" : "Sesi Kapat"}
+              aria-label={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
+              title={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
               className="flex h-[48px] w-[48px] items-center justify-center rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200 transition cursor-pointer"
             >
               {muted ? (
@@ -750,14 +945,14 @@ export default function ArcadeHub() {
                   {/* Kategori Seçici Haplar */}
                   <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
                     {[
-                      { key: "all", label: "🔥 Tüm Oyunlar (13)" },
+                      { key: "all", label: "🎄 Tüm Oyunlar (14)" },
                       {
                         key: "psychological",
                         label: "💀 Psikolojik Düello (3)",
                       },
                       {
                         key: "smartboard",
-                        label: "🖥️ Akıllı Tahta (5)",
+                        label: "🖥️ Akıllı Tahta (6)",
                       },
                       { key: "classic", label: "🎮 Klasik & Düello (5)" },
                     ].map((tab) => {
