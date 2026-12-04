@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, RotateCcw, Palette } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import { MONOPOLY_BOARD_TILES } from "@/data/monopolyBoard";
 import { getPlayerOwnedTileIndices } from "@/lib/monopolyEngine";
 import type {
@@ -169,8 +170,14 @@ export default function PlayerPanel({
         })}
       </div>
 
-      {/* Alt Kontrol Butonları: Ana Menü & Yeni Maç */}
-      <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-slate-900/15 shrink-0">
+      {/* Alt Kontrol Butonları: Ana Menü, Nasıl Oynanır & Yeni Maç */}
+      <div className="space-y-2 pt-2 border-t-2 border-slate-900/15 shrink-0">
+        <HowToPlayButton
+          gameKey="monopoly"
+          variant="tabletop"
+          className="w-full justify-center py-2"
+        />
+        <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onBackToHub}
@@ -187,6 +194,7 @@ export default function PlayerPanel({
           <RotateCcw className="h-4 w-4 text-slate-900" />
           <span>Yeni Maç</span>
         </button>
+        </div>
       </div>
     </aside>
   );

@@ -845,6 +845,7 @@ export default function TanksView({
 
   return (
     <SmartboardFrame
+      gameKey="tanks"
       gameTitle="Topçu Tanklar • Parçalanabilir Arazi"
       gameIcon="💥"
       modeSubtitle={`${seats.length} Kişilik • Sapan Nişan & Krater Fiziği`}

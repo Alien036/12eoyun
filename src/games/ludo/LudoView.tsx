@@ -740,6 +740,7 @@ export default function LudoView({
 
   return (
     <SmartboardFrame
+      gameKey="ludo"
       gameTitle="Hızlı Kızma Birader • Teneffüs Modu"
       gameIcon="🎲"
       modeSubtitle={`${seats.length} Kişilik • Oyuncu Başı ${pawnsPerPlayer} Piyon • 1 veya 6 Çıkış Kuralı`}

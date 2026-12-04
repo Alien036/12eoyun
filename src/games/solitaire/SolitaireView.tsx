@@ -11,6 +11,7 @@ import {
   Trophy,
   Flag,
 } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   SUIT_ORDER,
   canAutoComplete,
@@ -659,15 +660,18 @@ export default function SolitaireView({
     <div className="relative flex h-full w-full max-w-2xl flex-col justify-between touch-none select-none rounded-3xl border-[6px] border-[#5C3A21] bg-gradient-to-b from-[#065f46] via-[#047857] to-[#064e3b] p-2.5 sm:p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_0_40px_rgba(0,0,0,0.35)]">
       {/* Üst Kontrol ve Canlı Skor Sayacı Barı */}
       <div className="flex items-center justify-between gap-2 shrink-0">
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.94 }}
-          onClick={onBackToHub}
-          className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-slate-900/80 px-3 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Lobi
-        </motion.button>
+        <div className="flex items-center gap-1.5">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
+            onClick={onBackToHub}
+            className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-slate-900/80 px-3 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Lobi
+          </motion.button>
+          <HowToPlayButton gameKey="solitaire" />
+        </div>
 
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/85 px-3.5 py-1.5 text-xs">
           <span className="font-extrabold text-white truncate max-w-[100px]">

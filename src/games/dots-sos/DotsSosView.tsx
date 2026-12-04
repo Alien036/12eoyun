@@ -548,6 +548,7 @@ export default function DotsSosView({
 
   return (
     <SmartboardFrame
+      gameKey="dotsSos"
       gameTitle={
         subMode === "dots"
           ? "Neon Kare Kapmaca (Dots & Boxes)"

@@ -1,0 +1,397 @@
+"use client";
+
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, RotateCcw, Trophy, Crown, Volume2, VolumeX } from "lucide-react";
+import type {
+  MultiplayerFinalStanding,
+  MultiplayerGameKey,
+  MultiplayerSeat,
+} from "@/lib/firestore";
+import { sound } from "@/lib/sound";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
+import { TABLETOP_PALETTES } from "./tabletopHelpers";
+
+export interface TabletopHudPlayer {
+  seat: MultiplayerSeat;
+  scoreLabel: string;
+  secondaryLabel?: string;
+  badgeText?: string;
+  eliminated?: boolean;
+  extraNode?: React.ReactNode;
+}
+
+interface TabletopGameShellProps {
+  gameKey: MultiplayerGameKey;
+  title: string;
+  icon: string;
+  subtitle?: string;
+  players: TabletopHudPlayer[];
+  activeIndex: number;
+  turnNumber?: number;
+  statusText: string;
+  actionBanner?: string | null;
+  pendingContinue?: {
+    label?: string;
+    detail?: string;
+    onContinue: () => void;
+  } | null;
+  rightPanelContent: React.ReactNode;
+  centerContent: React.ReactNode;
+  finalStandings: MultiplayerFinalStanding[] | null;
+  onBackToHub: () => void;
+  onRestartWithGate: () => void;
+  leftWidthClass?: string;
+  rightWidthClass?: string;
+}
+
+export function TabletopGameShell({
+  gameKey,
+  title,
+  icon,
+  subtitle,
+  players,
+  activeIndex,
+  turnNumber,
+  statusText,
+  actionBanner,
+  pendingContinue,
+  rightPanelContent,
+  centerContent,
+  finalStandings,
+  onBackToHub,
+  onRestartWithGate,
+  leftWidthClass = "w-64 xl:w-72",
+  rightWidthClass = "w-72 xl:w-80",
+}: TabletopGameShellProps) {
+  const [muted, setMuted] = React.useState(sound.isMuted());
+
+  const toggleSound = () => {
+    const next = sound.toggleMute();
+    setMuted(next);
+  };
+
+  const activePlayer = players[activeIndex];
+  const activePalette =
+    TABLETOP_PALETTES[activeIndex % TABLETOP_PALETTES.length];
+
+  return (
+    <div
+      className="font-monopoly-body relative flex h-screen w-screen flex-col overflow-hidden select-none touch-none bg-[#EFE6D2] text-slate-900"
+      style={{
+        backgroundImage:
+          "radial-gradient(rgba(15,23,42,0.07) 1.2px, transparent 1.2px)",
+        backgroundSize: "18px 18px",
+      }}
+    >
+      {/* ÜST KOMPAKT BAR */}
+      <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b-4 border-slate-900 bg-[#FFFDF7] px-3 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              onBackToHub();
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-[0_3px_0_#0f172a] transition hover:bg-slate-100 active:translate-y-0.5 active:shadow-none"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Menü</span>
+          </button>
+
+          <div className="flex items-center gap-2 rounded-xl border-2 border-slate-900 bg-[#FBF6E9] px-3 py-1">
+            <span className="text-xl">{icon}</span>
+            <h1 className="font-monopoly-title text-lg font-bold tracking-tight text-slate-900">
+              {title}
+            </h1>
+            {subtitle && (
+              <span className="hidden rounded-lg bg-slate-900/10 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 md:inline-block">
+                {subtitle}
+              </span>
+            )}
+          </div>
+
+          <HowToPlayButton gameKey={gameKey} variant="tabletop" />
+        </div>
+
+        {/* Orta Aktif Sıra & Durum Şeridi */}
+        <div className="flex items-center gap-2.5">
+          {turnNumber !== undefined && (
+            <span className="hidden rounded-xl border-2 border-slate-900 bg-white px-2.5 py-1 text-xs font-black text-slate-800 lg:inline-block">
+              Tur {turnNumber}
+            </span>
+          )}
+          {activePlayer && (
+            <div
+              className={`flex items-center gap-2 rounded-2xl border-2 border-slate-900 px-3.5 py-1 shadow-[0_3px_0_#0f172a] ${activePalette.softBg}`}
+            >
+              <span
+                className={`h-3 w-3 rounded-full border border-slate-900 ${activePalette.bg}`}
+              />
+              <span className="text-base">{activePlayer.seat.player.avatar}</span>
+              <span className="font-monopoly-title text-sm font-bold text-slate-900">
+                {activePlayer.seat.player.name}
+              </span>
+              {activePlayer.seat.isBot && (
+                <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white">
+                  BOT
+                </span>
+              )}
+            </div>
+          )}
+          <div className="hidden max-w-md truncate rounded-xl border-2 border-slate-900/20 bg-white/90 px-3 py-1 text-xs font-extrabold text-slate-800 xl:block">
+            {statusText}
+          </div>
+        </div>
+
+        {/* Sağ Kontroller */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-label="Ses"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-slate-900 bg-white text-slate-900 shadow-[0_3px_0_#0f172a] transition hover:bg-slate-100 active:translate-y-0.5 active:shadow-none"
+          >
+            {muted ? <VolumeX className="h-4 w-4 text-rose-600" /> : <Volume2 className="h-4 w-4 text-emerald-700" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              sound.playClick();
+              onRestartWithGate();
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-slate-900 bg-sky-300 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-[0_3px_0_#0f172a] transition hover:bg-sky-200 active:translate-y-0.5 active:shadow-none"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Yeni Oyun</span>
+          </button>
+        </div>
+      </header>
+
+      {/* 3 SÜTUNLU AKILLI TAHTA ALANI */}
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        {/* SOL SÜTUN: OYUNCULAR */}
+        <aside
+          className={`${leftWidthClass} flex shrink-0 flex-col gap-2.5 overflow-y-auto pr-0.5`}
+        >
+          {players.map((p, idx) => {
+            const pal = TABLETOP_PALETTES[idx % TABLETOP_PALETTES.length];
+            const isActive = idx === activeIndex && !finalStandings;
+            return (
+              <motion.div
+                key={p.seat.player.id + "_" + idx}
+                animate={isActive ? { scale: 1.02 } : { scale: 1 }}
+                transition={{ duration: 0.2 }}
+                className={`relative rounded-2xl border-2 border-slate-900 p-3 transition-all ${
+                  p.eliminated
+                    ? "bg-slate-200/75 opacity-60 grayscale"
+                    : isActive
+                    ? `${pal.softBg} ring-4 ${pal.ring} shadow-[0_5px_0_#0f172a]`
+                    : "bg-[#FFFDF7] shadow-[0_3px_0_#0f172a]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-slate-900 text-xl ${pal.bg} text-white shadow-inner`}
+                    >
+                      {p.seat.player.avatar}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-monopoly-title truncate text-base font-bold text-slate-900">
+                          {p.seat.player.name}
+                        </span>
+                        {p.seat.isBot && (
+                          <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-black text-white">
+                            BOT
+                          </span>
+                        )}
+                      </div>
+                      {p.secondaryLabel && (
+                        <div className="truncate text-xs font-extrabold text-slate-600">
+                          {p.secondaryLabel}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-monopoly-title text-xl font-black text-slate-900">
+                      {p.scoreLabel}
+                    </div>
+                    {p.badgeText && (
+                      <div className="text-[11px] font-extrabold text-slate-600">
+                        {p.badgeText}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {p.extraNode && <div className="mt-2">{p.extraNode}</div>}
+                {isActive && (
+                  <div className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-900/30 bg-white px-2 py-0.5 text-[11px] font-black text-slate-900">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                    Sıra Sende
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </aside>
+
+        {/* ORTA ALAN: OYUN TAHTASI */}
+        <main className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-2.5 shadow-[0_8px_0_#0f172a]">
+          {centerContent}
+
+          {/* Hamle / Bot Açıklama Bandı */}
+          <AnimatePresence>
+            {actionBanner && (
+              <motion.div
+                initial={{ opacity: 0, y: -14, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-slate-900 bg-amber-300 px-5 py-2 text-center text-sm font-black text-slate-950 shadow-[0_4px_0_#0f172a]"
+              >
+                {actionBanner}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
+
+        {/* SAĞ SÜTUN: BAĞLAMSAL AKSİYONLAR & SIRA ONAYI */}
+        <aside
+          className={`${rightWidthClass} flex shrink-0 flex-col justify-between gap-3 rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-3.5 shadow-[0_8px_0_#0f172a]`}
+        >
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-0.5">
+            <div className="rounded-2xl border-2 border-slate-900/20 bg-[#FBF6E9] px-3 py-2 text-sm font-extrabold text-slate-800">
+              {statusText}
+            </div>
+            {rightPanelContent}
+          </div>
+
+          {/* Tek Onaylı Sıra Geçiş Butonu (Bot/Oyuncu hamlesi bitince) */}
+          {pendingContinue && !finalStandings && (
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="shrink-0 space-y-2 rounded-2xl border-2 border-slate-900 bg-emerald-100 p-2.5"
+            >
+              {pendingContinue.detail && (
+                <p className="text-center text-xs font-extrabold text-emerald-950">
+                  {pendingContinue.detail}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  pendingContinue.onContinue();
+                }}
+                className="font-monopoly-title w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-emerald-400 px-4 py-3 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] transition hover:bg-emerald-300 active:translate-y-1 active:shadow-none"
+              >
+                {pendingContinue.label || "➡️ Sırayı Geç"}
+              </button>
+            </motion.div>
+          )}
+        </aside>
+      </div>
+
+      {/* MAÇ SONU ZAFER MODALI */}
+      <AnimatePresence>
+        {finalStandings && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.88, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="w-full max-w-xl overflow-hidden rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] shadow-[0_12px_0_#0f172a]"
+            >
+              <div className="flex items-center justify-center gap-3 border-b-4 border-slate-900 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-300 px-6 py-4">
+                <Trophy className="h-8 w-8 text-amber-900" />
+                <h2 className="font-monopoly-title text-2xl font-black text-slate-950">
+                  Oyun Bitti — Sıralama
+                </h2>
+              </div>
+
+              <div className="space-y-2.5 p-5">
+                {finalStandings
+                  .slice()
+                  .sort((a, b) => a.rank - b.rank)
+                  .map((st) => {
+                    const isWinner = st.rank === 1;
+                    return (
+                      <div
+                        key={st.slotIndex + "_" + st.player.id}
+                        className={`flex items-center justify-between rounded-2xl border-2 border-slate-900 px-4 py-3 ${
+                          isWinner ? "bg-amber-100" : "bg-[#FBF6E9]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="font-monopoly-title flex h-9 w-9 items-center justify-center rounded-xl border-2 border-slate-900 bg-white text-base font-black">
+                            {isWinner ? (
+                              <Crown className="h-5 w-5 text-amber-600" />
+                            ) : (
+                              `${st.rank}.`
+                            )}
+                          </span>
+                          <span className="text-2xl">{st.player.avatar}</span>
+                          <div>
+                            <div className="font-monopoly-title text-base font-bold text-slate-900">
+                              {st.player.name}
+                            </div>
+                            {st.statSummary && (
+                              <div className="text-xs font-extrabold text-slate-600">
+                                {st.statSummary}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="font-monopoly-title text-lg font-black text-emerald-800">
+                            {st.finalScore.toLocaleString("tr-TR")} P
+                          </div>
+                          {st.isNewPersonalBest && (
+                            <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                              YENİ REKOR!
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                <div className="grid grid-cols-2 gap-3 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      onBackToHub();
+                    }}
+                    className="font-monopoly-title cursor-pointer rounded-2xl border-2 border-slate-900 bg-slate-200 px-4 py-3 text-base font-bold text-slate-900 shadow-[0_4px_0_#0f172a] transition hover:bg-slate-300 active:translate-y-1 active:shadow-none"
+                  >
+                    🏠 Ana Menü
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      onRestartWithGate();
+                    }}
+                    className="font-monopoly-title cursor-pointer rounded-2xl border-2 border-slate-900 bg-emerald-400 px-4 py-3 text-base font-bold text-slate-950 shadow-[0_4px_0_#0f172a] transition hover:bg-emerald-300 active:translate-y-1 active:shadow-none"
+                  >
+                    🔄 Tekrar Oyna
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

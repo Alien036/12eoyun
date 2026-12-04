@@ -49,6 +49,17 @@ import BuckshotView from "@/games/buckshot/BuckshotView";
 import LiarsRouletteView from "@/games/liars-roulette/LiarsRouletteView";
 import WireRouletteView from "@/games/wire-roulette/WireRouletteView";
 import MonopolyView from "@/games/monopoly/MonopolyView";
+import { AzulView } from "./games/azul/AzulView";
+import { SplendorView } from "./games/splendor/SplendorView";
+import { BlokusView } from "./games/blokus/BlokusView";
+import { QuoridorView } from "./games/quoridor/QuoridorView";
+import { CarcassonneView } from "./games/carcassonne/CarcassonneView";
+import { TsuroView } from "./games/tsuro/TsuroView";
+import { MiniRiskView } from "./games/mini-risk/MiniRiskView";
+import { YahtzeeView } from "./games/yahtzee/YahtzeeView";
+import { KingdominoView } from "./games/kingdomino/KingdominoView";
+import { DiceArenaView } from "./games/dice-arena/DiceArenaView";
+import { HowToPlayButton } from "./HowToPlayButton";
 import ChristmasOverlay from "./christmas/ChristmasOverlay";
 
 interface GameCardConfig {
@@ -119,6 +130,126 @@ const ARCADE_GAMES: GameCardConfig[] = [
       "40 karelik klasik Türkçe İstanbul caddeleri, 15 turluk Hızlı Teneffüs modu (+3 tapu), canlı ihale, dokunmatik takas ve ev/otel kurma!",
     gradient: "from-emerald-500/30 via-teal-700/20 to-slate-950/95",
     borderGlow: "hover:border-emerald-400/75",
+  },
+  {
+    key: "azul",
+    title: "Azul (Çini Mozaik)",
+    icon: "💠",
+    badge: "Tabak Draftı • 5×5 Mozaik Duvar",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Seramik tabaklardan aynı renk çinileri topla, sıra hatlarına diz ve mozaik duvarını kombolarla ör!",
+    gradient: "from-cyan-500/30 via-sky-700/20 to-slate-950/95",
+    borderGlow: "hover:border-cyan-400/75",
+  },
+  {
+    key: "splendor",
+    title: "Splendor (Mücevher Tüccarı)",
+    icon: "💎",
+    badge: "3 Seviye Market • 15 Prestij",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Mücevher taşları topla, kalıcı indirim sağlayan kartlar satın al ve Soyluları kendine çekerek 15 prestije ilk ulaş!",
+    gradient: "from-emerald-500/25 via-lime-700/20 to-slate-950/95",
+    borderGlow: "hover:border-emerald-400/75",
+  },
+  {
+    key: "blokus",
+    title: "Blokus (Alan Kapmaca)",
+    icon: "🟦",
+    badge: "20×20 Tahta • 21 Parça",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "21 geometrik parçanı köşeden köşeye bağlayarak yerleştir! Kenar teması yasak, en çok kareyi kaplayan kazanır.",
+    gradient: "from-blue-500/30 via-indigo-700/20 to-slate-950/95",
+    borderGlow: "hover:border-blue-400/75",
+  },
+  {
+    key: "quoridor",
+    title: "Quoridor (Labirent Duvarı)",
+    icon: "🧱",
+    badge: "9×9 Labirent • Akıllı Yol Kontrolü",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Piyonunu karşı kenara ilk ulaştırmaya çalışırken elindeki duvarlarla rakiplerinin yolunu uzat!",
+    gradient: "from-amber-500/30 via-orange-700/20 to-slate-950/95",
+    borderGlow: "hover:border-amber-400/75",
+  },
+  {
+    key: "carcassonne",
+    title: "Carcassonne (Kale & Yol)",
+    icon: "🏰",
+    badge: "Karo İnşaatı • Takipçi (Meeple)",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Arazi karolarını döndürüp eşleştir, yol ve kalelere takipçi koy; tamamlanan yapılardan büyük puanlar topla!",
+    gradient: "from-rose-500/30 via-amber-700/20 to-slate-950/95",
+    borderGlow: "hover:border-rose-400/75",
+  },
+  {
+    key: "tsuro",
+    title: "Tsuro (Ejderha Yolu)",
+    icon: "🐉",
+    badge: "6×6 Kıvrımlı Yol • Hayatta Kal",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Önüne kıvrımlı yol karosu yerleştirip ejderhanı ilerlet! Tahtadan taşmayan son usta kazanır.",
+    gradient: "from-red-500/30 via-amber-800/20 to-slate-950/95",
+    borderGlow: "hover:border-red-400/75",
+  },
+  {
+    key: "miniRisk",
+    title: "Mini Risk (Fetih Arenası)",
+    icon: "🗺️",
+    badge: "20 Bölge • Zar Savaşı",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Takviye asker dağıt, komşu kıtalara zar savaşıyla saldır ve haritanın hakimi ol! 10 Tur veya Tam Fetih modu.",
+    gradient: "from-orange-500/30 via-red-700/20 to-slate-950/95",
+    borderGlow: "hover:border-orange-400/75",
+  },
+  {
+    key: "yahtzee",
+    title: "Yahtzee (5 Zar Avı)",
+    icon: "🎲",
+    badge: "3 Atış • 13 Kategori +35 Bonus",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "5 zarı salla, istediklerini kilitle; Full House, Büyük Sıralı ve Yahtzee kombinasyonlarıyla rekor puan yaz!",
+    gradient: "from-purple-500/30 via-fuchsia-700/20 to-slate-950/95",
+    borderGlow: "hover:border-purple-400/75",
+  },
+  {
+    key: "kingdomino",
+    title: "Kingdomino (Krallık Kurma)",
+    icon: "👑",
+    badge: "5×5 Krallık • Bölge × Taç",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Taçlı arazi dominolarını seç, kalenin etrafına aynı arazileri birleştir ve en görkemli krallığı kur!",
+    gradient: "from-yellow-500/30 via-amber-700/20 to-slate-950/95",
+    borderGlow: "hover:border-yellow-400/75",
+  },
+  {
+    key: "diceArena",
+    title: "Zar Arenası (Kahraman Düellosu)",
+    icon: "⚔️",
+    badge: "4 Kahraman • 5 Özel Savaş Zarı",
+    category: "smartboard",
+    playerCountTag: "2-4 Kişilik Akıllı Tahta",
+    description:
+      "Şövalye, Büyücü, Ninja veya Robot seç! Kılıç, Kalkan, Yıldırım, Kalp ve Ulti zarlarıyla rakiplerini ele!",
+    gradient: "from-indigo-500/30 via-violet-700/20 to-slate-950/95",
+    borderGlow: "hover:border-indigo-400/75",
   },
   {
     key: "chainReaction",
@@ -252,7 +383,7 @@ const NAV_ITEMS: {
 }[] = [
   {
     key: "arcade",
-    label: "14 Oyun",
+    label: "24 Oyun",
     Icon: Gamepad2,
     pillClass: "bg-rose-600 shadow-[0_0_16px_rgba(225,29,72,0.55)]",
     textActiveClass: "text-white",
@@ -822,6 +953,87 @@ export default function ArcadeHub() {
             />
           )}
 
+          {activeSession.game === "azul" && syncedSeats.length >= 2 && (
+            <AzulView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "splendor" && syncedSeats.length >= 2 && (
+            <SplendorView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "blokus" && syncedSeats.length >= 2 && (
+            <BlokusView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "quoridor" && syncedSeats.length >= 2 && (
+            <QuoridorView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "carcassonne" && syncedSeats.length >= 2 && (
+            <CarcassonneView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "tsuro" && syncedSeats.length >= 2 && (
+            <TsuroView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "miniRisk" && syncedSeats.length >= 2 && (
+            <MiniRiskView
+              seats={syncedSeats}
+              initialSubMode={activeSession.subMode}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "yahtzee" && syncedSeats.length >= 2 && (
+            <YahtzeeView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "kingdomino" && syncedSeats.length >= 2 && (
+            <KingdominoView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
+          {activeSession.game === "diceArena" && syncedSeats.length >= 2 && (
+            <DiceArenaView
+              seats={syncedSeats}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+
           {activeSession.game === "chainReaction" &&
             syncedSeats.length >= 2 && (
               <ChainReactionView
@@ -962,14 +1174,14 @@ export default function ArcadeHub() {
                   {/* Kategori Seçici Haplar */}
                   <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
                     {[
-                      { key: "all", label: "🎄 Tüm Oyunlar (14)" },
+                      { key: "all", label: "🎄 Tüm Oyunlar (24)" },
                       {
                         key: "psychological",
                         label: "💀 Psikolojik Düello (3)",
                       },
                       {
                         key: "smartboard",
-                        label: "🖥️ Akıllı Tahta (6)",
+                        label: "🖥️ Akıllı Tahta (16)",
                       },
                       { key: "classic", label: "🎮 Klasik & Düello (5)" },
                     ].map((tab) => {
@@ -1022,8 +1234,11 @@ export default function ArcadeHub() {
                       >
                         <div>
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950/70 border border-white/10 text-2xl shadow-inner">
-                              {g.icon}
+                            <div className="flex items-center gap-2">
+                              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950/70 border border-white/10 text-2xl shadow-inner">
+                                {g.icon}
+                              </div>
+                              <HowToPlayButton gameKey={g.key} variant="icon" />
                             </div>
                             <div className="flex flex-col items-end gap-1">
                               <span
@@ -1110,11 +1325,11 @@ export default function ArcadeHub() {
                       <div className="flex items-center justify-between">
                         <span className="text-2xl">🏆</span>
                         <span className="rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-black text-amber-300">
-                          13 OYUN TOPLAMI • CANLI LİDERLİK
+                          24 OYUN TOPLAMI • CANLI LİDERLİK
                         </span>
                       </div>
                       <h2 className="mt-2 text-base font-black text-white">
-                        Genel Sınıf Krallığı (13 Oyun Rekor Toplamı)
+                        Genel Sınıf Krallığı (24 Oyun Rekor Toplamı)
                       </h2>
                       <p className="mt-0.5 text-xs text-slate-300">
                         Psikolojik düello, akıllı tahta ve klasik oyunlardaki en

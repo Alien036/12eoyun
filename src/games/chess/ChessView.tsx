@@ -13,6 +13,7 @@ import {
   Swords,
   AlertTriangle,
 } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   chooseBotMove,
   computeMaterialSummary,
@@ -564,16 +565,19 @@ export default function ChessView({
   return (
     <div className="relative flex h-full w-full max-w-[460px] flex-col items-center justify-between touch-none select-none py-1">
       {/* Üst Menü */}
-      <div className="w-full flex items-center justify-between shrink-0">
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.94 }}
-          onClick={onBackToHub}
-          className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-slate-900/80 px-3 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Lobi
-        </motion.button>
+      <div className="w-full flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.94 }}
+            onClick={onBackToHub}
+            className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-slate-900/80 px-3 py-1.5 text-xs font-extrabold text-slate-200 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Lobi
+          </motion.button>
+          <HowToPlayButton gameKey="chess" />
+        </div>
 
         {checkmateSquare ? (
           <motion.span

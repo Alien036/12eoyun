@@ -506,6 +506,7 @@ export default function ChainReactionView({
 
   return (
     <SmartboardFrame
+      gameKey="chainReaction"
       gameTitle="Chain Reaction • Zincirleme Patlama"
       gameIcon="⚛️"
       modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • 10x6 Yatay Izgara`}

@@ -13,6 +13,7 @@ import {
   Lock,
   Hand,
 } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   clampGameScore,
   recordDuelGameResult,
@@ -2217,6 +2218,7 @@ function BuckshotSoloDuelView({
           >
             👤 Oyuncu Seç
           </button>
+          <HowToPlayButton gameKey="buckshot" className="min-h-[42px]" />
         </div>
 
         {/* Canlı CRT Durum Anonsu */}

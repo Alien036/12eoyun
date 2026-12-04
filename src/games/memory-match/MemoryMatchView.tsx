@@ -420,6 +420,7 @@ export default function MemoryMatchView({
 
   return (
     <SmartboardFrame
+      gameKey="memoryMatch"
       gameTitle="Hafıza Arenası • Çok Oyunculu Eşleştirme"
       gameIcon="🧠"
       modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • ${cols}x4 (${

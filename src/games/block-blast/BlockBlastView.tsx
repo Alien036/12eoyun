@@ -10,6 +10,7 @@ import React, {
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Flame, Crown, RotateCcw, ArrowLeft, Trophy } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   BLOCK_THEMES,
   generateTraySet,
@@ -589,6 +590,8 @@ export default function BlockBlastView({
         >
           <ArrowLeft className="h-4 w-4" /> Lobi
         </motion.button>
+
+        <HowToPlayButton gameKey="blockBlast" />
 
         <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/80 px-3 py-1.5">
           <span

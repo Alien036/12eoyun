@@ -136,6 +136,7 @@ export default function ProfileGateModal({
         setTargetSeatCount(2);
         if (targetGame === "ludo") setSelectedSubMode("fast2");
         else if (targetGame === "monopoly") setSelectedSubMode("fast15");
+        else if (targetGame === "miniRisk") setSelectedSubMode("fast10");
         else if (targetGame === "dotsSos") setSelectedSubMode("dots");
         else if (targetGame === "memoryMatch") setSelectedSubMode("6x4");
         else setSelectedSubMode("");
@@ -659,6 +660,54 @@ export default function ProfileGateModal({
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 ₺1.500 Başlangıç • Tek Oyuncu Ayakta Kalana Kadar
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {targetGame === "miniRisk" && (
+                        <div>
+                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                            2. Mini Risk Oyun Modunu Seç
+                          </label>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.playClick();
+                                setSelectedSubMode("fast10");
+                              }}
+                              className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
+                                selectedSubMode === "fast10"
+                                  ? "border-orange-400 bg-orange-500/20 text-white"
+                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                              }`}
+                            >
+                              <span className="text-xs font-black text-orange-300">
+                                ⚡ 10 Tur Teneffüs Modu
+                              </span>
+                              <span className="text-[10px] text-slate-300">
+                                10 tur sonunda en çok bölge+asker toplayan kazanır
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.playClick();
+                                setSelectedSubMode("conquest");
+                              }}
+                              className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
+                                selectedSubMode === "conquest"
+                                  ? "border-rose-400 bg-rose-500/20 text-white"
+                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                              }`}
+                            >
+                              <span className="text-xs font-black text-rose-300">
+                                🗺️ Tam Harita Fethi
+                              </span>
+                              <span className="text-[10px] text-slate-300">
+                                Tüm 20 bölgeyi ele geçiren komutan kazanır
                               </span>
                             </button>
                           </div>

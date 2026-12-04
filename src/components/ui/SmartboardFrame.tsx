@@ -13,8 +13,10 @@ import {
 import {
   SMARTBOARD_SLOTS,
   type MultiplayerFinalStanding,
+  type MultiplayerGameKey,
   type MultiplayerSeat,
 } from "@/lib/firestore";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import RollingScore from "./RollingScore";
 
 export interface SmartboardPlayerHudState {
@@ -26,6 +28,7 @@ export interface SmartboardPlayerHudState {
 }
 
 interface SmartboardFrameProps {
+  gameKey?: MultiplayerGameKey;
   gameTitle: string;
   gameIcon: string;
   modeSubtitle: string;
@@ -41,6 +44,7 @@ interface SmartboardFrameProps {
 }
 
 export default function SmartboardFrame({
+  gameKey,
   gameTitle,
   gameIcon,
   modeSubtitle,
@@ -79,6 +83,7 @@ export default function SmartboardFrame({
               {modeSubtitle}
             </div>
           </div>
+          {gameKey && <HowToPlayButton gameKey={gameKey} className="ml-1" />}
         </div>
 
         {/* Merkez: DEV SIRA GÖSTERGESİ (Aktif Oyuncu Rengi + Avatar + Durum) */}

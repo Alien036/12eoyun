@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Flame,
 } from "lucide-react";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   SMARTBOARD_SLOTS,
   recordMultiplayerMatchResult,
@@ -544,6 +545,7 @@ export default function LiarsRouletteView({
           >
             <RotateCcw className="h-3.5 w-3.5" /> Yeni Masa Kur
           </button>
+          <HowToPlayButton gameKey="liarsRoulette" className="min-h-[46px]" />
         </div>
 
         <div className="flex items-center gap-2">

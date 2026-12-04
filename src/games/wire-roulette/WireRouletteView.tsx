@@ -21,6 +21,7 @@ import {
   type PlayerDoc,
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 
 export type WireStateType = "explosive" | "safe" | "overload";
 
@@ -716,6 +717,7 @@ export default function WireRouletteView({
           >
             <RotateCcw className="h-3.5 w-3.5" /> Yeni Kutu Kur
           </button>
+          <HowToPlayButton gameKey="wireRoulette" className="min-h-[46px]" />
         </div>
 
         <div className="flex items-center gap-2">

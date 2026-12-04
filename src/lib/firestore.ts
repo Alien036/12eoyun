@@ -24,7 +24,17 @@ export type GameKey =
   | "buckshot"
   | "liarsRoulette"
   | "wireRoulette"
-  | "monopoly";
+  | "monopoly"
+  | "azul"
+  | "splendor"
+  | "blokus"
+  | "quoridor"
+  | "carcassonne"
+  | "tsuro"
+  | "miniRisk"
+  | "yahtzee"
+  | "kingdomino"
+  | "diceArena";
 
 export type MultiplayerGameKey =
   | "chainReaction"
@@ -33,10 +43,30 @@ export type MultiplayerGameKey =
   | "tanks"
   | "memoryMatch"
   | "liarsRoulette"
-  | "monopoly";
+  | "monopoly"
+  | "azul"
+  | "splendor"
+  | "blokus"
+  | "quoridor"
+  | "carcassonne"
+  | "tsuro"
+  | "miniRisk"
+  | "yahtzee"
+  | "kingdomino"
+  | "diceArena";
 
 export const ALL_GAME_KEYS: GameKey[] = [
   "monopoly",
+  "azul",
+  "splendor",
+  "blokus",
+  "quoridor",
+  "carcassonne",
+  "tsuro",
+  "miniRisk",
+  "yahtzee",
+  "kingdomino",
+  "diceArena",
   "buckshot",
   "liarsRoulette",
   "wireRoulette",
@@ -54,6 +84,16 @@ export const ALL_GAME_KEYS: GameKey[] = [
 
 export const MULTIPLAYER_GAME_KEYS: MultiplayerGameKey[] = [
   "monopoly",
+  "azul",
+  "splendor",
+  "blokus",
+  "quoridor",
+  "carcassonne",
+  "tsuro",
+  "miniRisk",
+  "yahtzee",
+  "kingdomino",
+  "diceArena",
   "chainReaction",
   "ludo",
   "dotsSos",
@@ -230,6 +270,56 @@ export const GAME_LABELS: Record<
     icon: "🎩",
     accent: "text-emerald-300",
   },
+  azul: {
+    title: "Azul",
+    icon: "💠",
+    accent: "text-cyan-300",
+  },
+  splendor: {
+    title: "Splendor",
+    icon: "💎",
+    accent: "text-emerald-300",
+  },
+  blokus: {
+    title: "Blokus",
+    icon: "🟦",
+    accent: "text-sky-300",
+  },
+  quoridor: {
+    title: "Quoridor",
+    icon: "🧱",
+    accent: "text-amber-300",
+  },
+  carcassonne: {
+    title: "Carcassonne",
+    icon: "🏰",
+    accent: "text-rose-300",
+  },
+  tsuro: {
+    title: "Tsuro",
+    icon: "🐉",
+    accent: "text-red-300",
+  },
+  miniRisk: {
+    title: "Mini Risk",
+    icon: "🗺️",
+    accent: "text-orange-300",
+  },
+  yahtzee: {
+    title: "Yahtzee",
+    icon: "🎲",
+    accent: "text-purple-300",
+  },
+  kingdomino: {
+    title: "Kingdomino",
+    icon: "👑",
+    accent: "text-yellow-300",
+  },
+  diceArena: {
+    title: "Zar Arenası",
+    icon: "⚔️",
+    accent: "text-indigo-300",
+  },
 };
 
 export interface SmartboardSlotTheme {
@@ -365,6 +455,16 @@ export interface PlayerGamesMap {
   liarsRoulette: MultiplayerArenaStats;
   wireRoulette: MultiplayerArenaStats;
   monopoly: MultiplayerArenaStats;
+  azul: MultiplayerArenaStats;
+  splendor: MultiplayerArenaStats;
+  blokus: MultiplayerArenaStats;
+  quoridor: MultiplayerArenaStats;
+  carcassonne: MultiplayerArenaStats;
+  tsuro: MultiplayerArenaStats;
+  miniRisk: MultiplayerArenaStats;
+  yahtzee: MultiplayerArenaStats;
+  kingdomino: MultiplayerArenaStats;
+  diceArena: MultiplayerArenaStats;
 }
 
 export interface PlayerDoc {
@@ -442,6 +542,16 @@ export function createEmptyGamesMap(): PlayerGamesMap {
     liarsRoulette: { highScore: 0, gamesPlayed: 0, wins: 0 },
     wireRoulette: { highScore: 0, gamesPlayed: 0, wins: 0 },
     monopoly: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    azul: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    splendor: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    blokus: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    quoridor: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    carcassonne: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    tsuro: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    miniRisk: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    yahtzee: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    kingdomino: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    diceArena: { highScore: 0, gamesPlayed: 0, wins: 0 },
   };
 }
 
@@ -463,6 +573,16 @@ export function cloneGamesMap(games?: Partial<PlayerGamesMap>): PlayerGamesMap {
     liarsRoulette: { ...empty.liarsRoulette, ...games.liarsRoulette },
     wireRoulette: { ...empty.wireRoulette, ...games.wireRoulette },
     monopoly: { ...empty.monopoly, ...games.monopoly },
+    azul: { ...empty.azul, ...games.azul },
+    splendor: { ...empty.splendor, ...games.splendor },
+    blokus: { ...empty.blokus, ...games.blokus },
+    quoridor: { ...empty.quoridor, ...games.quoridor },
+    carcassonne: { ...empty.carcassonne, ...games.carcassonne },
+    tsuro: { ...empty.tsuro, ...games.tsuro },
+    miniRisk: { ...empty.miniRisk, ...games.miniRisk },
+    yahtzee: { ...empty.yahtzee, ...games.yahtzee },
+    kingdomino: { ...empty.kingdomino, ...games.kingdomino },
+    diceArena: { ...empty.diceArena, ...games.diceArena },
   };
 }
 
@@ -501,7 +621,17 @@ export function calculateOverallScore(games: Partial<PlayerGamesMap>): number {
     (Number(games?.buckshot?.highScore) || 0) +
     (Number(games?.liarsRoulette?.highScore) || 0) +
     (Number(games?.wireRoulette?.highScore) || 0) +
-    (Number(games?.monopoly?.highScore) || 0)
+    (Number(games?.monopoly?.highScore) || 0) +
+    (Number(games?.azul?.highScore) || 0) +
+    (Number(games?.splendor?.highScore) || 0) +
+    (Number(games?.blokus?.highScore) || 0) +
+    (Number(games?.quoridor?.highScore) || 0) +
+    (Number(games?.carcassonne?.highScore) || 0) +
+    (Number(games?.tsuro?.highScore) || 0) +
+    (Number(games?.miniRisk?.highScore) || 0) +
+    (Number(games?.yahtzee?.highScore) || 0) +
+    (Number(games?.kingdomino?.highScore) || 0) +
+    (Number(games?.diceArena?.highScore) || 0)
   );
 }
 
@@ -554,6 +684,16 @@ export function normalizePlayerDoc(
     "monopoly",
     rawGames.monopoly?.highScore
   );
+  const azSan = sanitizeStoredHighScore("azul", rawGames.azul?.highScore);
+  const spSan = sanitizeStoredHighScore("splendor", rawGames.splendor?.highScore);
+  const bkSan = sanitizeStoredHighScore("blokus", rawGames.blokus?.highScore);
+  const quSan = sanitizeStoredHighScore("quoridor", rawGames.quoridor?.highScore);
+  const caSan = sanitizeStoredHighScore("carcassonne", rawGames.carcassonne?.highScore);
+  const tsSan = sanitizeStoredHighScore("tsuro", rawGames.tsuro?.highScore);
+  const mrSan = sanitizeStoredHighScore("miniRisk", rawGames.miniRisk?.highScore);
+  const yhSan = sanitizeStoredHighScore("yahtzee", rawGames.yahtzee?.highScore);
+  const kdSan = sanitizeStoredHighScore("kingdomino", rawGames.kingdomino?.highScore);
+  const daSan = sanitizeStoredHighScore("diceArena", rawGames.diceArena?.highScore);
 
   const games: PlayerGamesMap = {
     blockBlast: {
@@ -637,6 +777,56 @@ export function normalizePlayerDoc(
       gamesPlayed: Number(rawGames.monopoly?.gamesPlayed) || 0,
       wins: Number(rawGames.monopoly?.wins) || 0,
     },
+    azul: {
+      highScore: azSan.value,
+      gamesPlayed: Number(rawGames.azul?.gamesPlayed) || 0,
+      wins: Number(rawGames.azul?.wins) || 0,
+    },
+    splendor: {
+      highScore: spSan.value,
+      gamesPlayed: Number(rawGames.splendor?.gamesPlayed) || 0,
+      wins: Number(rawGames.splendor?.wins) || 0,
+    },
+    blokus: {
+      highScore: bkSan.value,
+      gamesPlayed: Number(rawGames.blokus?.gamesPlayed) || 0,
+      wins: Number(rawGames.blokus?.wins) || 0,
+    },
+    quoridor: {
+      highScore: quSan.value,
+      gamesPlayed: Number(rawGames.quoridor?.gamesPlayed) || 0,
+      wins: Number(rawGames.quoridor?.wins) || 0,
+    },
+    carcassonne: {
+      highScore: caSan.value,
+      gamesPlayed: Number(rawGames.carcassonne?.gamesPlayed) || 0,
+      wins: Number(rawGames.carcassonne?.wins) || 0,
+    },
+    tsuro: {
+      highScore: tsSan.value,
+      gamesPlayed: Number(rawGames.tsuro?.gamesPlayed) || 0,
+      wins: Number(rawGames.tsuro?.wins) || 0,
+    },
+    miniRisk: {
+      highScore: mrSan.value,
+      gamesPlayed: Number(rawGames.miniRisk?.gamesPlayed) || 0,
+      wins: Number(rawGames.miniRisk?.wins) || 0,
+    },
+    yahtzee: {
+      highScore: yhSan.value,
+      gamesPlayed: Number(rawGames.yahtzee?.gamesPlayed) || 0,
+      wins: Number(rawGames.yahtzee?.wins) || 0,
+    },
+    kingdomino: {
+      highScore: kdSan.value,
+      gamesPlayed: Number(rawGames.kingdomino?.gamesPlayed) || 0,
+      wins: Number(rawGames.kingdomino?.wins) || 0,
+    },
+    diceArena: {
+      highScore: daSan.value,
+      gamesPlayed: Number(rawGames.diceArena?.gamesPlayed) || 0,
+      wins: Number(rawGames.diceArena?.wins) || 0,
+    },
   };
 
   const overallBestScore = calculateOverallScore(games);
@@ -657,6 +847,16 @@ export function normalizePlayerDoc(
     lrSan.wasInflated ||
     wrSan.wasInflated ||
     moSan.wasInflated ||
+    azSan.wasInflated ||
+    spSan.wasInflated ||
+    bkSan.wasInflated ||
+    quSan.wasInflated ||
+    caSan.wasInflated ||
+    tsSan.wasInflated ||
+    mrSan.wasInflated ||
+    yhSan.wasInflated ||
+    kdSan.wasInflated ||
+    daSan.wasInflated ||
     Number(raw.overallBestScore) !== overallBestScore;
 
   // Eğer Firestore'da eski testlerden kalan 10.000+ şişik skor varsa profili silmeden otomatik 4.500'e çekip güncelle

@@ -18,6 +18,7 @@ import {
   type PlayerDoc,
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { HowToPlayButton } from "@/components/HowToPlayButton";
 import {
   BUCKSHOT_ITEMS,
   type BuckshotItemKey,
@@ -1376,6 +1377,8 @@ export default function BuckshotMultiplayerView({
             <ArrowLeft className="w-3.5 h-3.5" />
             Lobiye Dön
           </button>
+
+          <HowToPlayButton gameKey="buckshot" />
 
           {/* Oyun Formatı Seçici: Tek Raunt Hayatta Kalma vs 3 Rauntluk Seri */}
           <button
