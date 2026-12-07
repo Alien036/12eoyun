@@ -3,6 +3,7 @@
 type BerkayListener = (game?: string) => void;
 
 const listeners = new Set<BerkayListener>();
+let lastTriggerAt = 0;
 
 export function subscribeBerkayWin(fn: BerkayListener): () => void {
   listeners.add(fn);
@@ -25,8 +26,11 @@ export function isBerkay1077Player(
   );
 }
 
-export function triggerBerkayWinCelebration(game?: string) {
+export function triggerBerkayWinCelebration(game?: string, force = false) {
   if (typeof window === "undefined") return;
+  const now = Date.now();
+  if (!force && now - lastTriggerAt < 2500) return;
+  lastTriggerAt = now;
   listeners.forEach((fn) => {
     try {
       fn(game);
@@ -36,7 +40,7 @@ export function triggerBerkayWinCelebration(game?: string) {
   });
   window.dispatchEvent(
     new CustomEvent("arcade:berkay1077-win", {
-      detail: { game: game || "arcade", timestamp: Date.now() },
+      detail: { game: game || "arcade", timestamp: now },
     })
   );
 }

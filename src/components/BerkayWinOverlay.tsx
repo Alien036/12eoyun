@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { subscribeBerkayWin } from "@/lib/berkayCelebration";
 
 export default function BerkayWinOverlay() {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [playId, setPlayId] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -12,6 +14,7 @@ export default function BerkayWinOverlay() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
+    setMounted(true);
     const openCelebration = () => {
       setPlayId((prev) => prev + 1);
       setCanClose(false);
@@ -80,12 +83,12 @@ export default function BerkayWinOverlay() {
     }
   };
 
-  if (!visible) return null;
+  if (!mounted || !visible) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-5"
-      style={{ width: "100vw", height: "100dvh" }}
+      className="fixed inset-0 z-[999999] flex flex-col items-center justify-center bg-black/95 p-2 sm:p-5"
+      style={{ width: "100vw", height: "100dvh", position: "fixed", inset: 0 }}
     >
       {/* Üst Başlık & Kontroller */}
       <div className="mb-2.5 flex w-full max-w-6xl shrink-0 items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-amber-500/25 px-4 py-2.5">
@@ -142,6 +145,7 @@ export default function BerkayWinOverlay() {
           className="h-full max-h-[84dvh] w-full object-contain"
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -6,6 +6,7 @@ import {
   usePerformance,
   type PerformanceQuality,
 } from "@/lib/performance";
+import { triggerBerkayWinCelebration } from "@/lib/berkayCelebration";
 import { sound } from "@/lib/sound";
 
 interface SettingsModalProps {
@@ -247,16 +248,29 @@ export default function SettingsModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              sound.playClick();
-              onClose();
-            }}
-            className="w-full cursor-pointer rounded-2xl bg-indigo-500 py-3 text-sm font-black text-white transition hover:bg-indigo-400"
-          >
-            Tamam, Kaydet
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onClose();
+                triggerBerkayWinCelebration("test", true);
+              }}
+              className="flex-1 cursor-pointer rounded-2xl border border-amber-400/50 bg-amber-500/20 py-3 text-xs font-black text-amber-200 transition hover:bg-amber-500/35"
+            >
+              👑 Berkay1077 Videosunu Test Et
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onClose();
+              }}
+              className="flex-1 cursor-pointer rounded-2xl bg-indigo-500 py-3 text-sm font-black text-white transition hover:bg-indigo-400"
+            >
+              Tamam, Kaydet
+            </button>
+          </div>
         </div>
       </div>
     </div>

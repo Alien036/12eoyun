@@ -17,6 +17,10 @@ import {
   type MultiplayerSeat,
 } from "@/lib/firestore";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import {
+  isBerkay1077Player,
+  triggerBerkayWinCelebration,
+} from "@/lib/berkayCelebration";
 import RollingScore from "./RollingScore";
 
 export interface SmartboardPlayerHudState {
@@ -63,6 +67,17 @@ export default function SmartboardFrame({
   const activeEntry =
     playersHud.find((p) => p.seat.slotIndex === activeSlotIndex) ??
     playersHud[0];
+
+  React.useEffect(() => {
+    if (!finalStandings) return;
+    if (
+      finalStandings.some(
+        (st) => st.rank === 1 && !st.isBot && isBerkay1077Player(st.player)
+      )
+    ) {
+      triggerBerkayWinCelebration(gameKey);
+    }
+  }, [finalStandings, gameKey]);
 
   return (
     <div

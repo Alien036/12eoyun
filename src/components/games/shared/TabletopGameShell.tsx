@@ -10,6 +10,10 @@ import type {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import {
+  isBerkay1077Player,
+  triggerBerkayWinCelebration,
+} from "@/lib/berkayCelebration";
 import { TABLETOP_PALETTES } from "./tabletopHelpers";
 
 export interface TabletopHudPlayer {
@@ -65,6 +69,17 @@ export function TabletopGameShell({
   rightWidthClass = "w-72 xl:w-80",
 }: TabletopGameShellProps) {
   const [muted, setMuted] = React.useState(sound.isMuted());
+
+  React.useEffect(() => {
+    if (!finalStandings) return;
+    if (
+      finalStandings.some(
+        (st) => st.rank === 1 && !st.isBot && isBerkay1077Player(st.player)
+      )
+    ) {
+      triggerBerkayWinCelebration(gameKey);
+    }
+  }, [finalStandings, gameKey]);
 
   const toggleSound = () => {
     const next = sound.toggleMute();
