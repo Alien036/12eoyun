@@ -258,7 +258,7 @@ export default function SettingsModal({
               }}
               className="flex-1 cursor-pointer rounded-2xl border border-amber-400/50 bg-amber-500/20 py-3 text-xs font-black text-amber-200 transition hover:bg-amber-500/35"
             >
-              👑 Berkay1077 Videosunu Test Et
+              👑 Berkay1077 Zafer Ekranını Test Et
             </button>
             <button
               type="button"
