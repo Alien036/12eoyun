@@ -1143,12 +1143,36 @@ export interface SoloResultPayload {
   customFeedMessage?: string;
 }
 
+function isBerkay1077(player?: { id?: string; name?: string; isBot?: boolean } | null): boolean {
+  if (!player || player.isBot) return false;
+  const normName = (player.name || "").trim().toLowerCase().replace(/\s+/g, "");
+  const normId = (player.id || "").trim().toLowerCase().replace(/\s+/g, "");
+  return (
+    normName === "berkay1077" ||
+    normId === "berkay1077" ||
+    normName.includes("berkay1077") ||
+    normId.includes("berkay1077")
+  );
+}
+
+export function triggerBerkayWinCelebration(game?: GameKey) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("arcade:berkay1077-win", {
+      detail: { game: game || "arcade", timestamp: Date.now() },
+    })
+  );
+}
+
 // Tek Kişilik Oyun Sonucunu Firestore'a İşle & Rekor Kırıldıysa activityFeed'e Yaz
 export async function recordSoloGameResult(
   player: PlayerDoc,
   result: SoloResultPayload,
   allPlayers: PlayerDoc[]
 ): Promise<{ updatedPlayer: PlayerDoc; isNewPersonalBest: boolean }> {
+  if (result.won === true && isBerkay1077(player)) {
+    triggerBerkayWinCelebration(result.game);
+  }
   const now = Date.now();
   let baseDoc = player;
 
@@ -1287,6 +1311,12 @@ export async function recordDuelGameResult(params: {
   p2Streak?: number;
   customFeedMessage?: string;
 }): Promise<void> {
+  if (
+    (params.winner === 1 && isBerkay1077(params.player1)) ||
+    (params.winner === 2 && isBerkay1077(params.player2))
+  ) {
+    triggerBerkayWinCelebration(params.game);
+  }
   const now = Date.now();
 
   const applyForOne = async (
@@ -1434,6 +1464,13 @@ export async function recordMultiplayerMatchResult(params: {
   modeLabel?: string;
   customFeedMessage?: string;
 }): Promise<MultiplayerFinalStanding[]> {
+  if (
+    params.standings.some(
+      (st) => st.rank === 1 && !st.isBot && isBerkay1077(st.player)
+    )
+  ) {
+    triggerBerkayWinCelebration(params.game);
+  }
   const now = Date.now();
   const totalPlayers = params.standings.length;
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { PerformanceProvider } from "@/lib/performance";
+import BerkayWinOverlay from "@/components/BerkayWinOverlay";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,7 +38,10 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <PerformanceProvider>{children}</PerformanceProvider>
+        <PerformanceProvider>
+          {children}
+          <BerkayWinOverlay />
+        </PerformanceProvider>
       </body>
     </html>
   );
