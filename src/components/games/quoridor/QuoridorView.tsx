@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { TabletopGameShell } from "../shared/TabletopGameShell";
@@ -34,6 +33,7 @@ export function QuoridorView({
   );
   const [mode, setMode] = useState<"move" | "wall_h" | "wall_v">("move");
   const [hoverWall, setHoverWall] = useState<[number, number] | null>(null);
+  const [selectedWall, setSelectedWall] = useState<[number, number] | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [finalStandings, setFinalStandings] =
     useState<MultiplayerFinalStanding[] | null>(null);
@@ -106,38 +106,103 @@ export function QuoridorView({
     setBanner(`${currentSeat.player.name} piyonunu ilerletti.`);
   };
 
-  const handleWallClick = (r: number, c: number) => {
+  const validWallKeys = useMemo(() => {
+    const set = new Set<string>();
+    if (mode === "move") return set;
+    const ori = mode === "wall_h" ? "h" : "v";
+    const snapshot: QuoridorState = {
+      playerCount: game.pawns.length,
+      pawns: game.pawns,
+      walls: game.walls,
+      turnIndex: game.turnIndex,
+      round: 1,
+      phase: "action",
+      winnerIndex: null,
+    };
+    for (let wr = 0; wr < 8; wr++) {
+      for (let wc = 0; wc < 8; wc++) {
+        if (canPlaceQuoridorWall(snapshot, wr, wc, ori)) {
+          set.add(`${wr},${wc}`);
+        }
+      }
+    }
+    return set;
+  }, [game.walls, game.pawns, game.turnIndex, mode]);
+
+  const confirmPlaceWall = (r: number, c: number) => {
     if (game.phase !== "action" || currentSeat?.isBot || mode === "move") return;
     const ori = mode === "wall_h" ? "h" : "v";
-    if (!canPlaceQuoridorWall(game, r, c, ori)) {
+    if (!validWallKeys.has(`${r},${c}`)) {
       sound.playInvalid();
       setBanner("❌ Geçersiz duvar! Başka duvarla çakışıyor veya yolu tamamen kapatıyor.");
       return;
     }
     sound.playTabletopWallBuild();
     setHoverWall(null);
+    setSelectedWall(null);
     setMode("move");
     setGame((prev) => applyQuoridorPlaceWall(prev, r, c, ori));
     setBanner(`${currentSeat.player.name} ${ori === "h" ? "Yatay" : "Dikey"} duvar ördü!`);
   };
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const p = game.pawns[idx];
-    const dist = shortestPathDistance(game.walls, p);
-    const goalDesc =
-      p.goalType === "row"
-        ? p.goalVal === 8
-          ? "Hedef: Alt Kenar ↓"
-          : "Hedef: Üst Kenar ↑"
-        : p.goalVal === 0
-        ? "Hedef: Sol Kenar ←"
-        : "Hedef: Sağ Kenar →";
-    return {
-      seat,
-      scoreLabel: `🧱 ${p.wallsLeft}`,
-      secondaryLabel: `${goalDesc} (${dist} adım)`,
-    };
-  });
+  const handleWallClick = (r: number, c: number) => {
+    if (game.phase !== "action" || currentSeat?.isBot || mode === "move") return;
+    if (!validWallKeys.has(`${r},${c}`)) {
+      sound.playInvalid();
+      setBanner("❌ Geçersiz duvar! Başka duvarla çakışıyor veya yolu tamamen kapatıyor.");
+      return;
+    }
+    if (selectedWall && selectedWall[0] === r && selectedWall[1] === c) {
+      confirmPlaceWall(r, c);
+      return;
+    }
+    sound.playClick();
+    setSelectedWall([r, c]);
+  };
+
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const p = game.pawns[idx];
+        const dist = shortestPathDistance(game.walls, p);
+        const goalDesc =
+          p.goalType === "row"
+            ? p.goalVal === 8
+              ? "Hedef: Alt Kenar ↓"
+              : "Hedef: Üst Kenar ↑"
+            : p.goalVal === 0
+            ? "Hedef: Sol Kenar ←"
+            : "Hedef: Sağ Kenar →";
+        return {
+          seat,
+          scoreLabel: `🧱 ${p.wallsLeft}`,
+          secondaryLabel: `${goalDesc} (${dist} adım)`,
+        };
+      }),
+    [game.walls, game.pawns, game.turnIndex, seats]
+  );
+
+  // Her kenarın hangi oyuncunun hedefi olduğunu bul
+  const goalEdges = useMemo(() => {
+    const edges: {
+      top: number | null;
+      bottom: number | null;
+      left: number | null;
+      right: number | null;
+    } = { top: null, bottom: null, left: null, right: null };
+    game.pawns.forEach((p, idx) => {
+      if (p.goalType === "row" && p.goalVal === 0) edges.top = idx;
+      if (p.goalType === "row" && p.goalVal === 8) edges.bottom = idx;
+      if (p.goalType === "col" && p.goalVal === 0) edges.left = idx;
+      if (p.goalType === "col" && p.goalVal === 8) edges.right = idx;
+    });
+    return edges;
+  }, [game.pawns]);
+
+  const previewWall = selectedWall ?? hoverWall;
+  const previewWallValid = previewWall
+    ? validWallKeys.has(`${previewWall[0]},${previewWall[1]}`)
+    : false;
 
   // 9x9 hücreli tahta üzerinde yüzdelik pozisyonlu duvar + nokta yerleştirme
   return (
@@ -154,7 +219,9 @@ export function QuoridorView({
           ? "Hamle tamamlandı — sırayı geçin."
           : mode === "move"
           ? "Yeşil parlayan bir kareye tıklayıp piyonunu ilerlet ya da sağdan Duvar Modu seç."
-          : "Tahta kesişim noktalarına dokunarak 2 karelik duvar yerleştir (yol kapatılamaz!)."
+          : selectedWall
+          ? "Önizlenen duvarı yerleştirmek için 'Duvarı Yerleştir' butonuna veya aynı noktaya tekrar dokun!"
+          : "Kesişim noktasına dokunarak duvarı önizle, ardından 'Duvarı Yerleştir' ile onayla."
       }
       actionBanner={banner}
       pendingContinue={
@@ -163,6 +230,8 @@ export function QuoridorView({
               label: "➡️ Sırayı Geç",
               onContinue: () => {
                 setBanner(null);
+                setSelectedWall(null);
+                setHoverWall(null);
                 setMode("move");
                 setGame((prev) => advanceQuoridorTurn(prev));
               },
@@ -174,7 +243,33 @@ export function QuoridorView({
       finalStandings={finalStandings}
       centerContent={
         <div className="flex h-full w-full items-center justify-center p-2">
-          <div className="relative aspect-square h-full max-h-[calc(100vh-8.2rem)] rounded-2xl border-4 border-slate-900 bg-[#D7B98E] p-2.5 shadow-[0_8px_0_#0f172a]">
+          <div className="relative aspect-square h-full max-h-[calc(100vh-8.2rem)] rounded-2xl border-4 border-slate-900 bg-[#D7B98E] p-3.5 shadow-[0_8px_0_#0f172a]">
+            {/* RENK KODLU HEDEF KENAR ÇİZGİLERİ */}
+            {goalEdges.top !== null && (
+              <div
+                className={`pointer-events-none absolute top-0 left-6 right-6 z-10 flex h-2.5 items-center justify-center rounded-b-full border-x-2 border-b-2 border-slate-900 ${TABLETOP_PALETTES[goalEdges.top].bg}`}
+                title={`${seats[goalEdges.top]?.player.name} Hedef Kenarı`}
+              />
+            )}
+            {goalEdges.bottom !== null && (
+              <div
+                className={`pointer-events-none absolute bottom-0 left-6 right-6 z-10 flex h-2.5 items-center justify-center rounded-t-full border-x-2 border-t-2 border-slate-900 ${TABLETOP_PALETTES[goalEdges.bottom].bg}`}
+                title={`${seats[goalEdges.bottom]?.player.name} Hedef Kenarı`}
+              />
+            )}
+            {goalEdges.left !== null && (
+              <div
+                className={`pointer-events-none absolute top-6 bottom-6 left-0 z-10 flex w-2.5 items-center justify-center rounded-r-full border-y-2 border-r-2 border-slate-900 ${TABLETOP_PALETTES[goalEdges.left].bg}`}
+                title={`${seats[goalEdges.left]?.player.name} Hedef Kenarı`}
+              />
+            )}
+            {goalEdges.right !== null && (
+              <div
+                className={`pointer-events-none absolute top-6 bottom-6 right-0 z-10 flex w-2.5 items-center justify-center rounded-l-full border-y-2 border-l-2 border-slate-900 ${TABLETOP_PALETTES[goalEdges.right].bg}`}
+                title={`${seats[goalEdges.right]?.player.name} Hedef Kenarı`}
+              />
+            )}
+
             {/* 9x9 KARE IZGARASI */}
             <div className="relative grid h-full w-full grid-cols-9 grid-rows-9 gap-1.5">
               {Array.from({ length: 9 }).map((_, r) =>
@@ -183,31 +278,38 @@ export function QuoridorView({
                   const pawnIdx = game.pawns.findIndex(
                     (p) => p.r === r && p.c === c
                   );
-                  const isGoalTop = r === 0;
-                  const isGoalBot = r === 8;
+                  const goalOwnerIdx =
+                    r === 0 && goalEdges.top !== null
+                      ? goalEdges.top
+                      : r === 8 && goalEdges.bottom !== null
+                      ? goalEdges.bottom
+                      : c === 0 && goalEdges.left !== null
+                      ? goalEdges.left
+                      : c === 8 && goalEdges.right !== null
+                      ? goalEdges.right
+                      : null;
 
                   return (
                     <button
                       key={`${r}-${c}`}
                       type="button"
                       onClick={() => handleCellClick(r, c)}
-                      className={`relative flex items-center justify-center rounded-lg border-2 transition ${
+                      className={`relative flex items-center justify-center rounded-lg border-2 transition-colors ${
                         isLegal
                           ? "cursor-pointer border-emerald-700 bg-emerald-200 ring-2 ring-emerald-400 hover:bg-emerald-300"
-                          : isGoalTop || isGoalBot
-                          ? "border-slate-900/25 bg-[#FBF6E9]"
+                          : goalOwnerIdx !== null
+                          ? `${TABLETOP_PALETTES[goalOwnerIdx].softBg} ${TABLETOP_PALETTES[goalOwnerIdx].border}/50`
                           : "border-slate-900/20 bg-[#F3E5CA]"
                       }`}
                     >
                       {pawnIdx >= 0 && (
-                        <motion.div
-                          layoutId={`quoridor-pawn-${pawnIdx}`}
-                          className={`flex h-[82%] w-[82%] items-center justify-center rounded-full border-3 border-slate-900 text-lg text-white shadow-[0_3px_0_#0f172a] ${
+                        <div
+                          className={`flex h-[82%] w-[82%] items-center justify-center rounded-full border-3 border-slate-900 text-lg text-white shadow-[0_3px_0_#0f172a] transition-transform duration-200 ${
                             TABLETOP_PALETTES[pawnIdx].bg
                           }`}
                         >
                           {seats[pawnIdx].player.avatar}
-                        </motion.div>
+                        </div>
                       )}
                       {isLegal && pawnIdx === -1 && (
                         <span className="h-3.5 w-3.5 rounded-full bg-emerald-600/80" />
@@ -246,58 +348,71 @@ export function QuoridorView({
                 );
               })}
 
+              {/* DUVAR ÖNİZLEME ÇUBUĞU (SEÇİLİ VEYA HOVER) */}
+              {mode !== "move" &&
+                game.phase === "action" &&
+                !currentSeat?.isBot &&
+                previewWall && (
+                  <div
+                    style={
+                      mode === "wall_h"
+                        ? {
+                            top: `calc(${((previewWall[0] + 1) / 9) * 100}% - 5px)`,
+                            left: `calc(${(previewWall[1] / 9) * 100}% + 2px)`,
+                            width: `calc(${(2 / 9) * 100}% - 4px)`,
+                            height: "10px",
+                          }
+                        : {
+                            left: `calc(${((previewWall[1] + 1) / 9) * 100}% - 5px)`,
+                            top: `calc(${(previewWall[0] / 9) * 100}% + 2px)`,
+                            height: `calc(${(2 / 9) * 100}% - 4px)`,
+                            width: "10px",
+                          }
+                    }
+                    className={`pointer-events-none absolute z-30 rounded-full border-2 shadow-md ${
+                      previewWallValid
+                        ? selectedWall
+                          ? "border-emerald-950 bg-emerald-400 ring-2 ring-emerald-300"
+                          : "border-emerald-950 bg-emerald-400/85"
+                        : "border-rose-950 bg-rose-500/85"
+                    }`}
+                  />
+                )}
+
               {/* DUVAR YERLEŞTİRME KESİŞİM NOKTALARI */}
               {mode !== "move" &&
                 game.phase === "action" &&
                 !currentSeat?.isBot &&
                 Array.from({ length: 8 }).map((_, wr) =>
                   Array.from({ length: 8 }).map((__, wc) => {
-                    const ori = mode === "wall_h" ? "h" : "v";
-                    const valid = canPlaceQuoridorWall(game, wr, wc, ori);
-                    const isHover =
-                      hoverWall && hoverWall[0] === wr && hoverWall[1] === wc;
+                    const valid = validWallKeys.has(`${wr},${wc}`);
+                    const isSelected =
+                      selectedWall &&
+                      selectedWall[0] === wr &&
+                      selectedWall[1] === wc;
                     return (
-                      <React.Fragment key={`w_${wr}_${wc}`}>
-                        {isHover && (
-                          <div
-                            style={
-                              ori === "h"
-                                ? {
-                                    top: `calc(${((wr + 1) / 9) * 100}% - 5px)`,
-                                    left: `calc(${(wc / 9) * 100}% + 2px)`,
-                                    width: `calc(${(2 / 9) * 100}% - 4px)`,
-                                    height: "10px",
-                                  }
-                                : {
-                                    left: `calc(${((wc + 1) / 9) * 100}% - 5px)`,
-                                    top: `calc(${(wr / 9) * 100}% + 2px)`,
-                                    height: `calc(${(2 / 9) * 100}% - 4px)`,
-                                    width: "10px",
-                                  }
-                            }
-                            className={`pointer-events-none absolute z-30 rounded-full border-2 ${
-                              valid
-                                ? "border-emerald-950 bg-emerald-400/90"
-                                : "border-rose-950 bg-rose-500/85"
-                            }`}
-                          />
-                        )}
-                        <button
-                          type="button"
-                          onMouseEnter={() => setHoverWall([wr, wc])}
-                          onMouseLeave={() => setHoverWall(null)}
-                          onClick={() => handleWallClick(wr, wc)}
-                          style={{
-                            top: `calc(${((wr + 1) / 9) * 100}% - 10px)`,
-                            left: `calc(${((wc + 1) / 9) * 100}% - 10px)`,
-                          }}
-                          className={`absolute z-30 h-5 w-5 cursor-pointer rounded-full border transition ${
-                            valid
-                              ? "border-amber-900 bg-amber-300/85 hover:scale-125 hover:bg-emerald-400"
-                              : "border-transparent bg-transparent hover:bg-rose-400/40"
+                      <button
+                        key={`w_${wr}_${wc}`}
+                        type="button"
+                        onMouseEnter={() => setHoverWall([wr, wc])}
+                        onMouseLeave={() => setHoverWall(null)}
+                        onClick={() => handleWallClick(wr, wc)}
+                        style={{
+                          top: `calc(${((wr + 1) / 9) * 100}% - 16px)`,
+                          left: `calc(${((wc + 1) / 9) * 100}% - 16px)`,
+                        }}
+                        className="group absolute z-30 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
+                      >
+                        <span
+                          className={`block rounded-full border-2 transition-transform ${
+                            isSelected
+                              ? "h-5 w-5 scale-110 border-emerald-950 bg-emerald-400 ring-2 ring-emerald-300"
+                              : valid
+                              ? "h-4 w-4 border-amber-900 bg-amber-300/90 group-hover:scale-125 group-hover:bg-emerald-400"
+                              : "h-3 w-3 border-transparent bg-transparent group-hover:bg-rose-400/40"
                           }`}
                         />
-                      </React.Fragment>
+                      </button>
                     );
                   })
                 )}
@@ -317,6 +432,8 @@ export function QuoridorView({
                 disabled={game.phase !== "action" || currentSeat?.isBot}
                 onClick={() => {
                   sound.playClick();
+                  setSelectedWall(null);
+                  setHoverWall(null);
                   setMode("move");
                 }}
                 className={`font-monopoly-title cursor-pointer rounded-xl border-2 border-slate-900 py-2.5 text-sm font-black shadow-[0_3px_0_#0f172a] ${
@@ -335,6 +452,7 @@ export function QuoridorView({
                     disabled={game.phase !== "action" || currentSeat?.isBot}
                     onClick={() => {
                       sound.playClick();
+                      setSelectedWall(null);
                       setMode("wall_h");
                     }}
                     className={`font-monopoly-title cursor-pointer rounded-xl border-2 border-slate-900 py-2.5 text-xs font-black shadow-[0_3px_0_#0f172a] ${
@@ -350,6 +468,7 @@ export function QuoridorView({
                     disabled={game.phase !== "action" || currentSeat?.isBot}
                     onClick={() => {
                       sound.playClick();
+                      setSelectedWall(null);
                       setMode("wall_v");
                     }}
                     className={`font-monopoly-title cursor-pointer rounded-xl border-2 border-slate-900 py-2.5 text-xs font-black shadow-[0_3px_0_#0f172a] ${
@@ -362,14 +481,29 @@ export function QuoridorView({
                   </button>
                 </div>
               )}
+
+              {mode !== "move" &&
+                selectedWall &&
+                game.phase === "action" &&
+                !currentSeat?.isBot && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirmPlaceWall(selectedWall[0], selectedWall[1])
+                    }
+                    className="font-monopoly-title mt-1 w-full cursor-pointer rounded-xl border-3 border-slate-900 bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] transition hover:bg-emerald-300 active:translate-y-0.5 active:shadow-none"
+                  >
+                    🧱 Duvarı Yerleştir
+                  </button>
+                )}
             </div>
           </div>
 
           <div className="rounded-2xl border-2 border-slate-900/15 bg-white p-3 text-xs font-bold leading-relaxed text-slate-700">
             • Rakip tam önündeyse üstünden zıplayabilirsin!
-            <br />• Duvar koymak için <b>Yatay</b> veya <b>Dikey Duvar</b> seçip
-            tahtadaki sarı kesişim noktalarına tıkla.
-            <br />• Hiçbir oyuncunun hedef yolunu tamamen kapatamazsın (BFS kontrolü aktiftir).
+            <br />• Duvar koymak için <b>Yatay</b> veya <b>Dikey Duvar</b> seç,
+            kesişim noktasına dokunup önizle ve <b>Duvarı Yerleştir</b> ile onayla.
+            <br />• Tahta kenarındaki renkli şeritler her oyuncunun hedef kenarını gösterir.
           </div>
         </div>
       }

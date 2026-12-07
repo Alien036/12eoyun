@@ -36,6 +36,7 @@ export function SplendorView({
     createInitialSplendorState(seats.length)
   );
   const [stagedGems, setStagedGems] = useState<GemColor[]>([]);
+  const [gemHint, setGemHint] = useState<string | null>(null);
   const [selectedCard, setSelectedCard] = useState<{
     source: "market" | "reserved";
     tier: 1 | 2 | 3;
@@ -95,15 +96,21 @@ export function SplendorView({
   const handleToggleBankGem = (gem: GemColor) => {
     if (game.phase !== "action" || currentSeat?.isBot) return;
     setSelectedCard(null);
+    setGemHint(null);
     const space = 10 - totalTokens(me.tokens);
     if (stagedGems.length >= space) {
       sound.playInvalid();
+      setGemHint("En fazla 10 taş taşıyabilirsin!");
       return;
     }
 
     const sameCount = stagedGems.filter((g) => g === gem).length;
     if (stagedGems.length === 0) {
-      if (game.bank[gem] < 1) return;
+      if (game.bank[gem] < 1) {
+        sound.playInvalid();
+        setGemHint("Bankada bu taştan kalmadı.");
+        return;
+      }
       sound.playTabletopGemCollect();
       setStagedGems([gem]);
       return;
@@ -115,14 +122,30 @@ export function SplendorView({
         setStagedGems([gem, gem]);
       } else {
         sound.playInvalid();
+        setGemHint("Aynı renkten 2 taş almak için bankada en az 4 taş olmalı!");
       }
       return;
     }
-    if (sameCount > 0 || stagedGems.length >= 3 || (stagedGems.length === 2 && stagedGems[0] === stagedGems[1])) {
+    if (stagedGems.length === 2 && stagedGems[0] === stagedGems[1]) {
       sound.playInvalid();
+      setGemHint("Aynı renkten 2 taş seçtin — başka taş ekleyemezsin.");
       return;
     }
-    if (game.bank[gem] < 1) return;
+    if (stagedGems.length >= 3) {
+      sound.playInvalid();
+      setGemHint("En fazla 3 farklı taş seçebilirsin.");
+      return;
+    }
+    if (sameCount > 0) {
+      sound.playInvalid();
+      setGemHint("Farklı renklerden seçerken aynı rengi tekrar alamazsın.");
+      return;
+    }
+    if (game.bank[gem] < 1) {
+      sound.playInvalid();
+      setGemHint("Bankada bu taştan kalmadı.");
+      return;
+    }
     sound.playTabletopGemCollect();
     setStagedGems([...stagedGems, gem]);
   };
@@ -130,6 +153,7 @@ export function SplendorView({
   const handleConfirmGems = () => {
     if (stagedGems.length === 0 || game.phase !== "action") return;
     sound.playTabletopTilePlace();
+    setGemHint(null);
     setGame((prev) => applyTakeGems(prev, stagedGems));
     setBanner(
       `${currentSeat.player.name} ${stagedGems.map((g) => GEM_META[g].icon).join(" ")} taş aldı.`
@@ -186,23 +210,28 @@ export function SplendorView({
       secondaryLabel: `${totalTokens(p.tokens)}/10 Taş • ${p.cardsOwned} Kart`,
       badgeText: p.reserved.length > 0 ? `${p.reserved.length} Rezerv` : undefined,
       extraNode: (
-        <div className="flex flex-wrap gap-1">
-          {GEM_COLORS.map((g) => (
-            <span
-              key={g}
-              className={`inline-flex items-center gap-0.5 rounded-md border border-slate-900/40 px-1.5 py-0.5 text-[10px] font-black ${GEM_META[g].bg} ${GEM_META[g].text}`}
-            >
-              {p.tokens[g]}
-              {p.bonuses[g] > 0 && (
-                <span className="opacity-85">+{p.bonuses[g]}</span>
-              )}
-            </span>
-          ))}
-          {p.tokens.gold > 0 && (
-            <span className="inline-flex items-center rounded-md border border-slate-900/40 bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-amber-950">
-              🟡{p.tokens.gold}
-            </span>
-          )}
+        <div className="space-y-1">
+          <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+            Taş + İndirim
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {GEM_COLORS.map((g) => (
+              <span
+                key={g}
+                className={`inline-flex items-center gap-0.5 rounded-md border border-slate-900/40 px-1.5 py-0.5 text-[10px] font-black ${GEM_META[g].bg} ${GEM_META[g].text}`}
+              >
+                {p.tokens[g]}
+                {p.bonuses[g] > 0 && (
+                  <span className="opacity-85">+{p.bonuses[g]}</span>
+                )}
+              </span>
+            ))}
+            {p.tokens.gold > 0 && (
+              <span className="inline-flex items-center rounded-md border border-slate-900/40 bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-amber-950">
+                🟡{p.tokens.gold}
+              </span>
+            )}
+          </div>
         </div>
       ),
     };
@@ -239,6 +268,7 @@ export function SplendorView({
           if (game.phase !== "action" || currentSeat?.isBot) return;
           sound.playClick();
           setStagedGems([]);
+          setGemHint(null);
           setSelectedCard({ source, tier, index, card });
         }}
         className={`relative flex h-24 cursor-pointer flex-col justify-between rounded-xl border-2 border-slate-900 bg-white p-2 text-left transition ${
@@ -306,6 +336,7 @@ export function SplendorView({
                 : undefined,
               onContinue: () => {
                 setBanner(null);
+                setGemHint(null);
                 setGame((prev) => advanceSplendorTurn(prev));
               },
             }
@@ -316,50 +347,66 @@ export function SplendorView({
       finalStandings={finalStandings}
       centerContent={
         <div className="flex h-full w-full flex-col justify-between gap-2 p-1">
-          {/* SOYLULAR & TAŞ BANKASI */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-slate-900/20 bg-[#FBF6E9] px-3 py-2">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase text-slate-700">
-                Soylular (+3⭐):
-              </span>
-              {game.nobles.map((n) => (
-                <div
-                  key={n.id}
-                  title={n.name}
-                  className="flex items-center gap-1 rounded-xl border-2 border-slate-900 bg-amber-100 px-2 py-1 text-xs font-black"
-                >
-                  <span>👑</span>
-                  {GEM_COLORS.map((g) =>
-                    n.req[g] ? (
-                      <span
-                        key={g}
-                        className={`rounded px-1 text-[10px] ${GEM_META[g].bg} ${GEM_META[g].text}`}
-                      >
-                        {n.req[g]}
-                      </span>
-                    ) : null
-                  )}
-                </div>
-              ))}
-            </div>
+          {/* SOYLULAR */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-slate-900/20 bg-[#FBF6E9] px-3 py-1.5">
+            <span className="text-xs font-black uppercase text-slate-700">
+              Soylular (+3⭐):
+            </span>
+            {game.nobles.map((n) => (
+              <div
+                key={n.id}
+                title={n.name}
+                className="flex items-center gap-1 rounded-xl border-2 border-slate-900 bg-amber-100 px-2 py-1 text-xs font-black"
+              >
+                <span>👑</span>
+                {GEM_COLORS.map((g) =>
+                  n.req[g] ? (
+                    <span
+                      key={g}
+                      className={`rounded px-1 text-[10px] ${GEM_META[g].bg} ${GEM_META[g].text}`}
+                    >
+                      {n.req[g]}
+                    </span>
+                  ) : null
+                )}
+              </div>
+            ))}
+          </div>
 
-            <div className="flex items-center gap-1.5">
-              {GEM_COLORS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  disabled={game.phase !== "action" || currentSeat?.isBot || game.bank[g] === 0}
-                  onClick={() => handleToggleBankGem(g)}
-                  className={`flex cursor-pointer items-center gap-1 rounded-full border-2 border-slate-900 px-2.5 py-1 text-xs font-black shadow-[0_2px_0_#0f172a] transition hover:scale-105 disabled:opacity-45 ${GEM_META[g].bg} ${GEM_META[g].text}`}
-                >
-                  <span>{GEM_META[g].icon}</span>
-                  <span>{game.bank[g]}</span>
-                </button>
-              ))}
-              <span className="flex items-center gap-1 rounded-full border-2 border-slate-900 bg-amber-300 px-2.5 py-1 text-xs font-black text-amber-950">
-                🟡 {game.bank.gold}
+          {/* TAŞ BANKASI (AYRI, KOLAY TIKLANABİLİR ŞERİT) */}
+          <div className="space-y-1.5 rounded-2xl border-2 border-slate-900/20 bg-white px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase text-slate-700">
+                Taş Bankası:
               </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {GEM_COLORS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    disabled={
+                      game.phase !== "action" ||
+                      currentSeat?.isBot ||
+                      game.bank[g] === 0
+                    }
+                    onClick={() => handleToggleBankGem(g)}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-slate-900 px-3 py-2 text-sm font-black shadow-[0_3px_0_#0f172a] transition hover:scale-105 active:translate-y-0.5 disabled:opacity-45 ${GEM_META[g].bg} ${GEM_META[g].text}`}
+                  >
+                    <span>{GEM_META[g].icon}</span>
+                    <span>{game.bank[g]}</span>
+                  </button>
+                ))}
+                <span className="flex items-center gap-1.5 rounded-full border-2 border-slate-900 bg-amber-300 px-3 py-2 text-sm font-black text-amber-950">
+                  <span>🟡</span>
+                  <span>{game.bank.gold}</span>
+                </span>
+              </div>
             </div>
+            {gemHint && (
+              <div className="rounded-xl border border-rose-300 bg-rose-50 px-2.5 py-1 text-center text-xs font-extrabold text-rose-800">
+                ⚠️ {gemHint}
+              </div>
+            )}
           </div>
 
           {/* 3 SEVİYE KART MARKETİ */}
@@ -424,7 +471,10 @@ export function SplendorView({
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setStagedGems([])}
+                  onClick={() => {
+                    setStagedGems([]);
+                    setGemHint(null);
+                  }}
                   className="cursor-pointer rounded-xl border-2 border-slate-900 bg-white py-2 text-xs font-black"
                 >
                   Temizle
@@ -471,9 +521,42 @@ export function SplendorView({
                     💎 Kartı Satın Al
                   </button>
                 ) : (
-                  <div className="rounded-xl border border-rose-400 bg-rose-50 px-2.5 py-2 text-center text-xs font-extrabold text-rose-800">
-                    Yetersiz taş! (Taş toplayın veya rezerve edin)
-                  </div>
+                  (() => {
+                    const missingGems = GEM_COLORS.map((g) => {
+                      const need = Math.max(
+                        0,
+                        (selectedCard.card.cost[g] ?? 0) - me.bonuses[g]
+                      );
+                      const short = Math.max(0, need - me.tokens[g]);
+                      return { gem: g, short };
+                    }).filter((x) => x.short > 0);
+                    const totalShort = missingGems.reduce(
+                      (acc, x) => acc + x.short,
+                      0
+                    );
+                    const netNeeded = Math.max(0, totalShort - me.tokens.gold);
+                    return (
+                      <div className="space-y-1.5 rounded-xl border border-rose-400 bg-rose-50 px-2.5 py-2 text-center text-xs font-extrabold text-rose-800">
+                        <div>Eksik Taşlar:</div>
+                        <div className="flex flex-wrap justify-center gap-1">
+                          {missingGems.map(({ gem, short }) => (
+                            <span
+                              key={gem}
+                              className={`inline-flex items-center gap-1 rounded-full border border-slate-900 px-2 py-0.5 text-[11px] font-black ${GEM_META[gem].bg} ${GEM_META[gem].text}`}
+                            >
+                              {GEM_META[gem].icon} {short}
+                            </span>
+                          ))}
+                        </div>
+                        {me.tokens.gold > 0 && (
+                          <div className="text-[11px] font-bold text-rose-700">
+                            (🟡 {me.tokens.gold} Altın ile toplam {netNeeded} taş
+                            daha gerekli)
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()
                 )}
 
                 {selectedCard.source === "market" && me.reserved.length < 3 && (

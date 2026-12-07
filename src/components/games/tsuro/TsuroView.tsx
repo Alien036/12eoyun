@@ -27,16 +27,34 @@ interface TsuroViewProps {
   onRequestNewGameWithGate: () => void;
 }
 
-function TsuroTileSvg({
+const TsuroTileSvg = React.memo(function TsuroTileSvg({
   def,
   rotation,
   highlight = false,
+  activePort,
 }: {
   def: TsuroTileDef;
   rotation: number;
   highlight?: boolean;
+  activePort?: number;
 }) {
   const pairs = rotateTsuroPairs(def.pairs, rotation);
+  const nonActivePaths: { d: string; idx: number }[] = [];
+  let activePath: { d: string; idx: number } | null = null;
+
+  pairs.forEach(([a, b], idx) => {
+    const p1 = PORT_COORDS[a];
+    const p2 = PORT_COORDS[b];
+    const cx = 50 + (p1.x - 50) * 0.25 + (p2.x - 50) * 0.25;
+    const cy = 50 + (p1.y - 50) * 0.25 + (p2.y - 50) * 0.25;
+    const d = `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`;
+    if (activePort !== undefined && (a === activePort || b === activePort)) {
+      activePath = { d, idx };
+    } else {
+      nonActivePaths.push({ d, idx });
+    }
+  });
+
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full block">
       <rect
@@ -46,34 +64,45 @@ function TsuroTileSvg({
         stroke={highlight ? "#F59E0B" : "#78350F"}
         strokeWidth="3"
       />
-      {pairs.map(([a, b], idx) => {
-        const p1 = PORT_COORDS[a];
-        const p2 = PORT_COORDS[b];
-        const cx = 50 + (p1.x - 50) * 0.25 + (p2.x - 50) * 0.25;
-        const cy = 50 + (p1.y - 50) * 0.25 + (p2.y - 50) * 0.25;
-        const d = `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`;
-        return (
-          <g key={idx}>
-            <path
-              d={d}
-              fill="none"
-              stroke="#0F172A"
-              strokeWidth="11"
-              strokeLinecap="round"
-            />
-            <path
-              d={d}
-              fill="none"
-              stroke={highlight ? "#D97706" : "#FDE68A"}
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-          </g>
-        );
-      })}
+      {nonActivePaths.map(({ d, idx }) => (
+        <g key={idx} opacity={activePath ? 0.55 : 1}>
+          <path
+            d={d}
+            fill="none"
+            stroke="#0F172A"
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
+          <path
+            d={d}
+            fill="none"
+            stroke={highlight ? "#D97706" : "#FDE68A"}
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+      {activePath !== null && (
+        <g>
+          <path
+            d={(activePath as { d: string; idx: number }).d}
+            fill="none"
+            stroke="#0F172A"
+            strokeWidth="15"
+            strokeLinecap="round"
+          />
+          <path
+            d={(activePath as { d: string; idx: number }).d}
+            fill="none"
+            stroke="#22D3EE"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
     </svg>
   );
-}
+});
 
 export function TsuroView({
   seats,
@@ -187,8 +216,8 @@ export function TsuroView({
         game.phase === "turn_done"
           ? "Taşlar ilerledi — sırayı geçebilirsiniz."
           : previewDanger
-          ? "⚠️ DİKKAT: Bu açı seni tahtanın dışına çıkarıyor! Döndür veya karo değiştir."
-          : "Sağdan karo seç, Döndür ve önündeki parlak kareye yerleştir!"
+          ? "⚠️ DİKKAT: Turkuaz yol seni tahtanın dışına çıkarıyor! Karonun üstüne dokunup döndür veya karo değiştir."
+          : "Sağdan karo seç, tahtadaki kareye dokunarak döndür ve 'Karoyu Yerleştir' ile onayla!"
       }
       actionBanner={banner}
       pendingContinue={
@@ -225,7 +254,13 @@ export function TsuroView({
                 return (
                   <div
                     key={`${r}-${c}`}
-                    onClick={() => isTarget && handlePlaceTile()}
+                    title={isTarget ? "Döndürmek için dokun" : undefined}
+                    onClick={() => {
+                      if (isTarget) {
+                        sound.playClick();
+                        setRotation((rot) => (rot + 1) % 4);
+                      }
+                    }}
                     className={`relative overflow-hidden rounded-lg border-2 ${
                       isTarget
                         ? previewDanger
@@ -239,11 +274,12 @@ export function TsuroView({
                     ) : (
                       isTarget &&
                       currentHand[selectedHandIdx] && (
-                        <div className="h-full w-full opacity-75">
+                        <div className="h-full w-full opacity-90">
                           <TsuroTileSvg
                             def={currentHand[selectedHandIdx]}
                             rotation={rotation}
                             highlight
+                            activePort={currentToken.port}
                           />
                         </div>
                       )
@@ -254,6 +290,8 @@ export function TsuroView({
                       const pt = PORT_COORDS[t.port];
                       const clampedX = Math.min(88, Math.max(12, pt.x));
                       const clampedY = Math.min(88, Math.max(12, pt.y));
+                      const isActivePawn =
+                        idx === game.turnIndex && game.phase === "place";
                       return (
                         <div
                           key={idx}
@@ -261,9 +299,11 @@ export function TsuroView({
                             left: `${clampedX}%`,
                             top: `${clampedY}%`,
                           }}
-                          className={`pointer-events-none absolute z-20 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-sm shadow-lg ${
-                            TABLETOP_PALETTES[idx % 4].bg
-                          }`}
+                          className={`pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow-lg transition-all ${
+                            isActivePawn
+                              ? "z-30 h-9 w-9 text-base ring-4 ring-cyan-300 animate-pulse"
+                              : "z-20 h-7 w-7 text-sm"
+                          } ${TABLETOP_PALETTES[idx % 4].bg}`}
                         >
                           {seats[idx].player.avatar}
                         </div>
@@ -338,7 +378,10 @@ export function TsuroView({
           )}
 
           <div className="rounded-2xl border-2 border-slate-900/15 bg-white p-3 text-xs font-bold leading-relaxed text-slate-700">
-            • Tahtadaki yeşil/kırmızı önizleme, piyonunun yeni yolunu gösterir!
+            • Tahtadaki parlak <b>turkuaz çizgi</b>, ejderhanın bu karoda
+            izleyeceği yolu gösterir!
+            <br />• Tahtadaki önizleme karesine dokunarak döndürebilir,{" "}
+            <b>Karoyu Yerleştir</b> ile onaylayabilirsin.
             <br />• Kenardan dışarı çıkan veya rakiple çarpışan ejderha elenir.
           </div>
         </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { TabletopGameShell } from "../shared/TabletopGameShell";
@@ -163,35 +162,39 @@ export function AzulView({
     setGame((prev) => advanceAzulTurn(prev));
   };
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const b = game.boards[idx];
-    const wallFilled = b.wall.flat().filter(Boolean).length;
-    return {
-      seat,
-      scoreLabel: `${b.score} P`,
-      secondaryLabel: `${wallFilled}/25 Çini`,
-      badgeText: b.hasFirstToken ? "1. Sıra" : undefined,
-      extraNode: (
-        <div className="grid w-fit grid-cols-5 gap-0.5 rounded-lg border border-slate-900/30 bg-white p-1">
-          {b.wall.map((row, r) =>
-            row.map((cell, c) => {
-              const targetColor = getWallColorAt(r, c);
-              return (
-                <div
-                  key={`${r}-${c}`}
-                  className={`h-3 w-3 rounded-[3px] border border-slate-900/20 ${
-                    cell
-                      ? AZUL_COLOR_META[cell].bg
-                      : AZUL_COLOR_META[targetColor].light
-                  }`}
-                />
-              );
-            })
-          )}
-        </div>
-      ),
-    };
-  });
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const b = game.boards[idx];
+        const wallFilled = b.wall.flat().filter(Boolean).length;
+        return {
+          seat,
+          scoreLabel: `${b.score} P`,
+          secondaryLabel: `${wallFilled}/25 Çini`,
+          badgeText: b.hasFirstToken ? "1. Sıra" : undefined,
+          extraNode: (
+            <div className="grid w-fit grid-cols-5 gap-0.5 rounded-lg border border-slate-900/30 bg-white p-1">
+              {b.wall.map((row, r) =>
+                row.map((cell, c) => {
+                  const targetColor = getWallColorAt(r, c);
+                  return (
+                    <div
+                      key={`${r}-${c}`}
+                      className={`h-3 w-3 rounded-[3px] border border-slate-900/20 ${
+                        cell
+                          ? AZUL_COLOR_META[cell].bg
+                          : AZUL_COLOR_META[targetColor].light
+                      }`}
+                    />
+                  );
+                })
+              )}
+            </div>
+          ),
+        };
+      }),
+    [game.boards, seats]
+  );
 
   const statusText =
     game.phase === "game_over"
@@ -232,10 +235,10 @@ export function AzulView({
             {game.factories.map((fac, fIdx) => (
               <div
                 key={fIdx}
-                className="grid h-20 w-20 grid-cols-2 place-items-center gap-1 rounded-full border-3 border-slate-900 bg-white p-2.5 shadow-[0_4px_0_#0f172a]"
+                className="grid h-24 w-24 grid-cols-2 place-items-center gap-1 rounded-full border-3 border-slate-900 bg-white p-2.5 shadow-[0_4px_0_#0f172a]"
               >
                 {fac.length === 0 ? (
-                  <span className="col-span-2 text-[10px] font-bold text-slate-400">
+                  <span className="col-span-2 text-xs font-bold text-slate-400">
                     Boş
                   </span>
                 ) : (
@@ -246,19 +249,18 @@ export function AzulView({
                       selected.factoryIndex === fIdx &&
                       selected.color === color;
                     return (
-                      <motion.button
+                      <button
                         key={tIdx}
-                        whileTap={{ scale: 0.9 }}
                         type="button"
                         onClick={() =>
                           handleSelectTileGroup("factory", fIdx, color)
                         }
-                        className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border-2 border-slate-900 text-xs text-white shadow-sm transition ${
+                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-slate-900 text-sm text-white shadow-sm transition-transform active:scale-90 ${
                           meta.bg
                         } ${isPicked ? "ring-4 ring-yellow-400 scale-110" : "hover:scale-105"}`}
                       >
                         {meta.icon}
-                      </motion.button>
+                      </button>
                     );
                   })
                 )}
@@ -322,6 +324,10 @@ export function AzulView({
                     game.phase === "pick" &&
                     !currentSeat.isBot &&
                     canPlaceInPatternLine(currentBoard, rIdx, selected.color);
+                  const overflow =
+                    valid && selected
+                      ? Math.max(0, selected.count - (cap - line.count))
+                      : 0;
                   return (
                     <button
                       key={rIdx}
@@ -330,10 +336,17 @@ export function AzulView({
                       onClick={() => handlePlaceToRow(rIdx)}
                       className={`flex items-center justify-end gap-1.5 rounded-xl border-2 px-2 py-1 transition ${
                         valid
-                          ? "cursor-pointer border-emerald-700 bg-emerald-100 ring-2 ring-emerald-400 hover:bg-emerald-200"
+                          ? overflow > 0
+                            ? "cursor-pointer border-amber-700 bg-amber-100 ring-2 ring-amber-400 hover:bg-amber-200"
+                            : "cursor-pointer border-emerald-700 bg-emerald-100 ring-2 ring-emerald-400 hover:bg-emerald-200"
                           : "border-slate-900/20 bg-white/75"
                       }`}
                     >
+                      {overflow > 0 && (
+                        <span className="mr-1 rounded-md border border-rose-800 bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white shadow-sm">
+                          +{overflow} kırık!
+                        </span>
+                      )}
                       {Array.from({ length: cap }).map((_, sIdx) => {
                         const filled = sIdx < line.count && line.color;
                         return (
@@ -388,12 +401,14 @@ export function AzulView({
                 onClick={() => handlePlaceToRow("floor")}
                 className={`flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 transition ${
                   selected && !currentSeat.isBot && game.phase === "pick"
-                    ? "cursor-pointer border-rose-700 bg-rose-100 hover:bg-rose-200"
+                    ? "cursor-pointer border-rose-700 bg-rose-100 ring-2 ring-rose-400 hover:bg-rose-200"
                     : "border-slate-900/20 bg-white/80"
                 }`}
               >
                 <span className="mr-1 text-xs font-black text-rose-800">
-                  Kırık Sıra:
+                  {selected && !currentSeat.isBot && game.phase === "pick"
+                    ? "⬇️ Buraya Bırak (Ceza):"
+                    : "Kırık Sıra:"}
                 </span>
                 {FLOOR_PENALTIES.map((pen, idx) => {
                   const item = currentBoard.floorLine[idx];

@@ -77,10 +77,10 @@ export function TabletopGameShell({
 
   return (
     <div
-      className="font-monopoly-body relative flex h-screen w-screen flex-col overflow-hidden select-none touch-none bg-[#EFE6D2] text-slate-900"
+      className="font-monopoly-body relative flex h-screen w-screen flex-col overflow-hidden select-none touch-pan-y bg-[#EFE6D2] text-slate-900"
       style={{
         backgroundImage:
-          "radial-gradient(rgba(15,23,42,0.07) 1.2px, transparent 1.2px)",
+          "radial-gradient(rgba(15,23,42,0.06) 1.2px, transparent 1.2px)",
         backgroundSize: "18px 18px",
       }}
     >
@@ -139,9 +139,6 @@ export function TabletopGameShell({
               )}
             </div>
           )}
-          <div className="hidden max-w-md truncate rounded-xl border-2 border-slate-900/20 bg-white/90 px-3 py-1 text-xs font-extrabold text-slate-800 xl:block">
-            {statusText}
-          </div>
         </div>
 
         {/* Sağ Kontroller */}
@@ -179,15 +176,13 @@ export function TabletopGameShell({
             const pal = TABLETOP_PALETTES[idx % TABLETOP_PALETTES.length];
             const isActive = idx === activeIndex && !finalStandings;
             return (
-              <motion.div
+              <div
                 key={p.seat.player.id + "_" + idx}
-                animate={isActive ? { scale: 1.02 } : { scale: 1 }}
-                transition={{ duration: 0.2 }}
-                className={`relative rounded-2xl border-2 border-slate-900 p-3 transition-all ${
+                className={`relative rounded-2xl border-2 border-slate-900 p-3 transition-transform duration-150 ${
                   p.eliminated
                     ? "bg-slate-200/75 opacity-60 grayscale"
                     : isActive
-                    ? `${pal.softBg} ring-4 ${pal.ring} shadow-[0_5px_0_#0f172a]`
+                    ? `scale-[1.02] ${pal.softBg} ring-4 ${pal.ring} shadow-[0_5px_0_#0f172a]`
                     : "bg-[#FFFDF7] shadow-[0_3px_0_#0f172a]"
                 }`}
               >
@@ -230,11 +225,11 @@ export function TabletopGameShell({
                 {p.extraNode && <div className="mt-2">{p.extraNode}</div>}
                 {isActive && (
                   <div className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-900/30 bg-white px-2 py-0.5 text-[11px] font-black text-slate-900">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Sıra Sende
                   </div>
                 )}
-              </motion.div>
+              </div>
             );
           })}
         </aside>
@@ -243,19 +238,41 @@ export function TabletopGameShell({
         <main className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-2.5 shadow-[0_8px_0_#0f172a]">
           {centerContent}
 
-          {/* Hamle / Bot Açıklama Bandı */}
+          {/* Hamle / Bot Açıklama Bandı (Alt orta — üst tahta kontrollerini kapatmaz) */}
           <AnimatePresence>
-            {actionBanner && (
+            {actionBanner && !pendingContinue && (
               <motion.div
-                initial={{ opacity: 0, y: -14, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.96 }}
-                className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-slate-900 bg-amber-300 px-5 py-2 text-center text-sm font-black text-slate-950 shadow-[0_4px_0_#0f172a]"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.16 }}
+                className="pointer-events-none absolute bottom-3 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-2xl border-2 border-slate-900 bg-amber-300/95 px-4 py-1.5 text-center text-xs sm:text-sm font-black text-slate-950 shadow-[0_3px_0_#0f172a]"
               >
                 {actionBanner}
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Sıra Bittiğinde Tahta Altında Net Onay Şeridi */}
+          {pendingContinue && !finalStandings && (
+            <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-slate-900 bg-emerald-100/95 px-4 py-2 shadow-[0_5px_0_#0f172a]">
+              {pendingContinue.detail && (
+                <span className="max-w-xs truncate text-xs font-black text-emerald-950">
+                  {pendingContinue.detail}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  pendingContinue.onContinue();
+                }}
+                className="font-monopoly-title shrink-0 cursor-pointer rounded-xl border-2 border-slate-900 bg-emerald-400 px-4 py-1.5 text-sm font-black text-slate-950 shadow-[0_3px_0_#0f172a] transition hover:bg-emerald-300 active:translate-y-0.5 active:shadow-none"
+              >
+                {pendingContinue.label || "➡️ Sırayı Geç"}
+              </button>
+            </div>
+          )}
         </main>
 
         {/* SAĞ SÜTUN: BAĞLAMSAL AKSİYONLAR & SIRA ONAYI */}
@@ -263,8 +280,13 @@ export function TabletopGameShell({
           className={`${rightWidthClass} flex shrink-0 flex-col justify-between gap-3 rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-3.5 shadow-[0_8px_0_#0f172a]`}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-0.5">
-            <div className="rounded-2xl border-2 border-slate-900/20 bg-[#FBF6E9] px-3 py-2 text-sm font-extrabold text-slate-800">
-              {statusText}
+            <div className="rounded-2xl border-2 border-slate-900/25 bg-[#FBF6E9] px-3 py-2">
+              <div className="text-[10px] font-black uppercase tracking-wider text-amber-800">
+                📌 Sıradaki Adım
+              </div>
+              <div className="mt-0.5 text-sm font-extrabold leading-snug text-slate-900">
+                {statusText}
+              </div>
             </div>
             {rightPanelContent}
           </div>
@@ -303,7 +325,7 @@ export function TabletopGameShell({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4"
           >
             <motion.div
               initial={{ scale: 0.88, y: 20 }}

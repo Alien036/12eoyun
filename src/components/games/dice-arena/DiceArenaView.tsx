@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Unlock } from "lucide-react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
@@ -16,6 +15,7 @@ import {
   rollArenaDice,
   runDiceArenaBotStep,
   setFighterHero,
+  type ArenaDieFace,
   type DiceArenaState,
 } from "./heroes";
 
@@ -134,17 +134,100 @@ export function DiceArenaView({
     );
   };
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const f = game.fighters[idx];
-    const hero = ARENA_HEROES.find((h) => h.id === f.heroId)!;
-    return {
-      seat,
-      scoreLabel: f.alive ? `❤️ ${f.hp}/${f.maxHp}` : "💀 Düştü",
-      secondaryLabel: `${hero.icon} ${hero.name}`,
-      badgeText: `🛡️ ${f.shield}`,
-      eliminated: !f.alive,
+  const activeFighter = game.fighters[game.turnIndex];
+  const activeHero = useMemo(
+    () => ARENA_HEROES.find((h) => h.id === activeFighter.heroId)!,
+    [activeFighter.heroId]
+  );
+
+  // Canlı Etki Özeti hesabı (resolveArenaAction kurallarıyla birebir uyumlu)
+  const effectPreview = useMemo(() => {
+    if (game.phase !== "roll" || game.rollsLeft === 3) return null;
+    const me = game.fighters[game.turnIndex];
+    const target = game.fighters[targetIdx];
+    if (!me || !target) return null;
+
+    const counts: Record<ArenaDieFace, number> = {
+      sword: 0,
+      shield: 0,
+      lightning: 0,
+      heart: 0,
+      ulti: 0,
     };
-  });
+    game.dice.forEach((d) => counts[d]++);
+
+    let gainShield =
+      counts.shield * 2 + (me.heroId === "knight" ? counts.shield : 0);
+    let gainHeal = counts.heart * 2;
+    const activeCombos: string[] = [];
+
+    if (me.heroId === "robot") {
+      gainShield += counts.heart;
+      if (counts.heart >= 3) {
+        gainHeal += 4;
+        gainShield += 3;
+        activeCombos.push("🤖 Nano Kombo: +4 Can & +3 Kalkan!");
+      }
+    }
+
+    let normalDmg = counts.sword * 1 + counts.ulti * 2;
+    let pierceDmg =
+      counts.lightning * 1 + (me.heroId === "mage" ? counts.lightning : 0);
+
+    if (me.heroId === "knight" && counts.sword >= 3) {
+      pierceDmg += 4;
+      activeCombos.push("🛡️ Şövalye Kombo: +4 Delici Ağır Darbe!");
+    }
+    if (me.heroId === "ninja" && counts.sword >= 3) {
+      normalDmg += 2;
+      activeCombos.push("🥷 Gölge Kesik: +2 Kritik Hasar!");
+    }
+    if (counts.ulti >= 3) {
+      if (me.heroId === "ninja") {
+        pierceDmg += 8;
+        activeCombos.push("🌟 Suikast Kombo: +8 Zırh Delen Hasar!");
+      } else {
+        normalDmg += 5;
+        activeCombos.push("🌟 Süper Ulti: +5 Bonus Hasar!");
+      }
+    }
+
+    const aoeDmg = me.heroId === "mage" && counts.lightning >= 3 ? 3 : 0;
+    if (aoeDmg > 0) {
+      activeCombos.push("🔮 Alan Şoku: Tüm diğer rakiplere 3 ⚡!");
+    }
+
+    const absorbed = Math.min(target.shield, normalDmg);
+    const totalHpDmg = normalDmg - absorbed + pierceDmg;
+    const totalRawDmg = normalDmg + pierceDmg + aoeDmg;
+
+    return {
+      totalHpDmg,
+      absorbed,
+      pierceDmg,
+      totalRawDmg,
+      gainShield,
+      gainHeal,
+      aoeDmg,
+      activeCombos,
+    };
+  }, [game.phase, game.rollsLeft, game.dice, game.fighters, game.turnIndex, targetIdx]);
+
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const f = game.fighters[idx];
+        const hero = ARENA_HEROES.find((h) => h.id === f.heroId)!;
+        return {
+          seat,
+          scoreLabel: f.alive ? `❤️ ${f.hp}/${f.maxHp}` : "💀 Düştü",
+          secondaryLabel: `${hero.icon} ${hero.name}`,
+          badgeText: `🛡️ ${f.shield}`,
+          eliminated: !f.alive,
+        };
+      }),
+    [seats, game.fighters]
+  );
 
   return (
     <TabletopGameShell
@@ -335,9 +418,8 @@ export function DiceArenaView({
                     !currentSeat?.isBot;
 
                   return (
-                    <motion.button
+                    <button
                       key={idx}
-                      whileTap={canToggle ? { scale: 0.9 } : undefined}
                       type="button"
                       disabled={!canToggle}
                       onClick={() => {
@@ -347,13 +429,17 @@ export function DiceArenaView({
                           held: prev.held.map((h, i) => (i === idx ? !h : h)),
                         }));
                       }}
-                      className={`relative flex h-24 w-20 flex-col items-center justify-center rounded-2xl border-3 text-slate-950 transition ${
+                      className={`relative flex h-24 w-20 flex-col items-center justify-center rounded-2xl border-3 text-slate-950 transition-transform ${
                         meta.bg
                       } ${
                         locked
                           ? "border-amber-400 ring-4 ring-amber-400 shadow-[0_5px_0_#b45309]"
                           : "border-slate-950 shadow-[0_5px_0_#020617]"
-                      } ${canToggle ? "cursor-pointer hover:-translate-y-1" : ""}`}
+                      } ${
+                        canToggle
+                          ? "cursor-pointer hover:-translate-y-1 active:scale-95"
+                          : ""
+                      }`}
                     >
                       <span className="text-3xl">{meta.icon}</span>
                       <span className="mt-1 text-xs font-black">{meta.label}</span>
@@ -364,7 +450,7 @@ export function DiceArenaView({
                           <Unlock className="h-3 w-3 text-slate-400" />
                         )}
                       </span>
-                    </motion.button>
+                    </button>
                   );
                 })}
               </div>
@@ -389,16 +475,99 @@ export function DiceArenaView({
                 </button>
               )}
 
-              {game.rollsLeft < 3 && (
-                <button
-                  type="button"
-                  onClick={handleApplyCombat}
-                  className="font-monopoly-title w-full cursor-pointer rounded-2xl border-3 border-slate-900 bg-rose-400 py-3.5 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] hover:bg-rose-300 active:translate-y-1 active:shadow-none"
-                >
-                  💥 {seats[targetIdx]?.player.name.split(" ")[0]}&apos;a Uygula!
-                </button>
+              {game.rollsLeft < 3 && effectPreview && (
+                <>
+                  {/* CANLI ETKİ ÖZETİ KUTUSU */}
+                  <div className="rounded-2xl border-2 border-slate-900 bg-indigo-50 p-3 shadow-[0_3px_0_#0f172a]">
+                    <div className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-indigo-950">
+                      ⚡ Etki Özeti (Uygulamadan Önce)
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
+                      <div className="rounded-xl border border-slate-900/20 bg-white px-1.5 py-1.5">
+                        <div className="text-[10px] font-bold text-slate-500">
+                          Hasar
+                        </div>
+                        <div className="text-sm font-black text-rose-700">
+                          💥 {effectPreview.totalHpDmg}
+                        </div>
+                        {effectPreview.absorbed > 0 && (
+                          <div className="text-[9px] font-bold text-slate-500">
+                            +{effectPreview.absorbed} zırh kırar
+                          </div>
+                        )}
+                      </div>
+                      <div className="rounded-xl border border-slate-900/20 bg-white px-1.5 py-1.5">
+                        <div className="text-[10px] font-bold text-slate-500">
+                          Kalkan
+                        </div>
+                        <div className="text-sm font-black text-sky-700">
+                          🛡️ +{effectPreview.gainShield}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-slate-900/20 bg-white px-1.5 py-1.5">
+                        <div className="text-[10px] font-bold text-slate-500">
+                          İyileşme
+                        </div>
+                        <div className="text-sm font-black text-emerald-700">
+                          ❤️ +{effectPreview.gainHeal}
+                        </div>
+                      </div>
+                    </div>
+
+                    {effectPreview.activeCombos.length > 0 ? (
+                      <div className="mt-2 space-y-1">
+                        {effectPreview.activeCombos.map((msg, i) => (
+                          <div
+                            key={i}
+                            className="rounded-lg border border-amber-700/40 bg-amber-200 px-2 py-1 text-[11px] font-black text-amber-950"
+                          >
+                            {msg}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="mt-1.5 text-[11px] font-bold text-slate-500">
+                        Kahraman kombosu henüz aktif değil.
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleApplyCombat}
+                    className={`font-monopoly-title w-full cursor-pointer rounded-2xl border-3 border-slate-900 py-3.5 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] active:translate-y-1 active:shadow-none ${
+                      effectPreview.totalRawDmg === 0
+                        ? "bg-emerald-400 hover:bg-emerald-300"
+                        : "bg-rose-400 hover:bg-rose-300"
+                    }`}
+                  >
+                    {effectPreview.totalRawDmg === 0
+                      ? "🛡️ Kalkan & Canı Uygula"
+                      : `💥 ${seats[targetIdx]?.player.name.split(" ")[0]}'a Uygula!`}
+                  </button>
+                </>
               )}
             </>
+          )}
+
+          {/* AKTİF KAHRAMAN PASİF & KOMBO BİLGİSİ */}
+          {game.phase !== "hero_select" && (
+            <div className="rounded-2xl border-2 border-slate-900 bg-[#FBF6E9] p-3">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-black text-slate-900">
+                <span className="text-base">{activeHero.icon}</span>
+                <span>{activeHero.name}</span>
+              </div>
+              <div className="space-y-1 text-xs font-bold leading-snug text-slate-700">
+                <div>
+                  <span className="text-indigo-800">Pasif ({activeHero.passiveTitle}):</span>{" "}
+                  {activeHero.passiveDesc}
+                </div>
+                <div>
+                  <span className="text-amber-800">Kombo:</span>{" "}
+                  {activeHero.comboDesc}
+                </div>
+              </div>
+            </div>
           )}
 
           <div className="rounded-2xl border-2 border-slate-900/15 bg-white p-3">

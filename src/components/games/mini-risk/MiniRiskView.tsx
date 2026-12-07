@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { TabletopGameShell } from "../shared/TabletopGameShell";
@@ -37,6 +37,7 @@ export function MiniRiskView({
     createInitialMiniRiskState(seats.length, mode)
   );
   const [selectedFromId, setSelectedFromId] = useState<number | null>(null);
+  const [deployAll, setDeployAll] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [finalStandings, setFinalStandings] =
     useState<MultiplayerFinalStanding[] | null>(null);
@@ -102,7 +103,9 @@ export function MiniRiskView({
         return;
       }
       sound.playTabletopWallBuild();
-      setGame((prev) => applyDeployTroop(prev, tid, 1));
+      setGame((prev) =>
+        applyDeployTroop(prev, tid, deployAll ? prev.reinforcementsLeft : 1)
+      );
       return;
     }
 
@@ -170,16 +173,52 @@ export function MiniRiskView({
     }
   };
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const owned = game.territories.filter((t) => t.owner === idx);
-    const troops = owned.reduce((acc, t) => acc + t.troops, 0);
-    return {
-      seat,
-      scoreLabel: `${owned.length} Bölge`,
-      secondaryLabel: `🪖 ${troops} Asker`,
-      eliminated: game.eliminated[idx],
-    };
-  });
+  const neighborLines = useMemo(
+    () =>
+      TERRITORIES.flatMap((t) =>
+        t.neighbors
+          .filter((n) => n > t.id)
+          .map((nId) => {
+            const nb = TERRITORIES[nId];
+            return (
+              <line
+                key={`${t.id}-${nId}`}
+                x1={t.x}
+                y1={t.y}
+                x2={nb.x}
+                y2={nb.y}
+                stroke="#1E293B"
+                strokeOpacity="0.35"
+                strokeWidth="4"
+                strokeDasharray={
+                  t.continentId !== nb.continentId ? "8 6" : undefined
+                }
+              />
+            );
+          })
+      ),
+    []
+  );
+
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const owned = game.territories.filter((t) => t.owner === idx);
+        const troops = owned.reduce((acc, t) => acc + t.troops, 0);
+        return {
+          seat,
+          scoreLabel: `${owned.length} Bölge`,
+          secondaryLabel: `🪖 ${troops} Asker`,
+          eliminated: game.eliminated[idx],
+        };
+      }),
+    [seats, game.territories, game.eliminated]
+  );
+
+  const fortifyMoveAmount =
+    game.phase === "fortify" && selectedFromId !== null
+      ? Math.max(1, Math.floor(game.territories[selectedFromId].troops / 2))
+      : 0;
 
   return (
     <TabletopGameShell
@@ -202,7 +241,9 @@ export function MiniRiskView({
             ? `${TERRITORIES[selectedFromId].name} seçili → saldırmak için komşu rakip bölgeye dokun!`
             : "SALDIRI: 2+ askerlik kendi bölgende tıklayıp komşuya saldır (veya aşamayı bitir)."
           : game.phase === "fortify"
-          ? "TAHKİM: İstersen asker kaydır veya Sırayı Geç."
+          ? selectedFromId !== null
+            ? `${TERRITORIES[selectedFromId].name} seçili → Komşu kendi bölgende tıkla (Yarısını Taşı: +${fortifyMoveAmount} asker).`
+            : "TAHKİM: Asker kaydırmak için 2+ askerlik kendi bölgene tıkla veya Tahkimi Tamamla."
           : "Hamle bitti — sırayı geçebilirsiniz."
       }
       actionBanner={banner}
@@ -213,6 +254,7 @@ export function MiniRiskView({
               onContinue: () => {
                 setBanner(null);
                 setSelectedFromId(null);
+                setDeployAll(false);
                 setGame((prev) => advanceMiniRiskTurn(prev));
               },
             }
@@ -227,39 +269,43 @@ export function MiniRiskView({
             viewBox="0 0 980 600"
             className="h-full w-full max-h-[calc(100vh-8rem)] rounded-2xl border-3 border-slate-900 bg-[#C6E7F5] shadow-inner"
           >
-            {/* Kıta Arka Plan Haleleri */}
-            {TERRITORIES.map((t) =>
-              t.neighbors
-                .filter((n) => n > t.id)
-                .map((nId) => {
-                  const nb = TERRITORIES[nId];
-                  return (
-                    <line
-                      key={`${t.id}-${nId}`}
-                      x1={t.x}
-                      y1={t.y}
-                      x2={nb.x}
-                      y2={nb.y}
-                      stroke="#1E293B"
-                      strokeOpacity="0.35"
-                      strokeWidth="4"
-                      strokeDasharray={t.continentId !== nb.continentId ? "8 6" : undefined}
-                    />
-                  );
-                })
-            )}
+            {/* Kıta Arka Plan Bağlantı Çizgileri */}
+            {neighborLines}
 
             {/* Bölge Düğümleri */}
             {TERRITORIES.map((t) => {
               const st = game.territories[t.id];
               const cont = CONTINENTS[t.continentId];
               const pal = TABLETOP_PALETTES[st.owner % 4];
+              const isHumanTurn = !currentSeat?.isBot;
               const isSelected = selectedFromId === t.id;
+              const isReinforceValid =
+                isHumanTurn &&
+                game.phase === "reinforce" &&
+                st.owner === game.turnIndex;
+              const isAttackSource =
+                isHumanTurn &&
+                game.phase === "attack" &&
+                selectedFromId === null &&
+                st.owner === game.turnIndex &&
+                st.troops >= 2 &&
+                t.neighbors.some(
+                  (nId) => game.territories[nId].owner !== game.turnIndex
+                );
               const isAttackTarget =
                 game.phase === "attack" &&
                 selectedFromId !== null &&
                 st.owner !== game.turnIndex &&
                 TERRITORIES[selectedFromId].neighbors.includes(t.id);
+              const isFortifySource =
+                isHumanTurn &&
+                game.phase === "fortify" &&
+                selectedFromId === null &&
+                st.owner === game.turnIndex &&
+                st.troops >= 2 &&
+                t.neighbors.some(
+                  (nId) => game.territories[nId].owner === game.turnIndex
+                );
               const isFortifyTarget =
                 game.phase === "fortify" &&
                 selectedFromId !== null &&
@@ -274,13 +320,36 @@ export function MiniRiskView({
                   onClick={() => handleTerritoryClick(t.id)}
                   className="cursor-pointer"
                 >
-                  {(isSelected || isAttackTarget || isFortifyTarget) && (
+                  {(isSelected ||
+                    isAttackTarget ||
+                    isFortifyTarget ||
+                    isReinforceValid ||
+                    isAttackSource ||
+                    isFortifySource) && (
                     <circle
-                      r="40"
+                      r={isSelected || isAttackTarget || isFortifyTarget ? 40 : 38}
                       fill="none"
-                      stroke={isAttackTarget ? "#EF4444" : "#FACC15"}
-                      strokeWidth="5"
-                      strokeDasharray={isAttackTarget ? "6 4" : undefined}
+                      stroke={
+                        isAttackTarget
+                          ? "#EF4444"
+                          : isSelected || isFortifyTarget
+                          ? "#FACC15"
+                          : isReinforceValid
+                          ? "#10B981"
+                          : isAttackSource
+                          ? "#F59E0B"
+                          : "#0EA5E9"
+                      }
+                      strokeWidth={
+                        isSelected || isAttackTarget || isFortifyTarget ? 5 : 3.5
+                      }
+                      strokeDasharray={
+                        isAttackTarget
+                          ? "6 4"
+                          : isReinforceValid || isAttackSource || isFortifySource
+                          ? "5 4"
+                          : undefined
+                      }
                     />
                   )}
                   <circle
@@ -333,13 +402,68 @@ export function MiniRiskView({
       }
       rightPanelContent={
         <div className="space-y-3">
+          {/* 3 ADIMLI AŞAMA ÇUBUĞU */}
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border-2 border-slate-900 bg-[#FBF6E9] p-1.5 text-center text-[11px] font-black">
+            {(
+              [
+                { key: "reinforce", label: "1. Takviye" },
+                { key: "attack", label: "2. Saldırı" },
+                { key: "fortify", label: "3. Tahkim" },
+              ] as const
+            ).map((step) => {
+              const isActive = game.phase === step.key;
+              return (
+                <div
+                  key={step.key}
+                  className={`rounded-xl px-1.5 py-1.5 transition ${
+                    isActive
+                      ? "border-2 border-slate-900 bg-amber-300 text-slate-950 shadow-[0_2px_0_#0f172a]"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {step.label}
+                </div>
+              );
+            })}
+          </div>
+
           {game.phase === "reinforce" && !currentSeat?.isBot && (
             <div className="space-y-2 rounded-2xl border-2 border-slate-900 bg-emerald-100 p-3">
               <div className="font-monopoly-title text-lg font-black text-emerald-950">
                 🪖 {game.reinforcementsLeft} Asker Dağıt
               </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setDeployAll(false);
+                  }}
+                  className={`cursor-pointer rounded-xl border-2 border-slate-900 py-1.5 text-xs font-black transition ${
+                    !deployAll
+                      ? "bg-emerald-400 text-slate-950 shadow-[0_2px_0_#0f172a]"
+                      : "bg-white text-slate-700"
+                  }`}
+                >
+                  +1 Koy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setDeployAll(true);
+                  }}
+                  className={`cursor-pointer rounded-xl border-2 border-slate-900 py-1.5 text-xs font-black transition ${
+                    deployAll
+                      ? "bg-emerald-400 text-slate-950 shadow-[0_2px_0_#0f172a]"
+                      : "bg-white text-slate-700"
+                  }`}
+                >
+                  Hepsini Koy (+{game.reinforcementsLeft})
+                </button>
+              </div>
               <p className="text-xs font-bold text-emerald-900">
-                Haritadan kendi bölgelerine tıklayarak +1 asker koy.
+                Yeşil halkalı kendi bölgelerinden birine dokun.
               </p>
             </div>
           )}
@@ -359,17 +483,28 @@ export function MiniRiskView({
           )}
 
           {game.phase === "fortify" && !currentSeat?.isBot && (
-            <button
-              type="button"
-              onClick={() => {
-                sound.playClick();
-                setSelectedFromId(null);
-                setGame((prev) => ({ ...prev, phase: "turn_done" }));
-              }}
-              className="font-monopoly-title w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-sky-300 py-3 text-sm font-black text-slate-950 shadow-[0_3px_0_#0f172a]"
-            >
-              ✅ Tahkimi Tamamla
-            </button>
+            <div className="space-y-2">
+              {selectedFromId !== null && (
+                <div className="rounded-xl border-2 border-slate-900 bg-sky-100 px-3 py-2 text-xs font-black text-sky-950">
+                  📍 {TERRITORIES[selectedFromId].name} seçili → Komşu bölgene
+                  dokun
+                  <div className="mt-0.5 text-sm text-sky-900">
+                    Yarısını Taşı: +{fortifyMoveAmount} asker
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setSelectedFromId(null);
+                  setGame((prev) => ({ ...prev, phase: "turn_done" }));
+                }}
+                className="font-monopoly-title w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-sky-300 py-3 text-sm font-black text-slate-950 shadow-[0_3px_0_#0f172a]"
+              >
+                ✅ Tahkimi Tamamla
+              </button>
+            </div>
           )}
 
           {game.lastDiceResult && (
@@ -395,8 +530,14 @@ export function MiniRiskView({
             </div>
             <div className="space-y-1 text-xs font-bold text-slate-600">
               {CONTINENTS.map((c) => (
-                <div key={c.id} className="flex justify-between">
-                  <span>{c.name}</span>
+                <div key={c.id} className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="inline-block h-3 w-3 rounded-full border-2"
+                      style={{ backgroundColor: c.fill, borderColor: c.stroke }}
+                    />
+                    <span>{c.name}</span>
+                  </span>
                   <span className="font-black text-slate-900">+{c.bonus} 🪖</span>
                 </div>
               ))}

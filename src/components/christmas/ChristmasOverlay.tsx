@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Music, Pause, Play, Snowflake, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Gauge, Music, Pause, Play, Snowflake, Volume1, Volume2, VolumeX } from "lucide-react";
+import { usePerformance } from "@/lib/performance";
 
 interface ChristmasOverlayProps {
   themeEnabled: boolean;
@@ -13,6 +14,7 @@ interface ChristmasOverlayProps {
   onToggleMusic: () => void;
   onCycleVolume: () => void;
   onToggleTheme: () => void;
+  onOpenSettings?: () => void;
 }
 
 interface SnowflakeParticle {
@@ -698,94 +700,120 @@ export default function ChristmasOverlay({
   onToggleMusic,
   onCycleVolume,
   onToggleTheme,
+  onOpenSettings,
 }: ChristmasOverlayProps) {
+  const { settings, isLowPerf } = usePerformance();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [activeFlight, setActiveFlight] = useState<SleighFlight | null>(null);
   const flightCounterRef = useRef(0);
 
-  // 1. 60 FPS GPU-Dostu Canvas Kar Yağışı Efekti
+  const shouldRenderSnow =
+    themeEnabled &&
+    settings.snowfall &&
+    !isLowPerf &&
+    !(inGame && settings.quality === "medium");
+
+  const shouldRenderSleigh =
+    themeEnabled &&
+    settings.flyingSanta &&
+    !isLowPerf &&
+    !(inGame && settings.quality !== "high");
+
+  // 1. Optimize Edilmiş Düşük CPU/GPU Canvas Kar Yağışı Efekti (FPS Sınırlı & Batch Çizim)
   useEffect(() => {
-    if (!themeEnabled) return;
+    if (!shouldRenderSnow) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let animId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let lastFrameTime = 0;
+    const targetFps = settings.quality === "high" ? (inGame ? 30 : 40) : 26;
+    const frameInterval = 1000 / targetFps;
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, settings.resolutionScale, 1.25);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
 
-    const count = inGame ? 48 : 105;
+    const count =
+      settings.quality === "high"
+        ? inGame
+          ? 24
+          : 55
+        : 28;
+
     const flakes: SnowflakeParticle[] = Array.from({ length: count }, () => {
       const layer = Math.random();
-      const radius = layer > 0.8 ? 3.2 + Math.random() * 2.4 : 1.2 + Math.random() * 2.1;
+      const radius = layer > 0.8 ? 2.8 + Math.random() * 1.8 : 1.2 + Math.random() * 1.8;
       return {
         x: Math.random() * width,
         y: Math.random() * height,
         r: radius,
-        speedY: 0.45 + radius * 0.32 + Math.random() * 0.45,
-        speedX: -0.25 + Math.random() * 0.65,
-        swayAmp: 0.3 + Math.random() * 0.9,
-        swaySpeed: 0.008 + Math.random() * 0.018,
+        speedY: 0.6 + radius * 0.35 + Math.random() * 0.45,
+        speedX: -0.25 + Math.random() * 0.55,
+        swayAmp: 0.25 + Math.random() * 0.7,
+        swaySpeed: 0.012 + Math.random() * 0.02,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.35 + Math.random() * 0.6,
-        isStar: layer > 0.86,
+        alpha: 0.38 + Math.random() * 0.52,
+        isStar: settings.quality === "high" && layer > 0.88,
       };
     });
 
     let tick = 0;
-    const render = () => {
-      tick += 1;
+    const render = (now: number) => {
+      animId = requestAnimationFrame(render);
+      if (document.hidden) return;
+      if (now - lastFrameTime < frameInterval) return;
+      const dtFactor = Math.min(2.2, (now - lastFrameTime) / 16.67 || 1);
+      lastFrameTime = now;
+
+      tick += dtFactor;
       ctx.clearRect(0, 0, width, height);
 
-      for (const f of flakes) {
-        f.y += f.speedY;
-        f.x += f.speedX + Math.sin(tick * f.swaySpeed + f.phase) * f.swayAmp;
+      // Normal kar tanelerini tek bir renkle save/restore olmadan çiz
+      ctx.fillStyle = "#f8fafc";
+      const alphaScale = inGame ? 0.5 : 1;
 
-        if (f.y > height + 12) {
-          f.y = -12;
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.speedY * dtFactor;
+        f.x += (f.speedX + Math.sin(tick * f.swaySpeed + f.phase) * f.swayAmp) * dtFactor;
+
+        if (f.y > height + 10) {
+          f.y = -10;
           f.x = Math.random() * width;
         }
-        if (f.x > width + 12) f.x = -12;
-        if (f.x < -12) f.x = width + 12;
+        if (f.x > width + 10) f.x = -10;
+        if (f.x < -10) f.x = width + 10;
 
-        ctx.save();
-        ctx.globalAlpha = inGame ? f.alpha * 0.52 : f.alpha;
-
+        ctx.globalAlpha = f.alpha * alphaScale;
         if (f.isStar) {
-          // Parıldayan 6 kollu kristal kar tanesi
-          ctx.translate(f.x, f.y);
-          ctx.rotate(tick * 0.01 + f.phase);
           ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 1.2;
-          for (let k = 0; k < 3; k++) {
-            ctx.beginPath();
-            ctx.moveTo(-f.r * 1.4, 0);
-            ctx.lineTo(f.r * 1.4, 0);
-            ctx.stroke();
-            ctx.rotate(Math.PI / 3);
-          }
+          ctx.lineWidth = 1.1;
+          const r = f.r * 1.3;
+          ctx.beginPath();
+          ctx.moveTo(f.x - r, f.y);
+          ctx.lineTo(f.x + r, f.y);
+          ctx.moveTo(f.x, f.y - r);
+          ctx.lineTo(f.x, f.y + r);
+          ctx.stroke();
         } else {
-          ctx.fillStyle = "#f8fafc";
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.restore();
       }
-
-      animId = requestAnimationFrame(render);
+      ctx.globalAlpha = 1;
     };
 
     animId = requestAnimationFrame(render);
@@ -793,17 +821,18 @@ export default function ChristmasOverlay({
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
     };
-  }, [themeEnabled, inGame]);
+  }, [shouldRenderSnow, inGame, settings.quality, settings.resolutionScale]);
 
   // 2. Köşelerden Geçen Noel Babalı Geyikli Kızaklar Zamanlayıcısı
   useEffect(() => {
-    if (!themeEnabled) {
+    if (!shouldRenderSleigh) {
       setActiveFlight(null);
       return;
     }
 
     let clearTimer: number | null = null;
     const launchSleigh = () => {
+      if (document.hidden) return;
       const nextId = ++flightCounterRef.current;
       // Oyun içindeyken sadece üst köşelerden (rota 0 veya 1) geçsin ki masayı kapatmasın
       const routePool: (0 | 1 | 2 | 3)[] = inGame ? [0, 1] : [0, 1, 2, 3];
@@ -816,16 +845,16 @@ export default function ChristmasOverlay({
       }, 10500);
     };
 
-    // Açılışta 1.8 saniye sonra hemen ilk kızak süzülsün
-    const initialTimer = window.setTimeout(launchSleigh, 1800);
-    const interval = window.setInterval(launchSleigh, inGame ? 26000 : 15500);
+    // Açılışta 2.2 saniye sonra ilk kızak süzülsün
+    const initialTimer = window.setTimeout(launchSleigh, 2200);
+    const interval = window.setInterval(launchSleigh, inGame ? 32000 : 18500);
 
     return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(interval);
       if (clearTimer) window.clearTimeout(clearTimer);
     };
-  }, [themeEnabled, inGame]);
+  }, [shouldRenderSleigh, inGame]);
 
   // Kızak rota koordinatları
   const getSleighMotion = (route: 0 | 1 | 2 | 3) => {
@@ -881,22 +910,24 @@ export default function ChristmasOverlay({
     };
   };
 
-  const bulbCount = 24;
+  const bulbCount = isLowPerf ? 12 : 16;
 
   return (
     <>
-      {themeEnabled && (
+      {themeEnabled && !(inGame && isLowPerf) && (
         <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden select-none">
-          {/* 1. 60 FPS Canvas Kar Yağışı */}
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 h-full w-full"
-          />
+          {/* 1. Optimize Edilmiş Canvas Kar Yağışı */}
+          {shouldRenderSnow && (
+            <canvas
+              ref={canvasRef}
+              className="absolute inset-0 h-full w-full"
+            />
+          )}
 
           {/* 2. Üst Kenar Renkli Yılbaşı Işıkları & Sallanan Süsler */}
           <div
             className={`absolute top-0 left-0 right-0 flex justify-between px-2 transition-opacity duration-500 ${
-              inGame ? "opacity-55" : "opacity-100"
+              inGame ? "opacity-50" : "opacity-100"
             }`}
           >
             {/* Kavisli yeşil yılbaşı kablosu */}
@@ -916,7 +947,8 @@ export default function ChristmasOverlay({
             {Array.from({ length: bulbCount }).map((_, idx) => {
               const color = LIGHT_COLORS[idx % LIGHT_COLORS.length];
               const dropOffset = idx % 2 === 0 ? "mt-2" : "mt-3.5";
-              const showOrnament = !inGame && (idx === 4 || idx === 11 || idx === 19);
+              const showOrnament =
+                !inGame && !isLowPerf && (idx === 3 || idx === 8 || idx === 13);
 
               return (
                 <div
@@ -927,12 +959,14 @@ export default function ChristmasOverlay({
                   <span className="h-1.5 w-2 rounded-t-sm bg-emerald-950 border border-emerald-700/60" />
                   {/* Parlayan Noel Ampulü */}
                   <span
-                    className="animate-xmas-twinkle h-3.5 w-2.5 sm:h-4 sm:w-3 rounded-full"
+                    className={`${
+                      isLowPerf ? "" : "animate-xmas-twinkle"
+                    } h-3.5 w-2.5 sm:h-4 sm:w-3 rounded-full`}
                     style={{
                       backgroundColor: color,
                       color,
-                      animationDelay: `${(idx % 6) * 0.35}s`,
-                      boxShadow: `0 0 10px ${color}, 0 0 18px ${color}88`,
+                      animationDelay: isLowPerf ? undefined : `${(idx % 6) * 0.4}s`,
+                      boxShadow: isLowPerf ? undefined : `0 0 8px ${color}`,
                     }}
                   />
                   {/* Aralarda Sallanan Yılbaşı Süs Topları (Sadece Ana Menüde) */}
@@ -943,15 +977,15 @@ export default function ChristmasOverlay({
                     >
                       <span className="h-3 w-[1.5px] bg-amber-300/80" />
                       <span
-                        className="flex h-6 w-6 items-center justify-center rounded-full border border-white/50 text-[11px] shadow-lg"
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-white/50 text-[11px]"
                         style={{
                           background:
-                            idx === 11
+                            idx === 8
                               ? "radial-gradient(circle at 30% 30%, #fde047, #b45309)"
                               : "radial-gradient(circle at 30% 30%, #fca5a5, #b91c1c)",
                         }}
                       >
-                        {idx === 11 ? "⭐" : "❄️"}
+                        {idx === 8 ? "⭐" : "❄️"}
                       </span>
                     </div>
                   )}
@@ -1092,6 +1126,17 @@ export default function ChristmasOverlay({
           >
             <Snowflake className="h-3.5 w-3.5" />
           </button>
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Performans & Çözünürlük Ayarları"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/40 transition cursor-pointer"
+            >
+              <Gauge className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
     </>

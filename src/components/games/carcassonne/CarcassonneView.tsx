@@ -28,7 +28,7 @@ interface CarcassonneViewProps {
   onRequestNewGameWithGate: () => void;
 }
 
-function TileSvg({
+const TileSvg = React.memo(function TileSvg({
   def,
   rotation,
   meeple,
@@ -156,7 +156,7 @@ function TileSvg({
       )}
     </svg>
   );
-}
+});
 
 export function CarcassonneView({
   seats,
@@ -166,12 +166,16 @@ export function CarcassonneView({
   const [game, setGame] = useState<CarcassonneState>(() =>
     createInitialCarcassonneState(seats.length)
   );
+  const [previewSpot, setPreviewSpot] = useState<{ r: number; c: number } | null>(
+    null
+  );
   const [banner, setBanner] = useState<string | null>(null);
   const [finalStandings, setFinalStandings] =
     useState<MultiplayerFinalStanding[] | null>(null);
 
   const unmountedRef = useRef(false);
   const recordedRef = useRef(false);
+  const autoRotatedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -206,6 +210,7 @@ export function CarcassonneView({
       const res = runCarcassonneBotAction(game);
       if (res.nextState.lastEventText) sound.playTabletopScorePop();
       else sound.playTabletopTilePlace();
+      setPreviewSpot(null);
       setGame(res.nextState);
       setBanner(
         `🤖 ${currentSeat.player.name}: ${res.description}${
@@ -215,6 +220,40 @@ export function CarcassonneView({
     }, 800);
     return () => clearTimeout(t);
   }, [game, currentSeat]);
+
+  // Yeni karo çekildiğinde varsayılan 0° açısında geçerli yer yoksa ilk geçerli açıyı otomatik seç
+  useEffect(() => {
+    if (
+      game.phase !== "place_tile" ||
+      currentSeat?.isBot ||
+      !game.currentTile
+    ) {
+      return;
+    }
+    const drawKey = `${game.round}_${game.turnIndex}_${game.deck.length}`;
+    if (autoRotatedKeyRef.current === drawKey) return;
+    autoRotatedKeyRef.current = drawKey;
+
+    if (
+      getValidPlacements(game.board, game.currentTile, game.rotation).length === 0
+    ) {
+      for (const rot of [1, 2, 3]) {
+        if (getValidPlacements(game.board, game.currentTile, rot).length > 0) {
+          setGame((prev) => ({ ...prev, rotation: rot }));
+          break;
+        }
+      }
+    }
+  }, [
+    game.phase,
+    game.round,
+    game.turnIndex,
+    game.deck.length,
+    game.board,
+    game.currentTile,
+    game.rotation,
+    currentSeat?.isBot,
+  ]);
 
   const validSpots = useMemo(() => {
     if (
@@ -229,7 +268,24 @@ export function CarcassonneView({
         ([r, c]) => `${r},${c}`
       )
     );
-  }, [game, currentSeat?.isBot]);
+  }, [
+    game.phase,
+    currentSeat?.isBot,
+    game.currentTile,
+    game.board,
+    game.rotation,
+  ]);
+
+  const activePreview =
+    previewSpot && validSpots.has(`${previewSpot.r},${previewSpot.c}`)
+      ? previewSpot
+      : null;
+
+  const confirmPlaceTile = (r: number, c: number) => {
+    sound.playTabletopTilePlace();
+    setPreviewSpot(null);
+    setGame((prev) => applyCarcassonnePlaceTile(prev, r, c));
+  };
 
   // Dinamik tahta penceresi
   const bounds = useMemo(() => {
@@ -278,7 +334,11 @@ export function CarcassonneView({
       turnNumber={game.round}
       statusText={
         game.phase === "place_tile"
-          ? "Sağdan karonu döndür ve yeşil karelerden birine yerleştir."
+          ? activePreview
+            ? "Önizleme hazır! Onaylamak için aynı kareye tekrar dokun veya 'Karoyu Yerleştir'e bas."
+            : validSpots.size === 0
+            ? "Bu açıda yer yok — Karoyu Döndür!"
+            : "Sağdan karonu döndür, yeşil '+' karesine dokunup önizle ve yerleştir."
           : game.phase === "place_meeple"
           ? "İstersen yerleştirdiğin karoya bir Takipçi (Meeple) koy!"
           : "Tur tamamlandı — sırayı geçebilirsiniz."
@@ -291,6 +351,7 @@ export function CarcassonneView({
               detail: game.lastEventText ?? undefined,
               onContinue: () => {
                 setBanner(null);
+                setPreviewSpot(null);
                 setGame((prev) => advanceCarcassonneTurn(prev));
               },
             }
@@ -339,17 +400,37 @@ export function CarcassonneView({
                 }
 
                 if (isValid) {
+                  const isPreviewed =
+                    activePreview?.r === r && activePreview?.c === c;
                   return (
                     <button
                       key={key}
                       type="button"
                       onClick={() => {
-                        sound.playTabletopTilePlace();
-                        setGame((prev) => applyCarcassonnePlaceTile(prev, r, c));
+                        if (isPreviewed) {
+                          confirmPlaceTile(r, c);
+                        } else {
+                          sound.playClick();
+                          setPreviewSpot({ r, c });
+                        }
                       }}
-                      className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-emerald-700 bg-emerald-300/65 text-lg font-black text-emerald-950 transition hover:scale-105 hover:bg-emerald-400/80"
+                      className={`relative flex cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 transition ${
+                        isPreviewed
+                          ? "border-amber-500 ring-3 ring-amber-400 scale-105 z-10"
+                          : "border-dashed border-emerald-700 bg-emerald-300/65 text-lg font-black text-emerald-950 hover:scale-105 hover:bg-emerald-400/80"
+                      }`}
                     >
-                      +
+                      {isPreviewed && game.currentTile ? (
+                        <div className="h-full w-full opacity-90">
+                          <TileSvg
+                            def={game.currentTile}
+                            rotation={game.rotation}
+                            seats={seats}
+                          />
+                        </div>
+                      ) : (
+                        "+"
+                      )}
                     </button>
                   );
                 }
@@ -394,11 +475,28 @@ export function CarcassonneView({
                 <RotateCw className="h-4 w-4" />
                 Karoyu Döndür ({game.rotation * 90}°)
               </button>
-              <div className="text-center text-xs font-bold text-slate-600">
-                {validSpots.size > 0
-                  ? `${validSpots.size} uygun yer yeşil ile işaretlendi.`
-                  : "Bu açıda uygun yer yok — döndürmeyi deneyin!"}
-              </div>
+
+              {activePreview && !currentSeat?.isBot && (
+                <button
+                  type="button"
+                  onClick={() => confirmPlaceTile(activePreview.r, activePreview.c)}
+                  className="font-monopoly-title w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] hover:bg-emerald-300 active:translate-y-0.5 active:shadow-none"
+                >
+                  🏰 Karoyu Yerleştir
+                </button>
+              )}
+
+              {validSpots.size === 0 ? (
+                <div className="w-full rounded-xl border-2 border-rose-400 bg-rose-50 px-2.5 py-2 text-center text-xs font-black text-rose-800">
+                  Bu açıda yer yok — Döndür
+                </div>
+              ) : (
+                <div className="text-center text-xs font-bold text-slate-600">
+                  {activePreview
+                    ? "Onaylamak için butona bas veya aynı kareye tekrar dokun."
+                    : `${validSpots.size} uygun yer var — önizlemek için yeşil '+' karesine dokun.`}
+                </div>
+              )}
             </div>
           )}
 

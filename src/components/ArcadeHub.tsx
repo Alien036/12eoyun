@@ -16,7 +16,10 @@ import {
   Swords,
   Sparkles,
   Tv,
+  Gauge,
 } from "lucide-react";
+import { usePerformance } from "@/lib/performance";
+import SettingsModal from "./SettingsModal";
 import {
   ALL_GAME_KEYS,
   FRAME_THEMES,
@@ -439,6 +442,8 @@ export default function ArcadeHub() {
 
   // Noel & Yılbaşı Teması + Arka Plan Müziği (Last Christmas slightly slowed + reverb)
   const [christmasEnabled, setChristmasEnabled] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { settings: perfSettings } = usePerformance();
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.38);
   const userPausedMusicRef = useRef(false);
@@ -654,53 +659,58 @@ export default function ArcadeHub() {
         onToggleMusic={handleToggleMusic}
         onCycleVolume={handleCycleMusicVolume}
         onToggleTheme={handleToggleChristmas}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Dinamik GPU Hızlandırmalı Neon / Yılbaşı Aurora Ortam Işığı */}
-      <motion.div
-        animate={{
-          x: [-24, 28, -24],
-          y: [-10, 18, -10],
-          scale: [auroraBoost, auroraBoost * 1.08, auroraBoost],
-          opacity: auroraOpacityTop,
-        }}
-        transition={{
-          x: { repeat: Infinity, duration: 14, ease: "easeInOut" },
-          y: { repeat: Infinity, duration: 11, ease: "easeInOut" },
-          scale: { duration: 0.45 },
-          opacity: { duration: 0.45 },
-        }}
-        className={`pointer-events-none absolute -top-28 left-1/4 h-80 w-[28rem] rounded-full blur-[115px] will-change-transform ${
-          comboEnergy >= 3
-            ? "bg-amber-500"
-            : christmasEnabled
-            ? "bg-rose-600"
-            : comboEnergy >= 1
-            ? "bg-cyan-400"
-            : "bg-indigo-600"
-        }`}
-      />
-      <motion.div
-        animate={{
-          x: [24, -30, 24],
-          y: [12, -16, 12],
-          scale: [auroraBoost, auroraBoost * 1.1, auroraBoost],
-          opacity: auroraOpacityBottom,
-        }}
-        transition={{
-          x: { repeat: Infinity, duration: 16, ease: "easeInOut" },
-          y: { repeat: Infinity, duration: 13, ease: "easeInOut" },
-          scale: { duration: 0.45 },
-          opacity: { duration: 0.45 },
-        }}
-        className={`pointer-events-none absolute -bottom-28 right-1/5 h-80 w-96 rounded-full blur-[115px] will-change-transform ${
-          comboEnergy >= 3
-            ? "bg-rose-500"
-            : christmasEnabled
-            ? "bg-emerald-600"
-            : "bg-fuchsia-600"
-        }`}
-      />
+      {/* Dinamik GPU Hızlandırmalı Neon / Yılbaşı Aurora Ortam Işığı (Sadece Ana Menü & Blur Açıkken) */}
+      {perfSettings.backgroundBlur && !activeSession && (
+        <>
+          <motion.div
+            animate={{
+              x: [-24, 28, -24],
+              y: [-10, 18, -10],
+              scale: [auroraBoost, auroraBoost * 1.08, auroraBoost],
+              opacity: auroraOpacityTop,
+            }}
+            transition={{
+              x: { repeat: Infinity, duration: 14, ease: "easeInOut" },
+              y: { repeat: Infinity, duration: 11, ease: "easeInOut" },
+              scale: { duration: 0.45 },
+              opacity: { duration: 0.45 },
+            }}
+            className={`pointer-events-none absolute -top-28 left-1/4 h-80 w-[28rem] rounded-full blur-[115px] will-change-transform ${
+              comboEnergy >= 3
+                ? "bg-amber-500"
+                : christmasEnabled
+                ? "bg-rose-600"
+                : comboEnergy >= 1
+                ? "bg-cyan-400"
+                : "bg-indigo-600"
+            }`}
+          />
+          <motion.div
+            animate={{
+              x: [24, -30, 24],
+              y: [12, -16, 12],
+              scale: [auroraBoost, auroraBoost * 1.1, auroraBoost],
+              opacity: auroraOpacityBottom,
+            }}
+            transition={{
+              x: { repeat: Infinity, duration: 16, ease: "easeInOut" },
+              y: { repeat: Infinity, duration: 13, ease: "easeInOut" },
+              scale: { duration: 0.45 },
+              opacity: { duration: 0.45 },
+            }}
+            className={`pointer-events-none absolute -bottom-28 right-1/5 h-80 w-96 rounded-full blur-[115px] will-change-transform ${
+              comboEnergy >= 3
+                ? "bg-rose-500"
+                : christmasEnabled
+                ? "bg-emerald-600"
+                : "bg-fuchsia-600"
+            }`}
+          />
+        </>
+      )}
 
       {/* ÜST BAR (Oyun içindeyken akıllı tahtada daha fazla alan bırakmak için kompaktlaşır) */}
       {!activeSession && (
@@ -860,6 +870,33 @@ export default function ArcadeHub() {
                 );
               })}
             </div>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.92 }}
+              transition={SPRING_LIQUID}
+              onClick={() => {
+                sound.playClick();
+                setSettingsOpen(true);
+              }}
+              aria-label="Performans ve Çözünürlük Ayarları"
+              title="Performans & Çözünürlük Ayarları"
+              className={`flex h-[48px] items-center gap-1.5 rounded-2xl border px-3 transition cursor-pointer ${
+                perfSettings.quality === "low"
+                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200"
+              }`}
+            >
+              <Gauge className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline text-[11px] font-black">
+                {perfSettings.quality === "low"
+                  ? "Hızlı"
+                  : perfSettings.quality === "medium"
+                  ? "Orta"
+                  : "HD"}
+              </span>
+            </motion.button>
 
             <motion.button
               type="button"
@@ -1504,6 +1541,14 @@ export default function ArcadeHub() {
         player={inspectedPlayer}
         allPlayers={players}
         onClose={() => setInspectedPlayer(null)}
+      />
+
+      {/* PERFORMANS & ÇÖZÜNÜRLÜK AYARLARI MODALI */}
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        christmasEnabled={christmasEnabled}
+        onToggleChristmas={handleToggleChristmas}
       />
     </div>
   );

@@ -93,6 +93,13 @@ function DominoCard({
   );
 }
 
+const DOMINO_ROT_OFFSETS: [number, number][] = [
+  [0, 1], // 0° Sağ
+  [1, 0], // 90° Aşağı
+  [0, -1], // 180° Sol
+  [-1, 0], // 270° Yukarı
+];
+
 export function KingdominoView({
   seats,
   onBackToHub,
@@ -102,6 +109,10 @@ export function KingdominoView({
     createInitialKingdominoState(seats.length)
   );
   const [rotation, setRotation] = useState(0);
+  const [previewAnchor, setPreviewAnchor] = useState<{
+    r: number;
+    c: number;
+  } | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [finalStandings, setFinalStandings] =
     useState<MultiplayerFinalStanding[] | null>(null);
@@ -143,11 +154,17 @@ export function KingdominoView({
       if (unmountedRef.current) return;
       const res = runKingdominoBotAction(game);
       sound.playTabletopTilePlace();
+      setPreviewAnchor(null);
       setGame(res.nextState);
       setBanner(`🤖 ${currentSeat.player.name} ${res.description}`);
     }, 750);
     return () => clearTimeout(t);
   }, [game, currentSeat]);
+
+  const kingdomScores = useMemo(
+    () => game.kingdoms.map((k) => scoreKingdom(k)),
+    [game.kingdoms]
+  );
 
   const validAnchorSpots = useMemo(() => {
     if (
@@ -163,7 +180,31 @@ export function KingdominoView({
         ([r, c]) => `${r},${c}`
       )
     );
-  }, [game, currentSeat?.isBot, currentKingdom, rotation]);
+  }, [
+    game.phase,
+    currentSeat?.isBot,
+    game.placedCurrentTile,
+    game.pendingTile,
+    currentKingdom,
+    rotation,
+  ]);
+
+  const activePreview =
+    previewAnchor && validAnchorSpots.has(`${previewAnchor.r},${previewAnchor.c}`)
+      ? previewAnchor
+      : null;
+
+  const previewHalfB = useMemo(() => {
+    if (!activePreview) return null;
+    const [dr, dc] = DOMINO_ROT_OFFSETS[((rotation % 4) + 4) % 4];
+    return { r: activePreview.r + dr, c: activePreview.c + dc };
+  }, [activePreview, rotation]);
+
+  const confirmPlaceDomino = (r: number, c: number) => {
+    sound.playTabletopTilePlace();
+    setPreviewAnchor(null);
+    setGame((prev) => applyKingdominoPlace(prev, r, c, rotation));
+  };
 
   const canFitAnyRotation = useMemo(() => {
     if (!game.pendingTile) return false;
@@ -172,32 +213,40 @@ export function KingdominoView({
     );
   }, [currentKingdom, game.pendingTile]);
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const k = game.kingdoms[idx];
-    const pts = scoreKingdom(k);
-    return {
-      seat,
-      scoreLabel: `${pts} P`,
-      secondaryLabel: "5×5 Krallık",
-      extraNode: (
-        <div className="grid w-fit grid-cols-5 gap-0.5 rounded border border-slate-900/20 bg-white p-0.5">
-          {k.map((row, r) =>
-            row.map((cell, c) => (
-              <div
-                key={`${r}-${c}`}
-                className={`h-2.5 w-2.5 rounded-[2px] ${
-                  cell ? TERRAIN_META[cell.terrain].bg : "bg-slate-100"
-                }`}
-              />
-            ))
-          )}
-        </div>
-      ),
-    };
-  });
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const k = game.kingdoms[idx];
+        const pts = kingdomScores[idx] ?? 0;
+        return {
+          seat,
+          scoreLabel: `${pts} P`,
+          secondaryLabel: "5×5 Krallık",
+          extraNode: (
+            <div className="grid w-fit grid-cols-5 gap-0.5 rounded border border-slate-900/20 bg-white p-0.5">
+              {k.map((row, r) =>
+                row.map((cell, c) => (
+                  <div
+                    key={`${r}-${c}`}
+                    className={`h-2.5 w-2.5 rounded-[2px] ${
+                      cell ? TERRAIN_META[cell.terrain].bg : "bg-slate-100"
+                    }`}
+                  />
+                ))
+              )}
+            </div>
+          ),
+        };
+      }),
+    [seats, game.kingdoms, kingdomScores]
+  );
+
+  const isStep2Locked = !game.placedCurrentTile && !!game.pendingTile;
 
   const stepNeeded = !game.placedCurrentTile
-    ? "1) Elindeki dominoyu döndürüp yeşil karelere yerleştir!"
+    ? activePreview
+      ? "1) Önizleme hazır! Onaylamak için aynı kareye dokun veya 'Dominoyu Yerleştir'e bas."
+      : "1) Elindeki dominoyu döndürüp yeşil '+' karesine dokunarak önizle!"
     : !game.pickedNextTile && game.nextOffer.length > 0
     ? "2) Sağ panelden sonraki tur için bir domino seç!"
     : "Tur tamamlandı — sırayı geçebilirsiniz.";
@@ -221,6 +270,7 @@ export function KingdominoView({
               onContinue: () => {
                 setBanner(null);
                 setRotation(0);
+                setPreviewAnchor(null);
                 setGame((prev) => advanceKingdominoTurn(prev));
               },
             }
@@ -235,7 +285,7 @@ export function KingdominoView({
             <span>{currentSeat.player.avatar}</span>
             <span>{currentSeat.player.name} Krallığı (5×5)</span>
             <span className="rounded-lg bg-amber-300 px-2 py-0.5 text-xs">
-              {scoreKingdom(currentKingdom)} Puan
+              {kingdomScores[activePlayerIdx] ?? 0} Puan
             </span>
           </div>
 
@@ -243,6 +293,10 @@ export function KingdominoView({
             {currentKingdom.map((row, r) =>
               row.map((cell, c) => {
                 const isAnchor = validAnchorSpots.has(`${r},${c}`);
+                const isPreviewA =
+                  activePreview?.r === r && activePreview?.c === c;
+                const isPreviewB =
+                  previewHalfB?.r === r && previewHalfB?.c === c;
                 if (cell) {
                   const meta = TERRAIN_META[cell.terrain];
                   return (
@@ -260,16 +314,50 @@ export function KingdominoView({
                   );
                 }
 
+                if ((isPreviewA || isPreviewB) && game.pendingTile) {
+                  const half = isPreviewA
+                    ? game.pendingTile.a
+                    : game.pendingTile.b;
+                  const meta = TERRAIN_META[half.terrain];
+                  return (
+                    <button
+                      key={`${r}-${c}`}
+                      type="button"
+                      onClick={() => {
+                        if (isPreviewA) {
+                          confirmPlaceDomino(r, c);
+                        } else if (isAnchor) {
+                          sound.playClick();
+                          setPreviewAnchor({ r, c });
+                        } else if (activePreview) {
+                          confirmPlaceDomino(activePreview.r, activePreview.c);
+                        }
+                      }}
+                      className={`relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-500 ${meta.bg} opacity-90 ring-3 ring-amber-400 transition hover:opacity-100`}
+                    >
+                      {isPreviewA && (
+                        <span className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-black text-white shadow">
+                          +
+                        </span>
+                      )}
+                      <span className="text-2xl leading-none">{meta.icon}</span>
+                      {half.crowns > 0 && (
+                        <span className="mt-0.5 text-xs font-black">
+                          {"👑".repeat(half.crowns)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+
                 return (
                   <button
                     key={`${r}-${c}`}
                     type="button"
                     disabled={!isAnchor}
                     onClick={() => {
-                      sound.playTabletopTilePlace();
-                      setGame((prev) =>
-                        applyKingdominoPlace(prev, r, c, rotation)
-                      );
+                      sound.playClick();
+                      setPreviewAnchor({ r, c });
                     }}
                     className={`flex items-center justify-center rounded-xl border-2 transition ${
                       isAnchor
@@ -314,8 +402,16 @@ export function KingdominoView({
                     return (
                       <div
                         key={i}
-                        className={`flex h-12 w-12 flex-col items-center justify-center rounded-lg border border-slate-900 ${m.bg}`}
+                        className={`relative flex h-12 w-12 flex-col items-center justify-center rounded-lg border border-slate-900 ${m.bg}`}
                       >
+                        {i === 0 && (
+                          <span
+                            title="Bu yarı '+' karesine oturur"
+                            className="absolute -left-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-slate-900 bg-emerald-500 text-[10px] font-black text-white shadow-sm"
+                          >
+                            +
+                          </span>
+                        )}
                         <span className="text-lg leading-none">{m.icon}</span>
                         {half.crowns > 0 && (
                           <span className="text-[10px]">
@@ -341,11 +437,24 @@ export function KingdominoView({
                 Döndür ({rotation * 90}°)
               </button>
 
+              {activePreview && !currentSeat?.isBot && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    confirmPlaceDomino(activePreview.r, activePreview.c)
+                  }
+                  className="font-monopoly-title w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-[0_4px_0_#0f172a] hover:bg-emerald-300 active:translate-y-0.5 active:shadow-none"
+                >
+                  👑 Dominoyu Yerleştir
+                </button>
+              )}
+
               {!canFitAnyRotation && !currentSeat?.isBot && (
                 <button
                   type="button"
                   onClick={() => {
                     sound.playInvalid();
+                    setPreviewAnchor(null);
                     setGame((prev) => applyKingdominoDiscard(prev));
                   }}
                   className="w-full cursor-pointer rounded-xl border-2 border-slate-900 bg-rose-300 py-2 text-xs font-black text-rose-950"
@@ -358,9 +467,20 @@ export function KingdominoView({
 
           {/* SONRAKİ TUR SEÇİMİ */}
           {game.nextOffer.length > 0 && (
-            <div className="space-y-2 rounded-2xl border-2 border-slate-900 bg-[#FBF6E9] p-3">
-              <div className="text-xs font-black uppercase text-slate-700">
-                2. Sonraki Tur Dominosu Seç
+            <div
+              className={`space-y-2 rounded-2xl border-2 border-slate-900 bg-[#FBF6E9] p-3 transition ${
+                isStep2Locked ? "opacity-55" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-black uppercase text-slate-700">
+                  2. Sonraki Tur Dominosu Seç
+                </div>
+                {isStep2Locked && (
+                  <span className="rounded-md border border-amber-400 bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900">
+                    🔒 Önce 1. Adımı Tamamla
+                  </span>
+                )}
               </div>
               <div className="space-y-1.5">
                 {game.nextOffer.map((slot, idx) => (
@@ -378,6 +498,7 @@ export function KingdominoView({
                         : undefined
                     }
                     selectable={
+                      !isStep2Locked &&
                       game.phase === "place_and_pick" &&
                       !currentSeat?.isBot &&
                       !game.pickedNextTile &&

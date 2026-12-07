@@ -41,26 +41,24 @@ body {
   font-family: "Nunito", "Fredoka", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Yılbaşı & Noel Teması Animasyonları */
+/* Yılbaşı & Noel Teması Animasyonları (GPU-Composited: filter/drop-shadow yok!) */
 @keyframes christmasTwinkle {
   0%, 100% {
     opacity: 1;
-    filter: brightness(1.25) drop-shadow(0 0 8px currentColor);
-    transform: scale(1.06);
+    transform: scale(1.04);
   }
   50% {
-    opacity: 0.42;
-    filter: brightness(0.75) drop-shadow(0 0 2px currentColor);
-    transform: scale(0.92);
+    opacity: 0.45;
+    transform: scale(0.94);
   }
 }
 
 @keyframes ornamentSway {
   0%, 100% {
-    transform: rotate(-5deg);
+    transform: rotate(-4deg);
   }
   50% {
-    transform: rotate(5deg);
+    transform: rotate(4deg);
   }
 }
 
@@ -74,17 +72,43 @@ body {
 }
 
 .animate-xmas-twinkle {
-  animation: christmasTwinkle 2.2s ease-in-out infinite;
+  animation: christmasTwinkle 2.6s ease-in-out infinite;
+  will-change: opacity, transform;
 }
 
 .animate-ornament-sway {
   transform-origin: top center;
-  animation: ornamentSway 3.6s ease-in-out infinite;
+  animation: ornamentSway 4s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-eq-bar {
   transform-origin: bottom center;
-  animation: eqBar 0.85s ease-in-out infinite;
+  animation: eqBar 0.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Performans / Düşük Çözünürlük Modu İyileştirmeleri */
+html[data-perf-blur="off"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf-mode="low"] .animate-xmas-twinkle,
+html[data-perf-mode="low"] .animate-ornament-sway,
+html[data-perf-mode="low"] .animate-eq-bar,
+html[data-perf-mode="low"] .animate-pulse {
+  animation: none !important;
+}
+
+html[data-perf-mode="low"] svg {
+  filter: none !important;
+}
+
+html[data-perf-mode="low"] *,
+html[data-perf-mode="low"] *::before,
+html[data-perf-mode="low"] *::after {
+  transition-duration: 0.08s !important;
 }
 
 

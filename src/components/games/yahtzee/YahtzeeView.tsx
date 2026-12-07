@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Unlock } from "lucide-react";
-import { motion } from "framer-motion";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { TabletopGameShell } from "../shared/TabletopGameShell";
@@ -29,11 +28,13 @@ interface YahtzeeViewProps {
 function DieFace({
   value,
   held,
+  unrolled,
   disabled,
   onClick,
 }: {
   value: number;
   held: boolean;
+  unrolled?: boolean;
   disabled: boolean;
   onClick: () => void;
 }) {
@@ -47,17 +48,28 @@ function DieFace({
   };
   const pips = pipsMap[value] ?? [];
 
+  if (unrolled) {
+    return (
+      <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-dashed border-emerald-200/70 bg-emerald-950/40 text-3xl font-black text-emerald-100/80 shadow-[0_5px_0_#0f172a]">
+        ?
+      </div>
+    );
+  }
+
   return (
-    <motion.button
-      whileTap={disabled ? undefined : { scale: 0.92 }}
+    <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`relative grid h-20 w-20 grid-cols-3 grid-rows-3 place-items-center rounded-2xl border-4 p-2.5 transition ${
+      className={`relative grid h-20 w-20 grid-cols-3 grid-rows-3 place-items-center rounded-2xl border-4 p-2.5 transition-transform ${
         held
           ? "border-amber-600 bg-amber-100 ring-4 ring-amber-400 shadow-[0_5px_0_#92400e]"
           : "border-slate-900 bg-white shadow-[0_5px_0_#0f172a]"
-      } ${disabled ? "opacity-75" : "cursor-pointer hover:-translate-y-0.5"}`}
+      } ${
+        disabled
+          ? "opacity-75"
+          : "cursor-pointer hover:-translate-y-0.5 active:scale-90"
+      }`}
     >
       {Array.from({ length: 9 }).map((_, idx) => (
         <span
@@ -78,7 +90,7 @@ function DieFace({
       >
         {held ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3 w-3" />}
       </span>
-    </motion.button>
+    </button>
   );
 }
 
@@ -89,6 +101,9 @@ export function YahtzeeView({
 }: YahtzeeViewProps) {
   const [game, setGame] = useState<YahtzeeState>(() =>
     createInitialYahtzeeState(seats.length)
+  );
+  const [pendingZeroCat, setPendingZeroCat] = useState<YahtzeeCategory | null>(
+    null
   );
   const [banner, setBanner] = useState<string | null>(null);
   const [finalStandings, setFinalStandings] =
@@ -153,6 +168,7 @@ export function YahtzeeView({
     if (game.phase !== "roll" || game.rollsLeft <= 0 || currentSeat?.isBot)
       return;
     sound.playMonopolyDiceRoll();
+    setPendingZeroCat(null);
     setGame((prev) => rollYahtzeeDice(prev));
   };
 
@@ -175,22 +191,110 @@ export function YahtzeeView({
     if (game.phase !== "roll" || game.rollsLeft === 3 || currentSeat?.isBot)
       return;
     if (game.cards[game.turnIndex][cat] !== undefined) return;
+    const pts = scoreYahtzeeCategory(game.dice, cat);
+    if (pts === 0 && pendingZeroCat !== cat) {
+      sound.playClick();
+      setPendingZeroCat(cat);
+      return;
+    }
     sound.playTabletopScorePop();
+    setPendingZeroCat(null);
     const next = applyYahtzeeScore(game, cat);
     setGame(next);
     setBanner(`${currentSeat.player.name}: ${next.lastScoredText}`);
   };
 
-  const hudPlayers = seats.map((seat, idx) => {
-    const t = getYahtzeeTotals(game.cards[idx]);
-    return {
-      seat,
-      scoreLabel: `${t.total} P`,
-      secondaryLabel: `Üst: ${t.upperSum}/63 ${t.upperBonus > 0 ? "✅+35" : ""}`,
-    };
-  });
+  const playerTotals = useMemo(
+    () => game.cards.map((c) => getYahtzeeTotals(c)),
+    [game.cards]
+  );
+
+  const hudPlayers = useMemo(
+    () =>
+      seats.map((seat, idx) => {
+        const t = playerTotals[idx];
+        return {
+          seat,
+          scoreLabel: `${t.total} P`,
+          secondaryLabel: `Üst: ${t.upperSum}/63 ${t.upperBonus > 0 ? "✅+35" : ""}`,
+        };
+      }),
+    [seats, playerTotals]
+  );
+
+  const upperCategories = useMemo(
+    () => YAHTZEE_CATEGORIES.filter((c) => c.section === "upper"),
+    []
+  );
+  const lowerCategories = useMemo(
+    () => YAHTZEE_CATEGORIES.filter((c) => c.section === "lower"),
+    []
+  );
 
   const hasRolledThisTurn = game.rollsLeft < 3;
+  const isUnrolledDice = game.phase === "roll" && game.rollsLeft === 3;
+
+  const renderCategoryRows = (cats: typeof YAHTZEE_CATEGORIES) =>
+    cats.map((cat) => (
+      <tr
+        key={cat.key}
+        className={`border-b border-slate-200 ${
+          cat.section === "upper" ? "bg-[#FBF6E9]/50" : "bg-white"
+        }`}
+      >
+        <td className="px-2.5 py-1.5">
+          <div className="font-extrabold leading-tight text-slate-900">
+            {cat.label}
+          </div>
+          <div className="text-[10px] font-semibold leading-tight text-slate-500">
+            {cat.hint}
+          </div>
+        </td>
+        {seats.map((_, idx) => {
+          const val = game.cards[idx][cat.key];
+          const isActiveCol =
+            idx === game.turnIndex &&
+            game.phase === "roll" &&
+            hasRolledThisTurn &&
+            !currentSeat?.isBot &&
+            val === undefined;
+          const preview = isActiveCol
+            ? scoreYahtzeeCategory(game.dice, cat.key)
+            : null;
+          const isConfirmZero = isActiveCol && pendingZeroCat === cat.key;
+
+          return (
+            <td key={idx} className="px-1.5 py-1.5 text-center">
+              {val !== undefined ? (
+                <span
+                  className={`inline-block min-w-[2.1rem] rounded-lg px-2 py-1 font-black ${
+                    TABLETOP_PALETTES[idx % 4].softBg
+                  } text-slate-900`}
+                >
+                  {val}
+                </span>
+              ) : isActiveCol ? (
+                <button
+                  type="button"
+                  onClick={() => handlePickCategory(cat.key)}
+                  className={`min-w-[2.6rem] cursor-pointer rounded-lg border-2 border-slate-900 px-2 py-1 font-black shadow-[0_2px_0_#0f172a] transition hover:scale-105 active:scale-95 ${
+                    isConfirmZero
+                      ? "bg-rose-400 text-slate-950 ring-2 ring-rose-600"
+                      : (preview ?? 0) > 0
+                      ? "bg-emerald-300 text-slate-950"
+                      : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {isConfirmZero ? "0 Yaz?" : `+${preview}`}
+                </button>
+              ) : (
+                <span className="text-slate-300">—</span>
+              )}
+            </td>
+          );
+        })}
+      </tr>
+    ));
 
   return (
     <TabletopGameShell
@@ -216,6 +320,7 @@ export function YahtzeeView({
               detail: game.lastScoredText ?? undefined,
               onContinue: () => {
                 setBanner(null);
+                setPendingZeroCat(null);
                 setGame((prev) => advanceYahtzeeTurn(prev));
               },
             }
@@ -225,14 +330,15 @@ export function YahtzeeView({
       onRestartWithGate={onRequestNewGameWithGate}
       finalStandings={finalStandings}
       centerContent={
-        <div className="flex h-full w-full flex-col gap-3 p-1">
+        <div className="flex h-full w-full flex-col gap-2.5 p-1">
           {/* ÜST: 5 ZAR ALANI */}
-          <div className="flex flex-wrap items-center justify-center gap-4 rounded-2xl border-3 border-slate-900 bg-[#0F5132] p-4 shadow-[0_5px_0_#0f172a]">
+          <div className="flex flex-wrap items-center justify-center gap-4 rounded-2xl border-3 border-slate-900 bg-[#0F5132] p-3.5 shadow-[0_5px_0_#0f172a]">
             {game.dice.map((val, idx) => (
               <DieFace
                 key={idx}
                 value={val}
                 held={game.held[idx]}
+                unrolled={isUnrolledDice}
                 disabled={
                   game.phase !== "roll" ||
                   game.rollsLeft === 3 ||
@@ -244,95 +350,100 @@ export function YahtzeeView({
             ))}
           </div>
 
-          {/* ALT: RENKLİ SKOR TABLOSU */}
-          <div className="min-h-0 flex-1 overflow-auto rounded-2xl border-3 border-slate-900 bg-white">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 bg-slate-900 text-white">
-                <tr>
-                  <th className="px-3 py-2 font-black">Kategori</th>
-                  <th className="hidden px-2 py-2 font-bold text-slate-300 sm:table-cell">
-                    Kural
-                  </th>
-                  {seats.map((s, idx) => (
-                    <th
-                      key={s.player.id + idx}
-                      className={`px-2.5 py-2 text-center font-black ${
-                        idx === game.turnIndex ? "bg-amber-400 text-slate-950" : ""
-                      }`}
-                    >
-                      {s.player.avatar} {s.player.name.split(" ")[0]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {YAHTZEE_CATEGORIES.map((cat) => (
-                  <tr
-                    key={cat.key}
-                    className={`border-b border-slate-200 ${
-                      cat.section === "upper" ? "bg-[#FBF6E9]/60" : "bg-white"
-                    }`}
-                  >
-                    <td className="px-3 py-1.5 font-extrabold text-slate-900">
-                      {cat.label}
-                    </td>
-                    <td className="hidden px-2 py-1.5 font-semibold text-slate-500 sm:table-cell">
-                      {cat.hint}
+          {/* ALT: 2 SÜTUNLU SKOR TABLOSU (TÜM 13 KATEGORİ TEK EKRANDA) */}
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-2">
+            {/* SOL: ÜST BÖLÜM (1-6) + ÜST BONUS */}
+            <div className="flex flex-col overflow-hidden rounded-2xl border-3 border-slate-900 bg-white">
+              <table className="w-full flex-1 border-collapse text-left text-xs">
+                <thead className="bg-slate-900 text-white">
+                  <tr>
+                    <th className="px-2.5 py-1.5 font-black">Üst Bölüm (1–6)</th>
+                    {seats.map((s, idx) => (
+                      <th
+                        key={s.player.id + idx}
+                        className={`px-1.5 py-1.5 text-center font-black ${
+                          idx === game.turnIndex
+                            ? "bg-amber-400 text-slate-950"
+                            : ""
+                        }`}
+                      >
+                        {s.player.avatar} {s.player.name.split(" ")[0]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {renderCategoryRows(upperCategories)}
+                  <tr className="border-t-2 border-slate-900/20 bg-amber-50 font-black">
+                    <td className="px-2.5 py-1.5 text-amber-950">
+                      <div>Üst Bonus (+35)</div>
+                      <div className="text-[10px] font-semibold text-amber-800">
+                        63+ puan topla
+                      </div>
                     </td>
                     {seats.map((_, idx) => {
-                      const val = game.cards[idx][cat.key];
-                      const isActiveCol =
-                        idx === game.turnIndex &&
-                        game.phase === "roll" &&
-                        hasRolledThisTurn &&
-                        !currentSeat?.isBot &&
-                        val === undefined;
-                      const preview = isActiveCol
-                        ? scoreYahtzeeCategory(game.dice, cat.key)
-                        : null;
-
+                      const t = playerTotals[idx];
                       return (
-                        <td key={idx} className="px-2 py-1 text-center">
-                          {val !== undefined ? (
-                            <span
-                              className={`inline-block min-w-[2.2rem] rounded-lg px-2 py-0.5 font-black ${
-                                TABLETOP_PALETTES[idx % 4].softBg
-                              } text-slate-900`}
-                            >
-                              {val}
+                        <td
+                          key={idx}
+                          className="px-1.5 py-1.5 text-center text-[11px] font-black text-amber-950"
+                        >
+                          {t.upperBonus > 0 ? (
+                            <span className="rounded-md bg-emerald-300 px-1.5 py-0.5 text-slate-950">
+                              ✅+35
                             </span>
-                          ) : isActiveCol ? (
-                            <button
-                              type="button"
-                              onClick={() => handlePickCategory(cat.key)}
-                              className={`min-w-[2.6rem] cursor-pointer rounded-lg border-2 border-slate-900 px-2 py-0.5 font-black shadow-[0_2px_0_#0f172a] transition hover:scale-105 ${
-                                (preview ?? 0) > 0
-                                  ? "bg-emerald-300 text-slate-950"
-                                  : "bg-slate-100 text-slate-500"
-                              }`}
-                            >
-                              +{preview}
-                            </button>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span>{t.upperSum}/63</span>
                           )}
                         </td>
                       );
                     })}
                   </tr>
-                ))}
-                <tr className="bg-amber-100 font-black">
-                  <td className="px-3 py-2 text-slate-950" colSpan={2}>
-                    TOPLAM (+35 Bonus Dahil)
-                  </td>
-                  {seats.map((_, idx) => (
-                    <td key={idx} className="px-2 py-2 text-center text-sm text-slate-950">
-                      {getYahtzeeTotals(game.cards[idx]).total}
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
+
+            {/* SAĞ: ALT BÖLÜM (7 KATEGORİ) */}
+            <div className="flex flex-col overflow-hidden rounded-2xl border-3 border-slate-900 bg-white">
+              <table className="w-full flex-1 border-collapse text-left text-xs">
+                <thead className="bg-slate-900 text-white">
+                  <tr>
+                    <th className="px-2.5 py-1.5 font-black">Alt Bölüm</th>
+                    {seats.map((s, idx) => (
+                      <th
+                        key={s.player.id + idx}
+                        className={`px-1.5 py-1.5 text-center font-black ${
+                          idx === game.turnIndex
+                            ? "bg-amber-400 text-slate-950"
+                            : ""
+                        }`}
+                      >
+                        {s.player.avatar} {s.player.name.split(" ")[0]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>{renderCategoryRows(lowerCategories)}</tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* GENEL TOPLAM ŞERİDİ */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-slate-900 bg-amber-100 px-3 py-1.5 text-xs font-black text-slate-950">
+            <span>🏆 TOPLAM SKOR (+35 Bonus Dahil):</span>
+            <div className="flex flex-wrap items-center gap-3">
+              {seats.map((s, idx) => (
+                <span
+                  key={s.player.id + idx}
+                  className={`rounded-lg border border-slate-900/30 px-2 py-0.5 ${
+                    idx === game.turnIndex ? "bg-amber-400" : "bg-white"
+                  }`}
+                >
+                  {s.player.avatar} {s.player.name.split(" ")[0]}:{" "}
+                  {playerTotals[idx].total} P
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       }
