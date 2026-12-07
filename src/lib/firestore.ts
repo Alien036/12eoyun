@@ -9,6 +9,10 @@ import {
   limit,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import {
+  isBerkay1077Player,
+  triggerBerkayWinCelebration,
+} from "./berkayCelebration";
 
 export type GameKey =
   | "blockBlast"
@@ -1143,34 +1147,13 @@ export interface SoloResultPayload {
   customFeedMessage?: string;
 }
 
-function isBerkay1077(player?: { id?: string; name?: string; isBot?: boolean } | null): boolean {
-  if (!player || player.isBot) return false;
-  const normName = (player.name || "").trim().toLowerCase().replace(/\s+/g, "");
-  const normId = (player.id || "").trim().toLowerCase().replace(/\s+/g, "");
-  return (
-    normName === "berkay1077" ||
-    normId === "berkay1077" ||
-    normName.includes("berkay1077") ||
-    normId.includes("berkay1077")
-  );
-}
-
-export function triggerBerkayWinCelebration(game?: GameKey) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(
-    new CustomEvent("arcade:berkay1077-win", {
-      detail: { game: game || "arcade", timestamp: Date.now() },
-    })
-  );
-}
-
 // Tek Kişilik Oyun Sonucunu Firestore'a İşle & Rekor Kırıldıysa activityFeed'e Yaz
 export async function recordSoloGameResult(
   player: PlayerDoc,
   result: SoloResultPayload,
   allPlayers: PlayerDoc[]
 ): Promise<{ updatedPlayer: PlayerDoc; isNewPersonalBest: boolean }> {
-  if (result.won === true && isBerkay1077(player)) {
+  if (result.won === true && isBerkay1077Player(player)) {
     triggerBerkayWinCelebration(result.game);
   }
   const now = Date.now();
@@ -1193,6 +1176,9 @@ export async function recordSoloGameResult(
   const prevHigh = nextGames[result.game]?.highScore ?? 0;
   const cleanScore = clampGameScore(result.game, result.score);
   const isNewPersonalBest = cleanScore > prevHigh && cleanScore > 0;
+  if (result.game === "blockBlast" && isNewPersonalBest && isBerkay1077Player(player)) {
+    triggerBerkayWinCelebration("blockBlast");
+  }
 
   if (result.game === "blockBlast") {
     nextGames.blockBlast.gamesPlayed += 1;
@@ -1312,8 +1298,8 @@ export async function recordDuelGameResult(params: {
   customFeedMessage?: string;
 }): Promise<void> {
   if (
-    (params.winner === 1 && isBerkay1077(params.player1)) ||
-    (params.winner === 2 && isBerkay1077(params.player2))
+    (params.winner === 1 && isBerkay1077Player(params.player1)) ||
+    (params.winner === 2 && isBerkay1077Player(params.player2))
   ) {
     triggerBerkayWinCelebration(params.game);
   }
@@ -1466,7 +1452,7 @@ export async function recordMultiplayerMatchResult(params: {
 }): Promise<MultiplayerFinalStanding[]> {
   if (
     params.standings.some(
-      (st) => st.rank === 1 && !st.isBot && isBerkay1077(st.player)
+      (st) => st.rank === 1 && !st.isBot && isBerkay1077Player(st.player)
     )
   ) {
     triggerBerkayWinCelebration(params.game);
