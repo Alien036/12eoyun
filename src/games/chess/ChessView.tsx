@@ -27,6 +27,7 @@ import {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import RollingScore from "@/components/ui/RollingScore";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 
 interface ChessViewProps {
   mode: "solo" | "duel";
@@ -622,9 +623,12 @@ export default function ChessView({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 border border-white/15 text-lg">
-            {mode === "solo" ? "🤖" : player2?.avatar || "♚"}
-          </div>
+          <PlayerAvatar
+            avatarUrl={mode === "solo" ? undefined : player2?.avatarUrl}
+            avatar={mode === "solo" ? "🤖" : player2?.avatar || "♚"}
+            name={mode === "solo" ? "Yapay Zeka" : player2?.name || "Siyah"}
+            className="h-9 w-9 rounded-xl bg-slate-800 border border-white/15 text-lg"
+          />
           <div className="min-w-0">
             <div className="truncate text-xs font-black text-white">
               {mode === "solo"
@@ -885,13 +889,14 @@ export default function ChessView({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${
+          <PlayerAvatar
+            avatarUrl={player1.avatarUrl}
+            avatar={player1.avatar}
+            name={player1.name}
+            className={`h-9 w-9 rounded-xl bg-gradient-to-br ${
               FRAME_THEMES[player1.frameColor].bgClass
             } ${FRAME_THEMES[player1.frameColor].ringClass} text-lg`}
-          >
-            {player1.avatar}
-          </div>
+          />
           <div className="min-w-0">
             <div className="truncate text-xs font-black text-white">
               {player1.name} (Beyaz)

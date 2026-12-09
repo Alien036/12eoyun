@@ -20,10 +20,14 @@ import {
   getOverallRankTitle,
   isSmartboardMultiplayerGame,
   updateProfileWithPinVerification,
+  verifyAndSelectProfile,
   type FrameColorKey,
   type GameKey,
   type PlayerDoc,
 } from "@/lib/firestore";
+import { uploadProfilePhotoToCloudinary } from "@/lib/cloudinary";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import ProfilePhotoUploader from "@/components/profile/ProfilePhotoUploader";
 
 interface PlayerDetailModalProps {
   player: PlayerDoc | null;
@@ -41,6 +45,10 @@ export default function PlayerDetailModal({
   const [editMode, setEditMode] = useState(false);
   const [pin, setPin] = useState("");
   const [avatar, setAvatar] = useState("🚀");
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState("");
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [frameColor, setFrameColor] = useState<FrameColorKey>("cyan");
   const [statusText, setStatusText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +60,23 @@ export default function PlayerDetailModal({
   }, [player, allPlayers]);
 
   useEffect(() => {
+    return () => {
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+    };
+  }, [localPreviewUrl]);
+
+  useEffect(() => {
     if (livePlayer) {
       setAvatar(livePlayer.avatar);
+      setAvatarUrlDraft(livePlayer.avatarUrl || "");
       setFrameColor(livePlayer.frameColor);
       setStatusText(livePlayer.statusText);
     }
+    setPendingPhotoFile(null);
+    setLocalPreviewUrl(null);
+    setUploadingPhoto(false);
     setEditMode(false);
     setPin("");
     setError(null);
@@ -96,21 +116,52 @@ export default function PlayerDetailModal({
     setError(null);
     setSaving(true);
     try {
+      // Önce PIN'i doğrula ki hatalı PIN ile Cloudinary'ye gereksiz yükleme yapılmasın
+      const verify = await verifyAndSelectProfile(livePlayer, pin);
+      if (!verify.ok) {
+        setError(verify.error || "PIN doğrulanamadı.");
+        return;
+      }
+
+      let finalAvatarUrl = avatarUrlDraft;
+      if (pendingPhotoFile) {
+        setUploadingPhoto(true);
+        try {
+          finalAvatarUrl = await uploadProfilePhotoToCloudinary(
+            pendingPhotoFile
+          );
+        } catch (uploadErr) {
+          setError(
+            uploadErr instanceof Error
+              ? uploadErr.message
+              : "Profil fotoğrafı yüklenemedi."
+          );
+          return;
+        } finally {
+          setUploadingPhoto(false);
+        }
+      }
+
       const res = await updateProfileWithPinVerification({
         targetPlayer: livePlayer,
         enteredPin: pin,
         avatar,
+        avatarUrl: finalAvatarUrl,
         frameColor,
         statusText,
       });
       if (!res.ok) {
         setError(res.error || "PIN doğrulanamadı.");
       } else {
+        setAvatarUrlDraft(finalAvatarUrl);
+        setPendingPhotoFile(null);
+        setLocalPreviewUrl(null);
         setPin("");
         setEditMode(false);
       }
     } finally {
       setSaving(false);
+      setUploadingPhoto(false);
     }
   };
 
@@ -187,17 +238,22 @@ export default function PlayerDetailModal({
 
             {/* Oyuncu Üst Başlığı */}
             <div className="flex items-center gap-4 pr-12">
-              <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
+              <PlayerAvatar
+                avatarUrl={
+                  editMode
+                    ? localPreviewUrl ?? avatarUrlDraft
+                    : livePlayer.avatarUrl
+                }
+                avatar={editMode ? avatar : livePlayer.avatar}
+                name={livePlayer.name}
+                className={`h-16 w-16 rounded-2xl bg-gradient-to-br ${
                   FRAME_THEMES[editMode ? frameColor : livePlayer.frameColor]
                     .bgClass
                 } ${
                   FRAME_THEMES[editMode ? frameColor : livePlayer.frameColor]
                     .ringClass
                 } text-3xl`}
-              >
-                {editMode ? avatar : livePlayer.avatar}
-              </div>
+              />
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -254,9 +310,26 @@ export default function PlayerDetailModal({
                   Profil Düzenleme (PIN Doğrulamalı)
                 </div>
 
+                <ProfilePhotoUploader
+                  previewUrl={localPreviewUrl ?? avatarUrlDraft}
+                  fallbackAvatar={avatar}
+                  frameClassName={`${FRAME_THEMES[frameColor].bgClass} ${FRAME_THEMES[frameColor].ringClass}`}
+                  uploading={uploadingPhoto}
+                  onFilePrepared={(compressed, objectUrl) => {
+                    setPendingPhotoFile(compressed.file);
+                    setLocalPreviewUrl(objectUrl);
+                    setError(null);
+                  }}
+                  onRemovePhoto={() => {
+                    setPendingPhotoFile(null);
+                    setLocalPreviewUrl(null);
+                    setAvatarUrlDraft("");
+                  }}
+                />
+
                 <div>
                   <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    Avatar Seç
+                    Varsayılan Emoji Avatar Seç
                   </label>
                   <div className="grid grid-cols-8 gap-1.5">
                     {AVATAR_OPTIONS.map((emo) => (
@@ -341,11 +414,15 @@ export default function PlayerDetailModal({
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => {
                       setEditMode(false);
+                      setPendingPhotoFile(null);
+                      setLocalPreviewUrl(null);
+                      setAvatarUrlDraft(livePlayer.avatarUrl || "");
                       setError(null);
                     }}
-                    className="min-h-[48px] rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-300 cursor-pointer"
+                    className="min-h-[48px] rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-300 disabled:opacity-50 cursor-pointer"
                   >
                     İptal
                   </button>
@@ -355,7 +432,11 @@ export default function PlayerDetailModal({
                     className="min-h-[48px] flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 py-2.5 text-xs font-black text-white disabled:opacity-50 cursor-pointer"
                   >
                     <Check className="h-4 w-4" />
-                    {saving ? "Doğrulanıyor..." : "PIN Doğrula & Güncelle"}
+                    {uploadingPhoto
+                      ? "Fotoğraf Yükleniyor..."
+                      : saving
+                      ? "Doğrulanıyor..."
+                      : "PIN Doğrula & Güncelle"}
                   </button>
                 </div>
               </form>

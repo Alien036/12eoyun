@@ -34,6 +34,9 @@ import {
   type PlayerDoc,
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { uploadProfilePhotoToCloudinary } from "@/lib/cloudinary";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import ProfilePhotoUploader from "@/components/profile/ProfilePhotoUploader";
 
 export interface GameLaunchSession {
   game: GameKey;
@@ -113,12 +116,25 @@ export default function ProfileGateModal({
   // Yeni profil form durumu
   const [newName, setNewName] = useState("");
   const [newAvatar, setNewAvatar] = useState("🚀");
+  const [newPhotoFile, setNewPhotoFile] = useState<File | null>(null);
+  const [newPhotoPreviewUrl, setNewPhotoPreviewUrl] = useState<string | null>(
+    null
+  );
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [newFrame, setNewFrame] = useState<FrameColorKey>("cyan");
   const [newStatus, setNewStatus] = useState("Rekorumu kırabilen çıkmadı!");
   const [newPin, setNewPin] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (newPhotoPreviewUrl) {
+        URL.revokeObjectURL(newPhotoPreviewUrl);
+      }
+    };
+  }, [newPhotoPreviewUrl]);
 
   // Her açılışta oturumu tamamen sıfırla (Kesinlikle hatırlama yok!)
   useEffect(() => {
@@ -161,6 +177,9 @@ export default function ProfileGateModal({
       setShuffledDigits(shuffleDigitsFisherYates());
       setNewName("");
       setNewPin("");
+      setNewPhotoFile(null);
+      setNewPhotoPreviewUrl(null);
+      setUploadingPhoto(false);
       setError(null);
       setLoading(false);
     }
@@ -324,9 +343,30 @@ export default function ProfileGateModal({
     setError(null);
     setLoading(true);
     try {
+      let uploadedAvatarUrl = "";
+      if (newPhotoFile) {
+        setUploadingPhoto(true);
+        try {
+          uploadedAvatarUrl = await uploadProfilePhotoToCloudinary(
+            newPhotoFile
+          );
+        } catch (uploadErr) {
+          sound.playInvalid();
+          setError(
+            uploadErr instanceof Error
+              ? uploadErr.message
+              : "Profil fotoğrafı yüklenemedi."
+          );
+          return;
+        } finally {
+          setUploadingPhoto(false);
+        }
+      }
+
       const res = await createClassProfile({
         name: newName,
         avatar: newAvatar,
+        avatarUrl: uploadedAvatarUrl,
         frameColor: newFrame,
         statusText: newStatus,
         pin: newPin,
@@ -337,10 +377,13 @@ export default function ProfileGateModal({
       } else {
         setNewName("");
         setNewPin("");
+        setNewPhotoFile(null);
+        setNewPhotoPreviewUrl(null);
         advanceOrFinishSeat(res.player, false);
       }
     } finally {
       setLoading(false);
+      setUploadingPhoto(false);
     }
   };
 
@@ -442,17 +485,18 @@ export default function ProfileGateModal({
                         >
                           {slotTheme.label} • {slotTheme.colorName}
                         </span>
-                        <div
-                          className={`mt-2.5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                        <PlayerAvatar
+                          avatarUrl={p.avatarUrl}
+                          avatar={p.avatar}
+                          name={p.name}
+                          className={`mt-2.5 h-16 w-16 rounded-2xl bg-gradient-to-br ${
                             FRAME_THEMES[p.frameColor]?.bgClass ??
                             FRAME_THEMES.cyan.bgClass
                           } ${
                             FRAME_THEMES[p.frameColor]?.ringClass ??
                             FRAME_THEMES.cyan.ringClass
                           } text-3xl`}
-                        >
-                          {p.avatar}
-                        </div>
+                        />
                         <div className="mt-2 w-full truncate text-sm font-black text-white">
                           {p.name}
                         </div>
@@ -509,9 +553,17 @@ export default function ProfileGateModal({
                             }`}
                           >
                             <span>
-                              {filled
-                                ? filled.player.avatar
-                                : `${sIdx + 1}.`}
+                              {filled ? (
+                                <PlayerAvatar
+                                  inline
+                                  avatarUrl={filled.player.avatarUrl}
+                                  avatar={filled.player.avatar}
+                                  name={filled.player.name}
+                                  className="h-4 w-4"
+                                />
+                              ) : (
+                                `${sIdx + 1}.`
+                              )}
                             </span>
                             <span className="truncate max-w-[85px]">
                               {filled
@@ -1135,15 +1187,16 @@ export default function ProfileGateModal({
                       {/* Seçilen Oyuncu Özeti */}
                       <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                          <PlayerAvatar
+                            avatarUrl={candidate.avatarUrl}
+                            avatar={candidate.avatar}
+                            name={candidate.name}
+                            className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${
                               FRAME_THEMES[candidate.frameColor].bgClass
                             } ${
                               FRAME_THEMES[candidate.frameColor].ringClass
                             } text-2xl`}
-                          >
-                            {candidate.avatar}
-                          </div>
+                          />
                           <div className="min-w-0">
                             <h3 className="truncate text-sm font-black text-white">
                               {candidate.name}
@@ -1400,11 +1453,12 @@ export default function ProfileGateModal({
                                 }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
-                                  <div
-                                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-xl`}
-                                  >
-                                    {p.avatar}
-                                  </div>
+                                  <PlayerAvatar
+                                    avatarUrl={p.avatarUrl}
+                                    avatar={p.avatar}
+                                    name={p.name}
+                                    className={`h-11 w-11 rounded-xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-xl`}
+                                  />
                                   <div className="min-w-0">
                                     <div className="truncate text-sm font-extrabold text-white">
                                       {p.name}
@@ -1437,11 +1491,12 @@ export default function ProfileGateModal({
                     /* + Yeni Sınıf Profili Oluştur */
                     <form onSubmit={handleCreateProfile} className="space-y-3.5">
                       <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-3">
-                        <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${FRAME_THEMES[newFrame].bgClass} ${FRAME_THEMES[newFrame].ringClass} text-2xl`}
-                        >
-                          {newAvatar}
-                        </div>
+                        <PlayerAvatar
+                          avatarUrl={newPhotoPreviewUrl}
+                          avatar={newAvatar}
+                          name={newName.trim() || "Yeni Profil"}
+                          className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${FRAME_THEMES[newFrame].bgClass} ${FRAME_THEMES[newFrame].ringClass} text-2xl`}
+                        />
                         <div className="min-w-0">
                           <div className="truncate text-sm font-black text-white">
                             {newName.trim() || "Ad Soyad / Lakap"}
@@ -1451,6 +1506,23 @@ export default function ProfileGateModal({
                           </div>
                         </div>
                       </div>
+
+                      <ProfilePhotoUploader
+                        compact
+                        previewUrl={newPhotoPreviewUrl || ""}
+                        fallbackAvatar={newAvatar}
+                        frameClassName={`${FRAME_THEMES[newFrame].bgClass} ${FRAME_THEMES[newFrame].ringClass}`}
+                        uploading={uploadingPhoto}
+                        onFilePrepared={(compressed, objectUrl) => {
+                          setNewPhotoFile(compressed.file);
+                          setNewPhotoPreviewUrl(objectUrl);
+                          setError(null);
+                        }}
+                        onRemovePhoto={() => {
+                          setNewPhotoFile(null);
+                          setNewPhotoPreviewUrl(null);
+                        }}
+                      />
 
                       <div>
                         <label className="block text-xs font-bold text-slate-300 mb-1">
@@ -1567,7 +1639,9 @@ export default function ProfileGateModal({
                         className="w-full min-h-[54px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 py-3.5 text-sm font-black text-white shadow-lg hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                       >
                         <Check className="h-4 w-4" />
-                        {loading
+                        {uploadingPhoto
+                          ? "Fotoğraf Yükleniyor..."
+                          : loading
                           ? "Oluşturuluyor..."
                           : selectedMode !== "solo"
                           ? `Profili Oluştur ve ${

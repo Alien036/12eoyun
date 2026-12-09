@@ -15,6 +15,7 @@ import {
   triggerBerkayWinCelebration,
 } from "@/lib/berkayCelebration";
 import { TABLETOP_PALETTES } from "./tabletopHelpers";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 
 export interface TabletopHudPlayer {
   seat: MultiplayerSeat;
@@ -143,7 +144,13 @@ export function TabletopGameShell({
               <span
                 className={`h-3 w-3 rounded-full border border-slate-900 ${activePalette.bg}`}
               />
-              <span className="text-base">{activePlayer.seat.player.avatar}</span>
+              <PlayerAvatar
+                inline
+                avatarUrl={activePlayer.seat.player.avatarUrl}
+                avatar={activePlayer.seat.player.avatar}
+                name={activePlayer.seat.player.name}
+                className="h-5 w-5 border border-slate-900"
+              />
               <span className="font-monopoly-title text-sm font-bold text-slate-900">
                 {activePlayer.seat.player.name}
               </span>
@@ -203,11 +210,12 @@ export function TabletopGameShell({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-slate-900 text-xl ${pal.bg} text-white shadow-inner`}
-                    >
-                      {p.seat.player.avatar}
-                    </span>
+                    <PlayerAvatar
+                      avatarUrl={p.seat.player.avatarUrl}
+                      avatar={p.seat.player.avatar}
+                      name={p.seat.player.name}
+                      className={`h-10 w-10 rounded-xl border-2 border-slate-900 text-xl ${pal.bg} text-white shadow-inner`}
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="font-monopoly-title truncate text-base font-bold text-slate-900">
@@ -375,7 +383,12 @@ export function TabletopGameShell({
                               `${st.rank}.`
                             )}
                           </span>
-                          <span className="text-2xl">{st.player.avatar}</span>
+                          <PlayerAvatar
+                            avatarUrl={st.player.avatarUrl}
+                            avatar={st.player.avatar}
+                            name={st.player.name}
+                            className="h-10 w-10 rounded-xl border-2 border-slate-900 bg-white text-2xl"
+                          />
                           <div>
                             <div className="font-monopoly-title text-base font-bold text-slate-900">
                               {st.player.name}

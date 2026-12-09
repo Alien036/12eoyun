@@ -4,6 +4,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, RotateCcw, Palette } from "lucide-react";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import { MONOPOLY_BOARD_TILES } from "@/data/monopolyBoard";
 import { getPlayerOwnedTileIndices } from "@/lib/monopolyEngine";
 import type {
@@ -109,7 +110,12 @@ export default function PlayerPanel({
                     className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-slate-900 text-2xl shadow-[0_2px_0_#0f172a]"
                     style={{ backgroundColor: `${p.colorHex}55` }}
                   >
-                    <span>{p.playerDoc.avatar}</span>
+                    <PlayerAvatar
+                      avatarUrl={p.playerDoc.avatarUrl}
+                      avatar={p.playerDoc.avatar}
+                      name={p.playerDoc.name}
+                      className="h-full w-full rounded-[10px] text-2xl"
+                    />
                     <span
                       className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-900 text-xs shadow"
                       style={{ backgroundColor: p.colorHex }}

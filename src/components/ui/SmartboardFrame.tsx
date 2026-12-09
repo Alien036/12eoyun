@@ -22,6 +22,7 @@ import {
   triggerBerkayWinCelebration,
 } from "@/lib/berkayCelebration";
 import RollingScore from "./RollingScore";
+import PlayerAvatar from "./PlayerAvatar";
 
 export interface SmartboardPlayerHudState {
   seat: MultiplayerSeat;
@@ -110,9 +111,12 @@ export default function SmartboardFrame({
             transition={{ type: "spring", stiffness: 420, damping: 26 }}
             className={`flex items-center gap-2.5 rounded-2xl border-2 px-3.5 py-1.5 shadow-lg ${activeSlotTheme.borderClass} ${activeSlotTheme.bgSoftClass}`}
           >
-            <span className="text-2xl leading-none">
-              {activeEntry.seat.player.avatar}
-            </span>
+            <PlayerAvatar
+              avatarUrl={activeEntry.seat.player.avatarUrl}
+              avatar={activeEntry.seat.player.avatar}
+              name={activeEntry.seat.player.name}
+              className="h-9 w-9 rounded-xl bg-slate-950/60 text-2xl ring-1 ring-white/20"
+            />
             <div>
               <div className="flex items-center gap-1.5">
                 <span
@@ -159,9 +163,12 @@ export default function SmartboardFrame({
                     : "border-white/10 bg-slate-950/75"
                 }`}
               >
-                <span className="text-lg leading-none">
-                  {item.seat.player.avatar}
-                </span>
+                <PlayerAvatar
+                  avatarUrl={item.seat.player.avatarUrl}
+                  avatar={item.seat.player.avatar}
+                  name={item.seat.player.name}
+                  className="h-7 w-7 rounded-lg bg-slate-900 text-lg"
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
                     <span
@@ -249,9 +256,14 @@ export default function SmartboardFrame({
                     champ.slotIndex % SMARTBOARD_SLOTS.length
                   ];
                 return (
-                  <div className="mt-3">
-                    <div className="text-4xl">{champ.player.avatar}</div>
-                    <h2 className="mt-1 text-xl sm:text-2xl font-black text-white">
+                  <div className="mt-3 flex flex-col items-center">
+                    <PlayerAvatar
+                      avatarUrl={champ.player.avatarUrl}
+                      avatar={champ.player.avatar}
+                      name={champ.player.name}
+                      className="h-16 w-16 rounded-2xl bg-slate-950/70 ring-2 ring-amber-400 text-4xl"
+                    />
+                    <h2 className="mt-1.5 text-xl sm:text-2xl font-black text-white">
                       🏆 Şampiyon: {champ.player.name}!
                     </h2>
                     <p className={`text-xs font-bold ${cTheme.textClass}`}>
@@ -289,7 +301,12 @@ export default function SmartboardFrame({
                               ? "🥉"
                               : `#${st.rank}`}
                           </span>
-                          <span className="text-2xl">{st.player.avatar}</span>
+                          <PlayerAvatar
+                            avatarUrl={st.player.avatarUrl}
+                            avatar={st.player.avatar}
+                            name={st.player.name}
+                            className="h-9 w-9 rounded-xl bg-slate-900 text-2xl ring-1 ring-white/15"
+                          />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-black text-white">

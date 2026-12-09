@@ -27,6 +27,7 @@ import {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import RollingScore from "@/components/ui/RollingScore";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 
 interface BilliardsViewProps {
   mode: "solo" | "duel";
@@ -964,7 +965,12 @@ export default function BilliardsView({
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-lg">{player1.avatar}</span>
+            <PlayerAvatar
+              avatarUrl={player1.avatarUrl}
+              avatar={player1.avatar}
+              name={player1.name}
+              className="h-8 w-8 rounded-lg bg-slate-800 text-lg ring-1 ring-cyan-400/40"
+            />
             <div className="min-w-0">
               <div className="truncate text-xs font-black text-white">
                 {player1.name}
@@ -1000,7 +1006,12 @@ export default function BilliardsView({
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-lg">{player2.avatar}</span>
+              <PlayerAvatar
+                avatarUrl={player2.avatarUrl}
+                avatar={player2.avatar}
+                name={player2.name}
+                className="h-8 w-8 rounded-lg bg-slate-800 text-lg ring-1 ring-amber-400/40"
+              />
               <div className="min-w-0">
                 <div className="truncate text-xs font-black text-white">
                   {player2.name}

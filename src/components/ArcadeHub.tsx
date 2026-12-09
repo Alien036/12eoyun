@@ -64,6 +64,7 @@ import { KingdominoView } from "./games/kingdomino/KingdominoView";
 import { DiceArenaView } from "./games/dice-arena/DiceArenaView";
 import { HowToPlayButton } from "./HowToPlayButton";
 import ChristmasOverlay from "./christmas/ChristmasOverlay";
+import PlayerAvatar from "./ui/PlayerAvatar";
 
 interface GameCardConfig {
   key: GameKey;
@@ -564,6 +565,14 @@ export default function ArcadeHub() {
         }
       }
       map[gKey] = best;
+    }
+    return map;
+  }, [players]);
+
+  const playerAvatarUrlMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of players) {
+      if (p.avatarUrl) map.set(p.id, p.avatarUrl);
     }
     return map;
   }, [players]);
@@ -1192,7 +1201,16 @@ export default function ArcadeHub() {
                                 key={`${ev.id}-${i}`}
                                 className="inline-flex items-center gap-1.5"
                               >
-                                <span>{ev.avatar || "🔥"}</span>
+                                <PlayerAvatar
+                                  inline
+                                  avatarUrl={
+                                    ev.avatarUrl ||
+                                    playerAvatarUrlMap.get(ev.playerId)
+                                  }
+                                  avatar={ev.avatar || "🔥"}
+                                  name={ev.playerName}
+                                  className="h-4 w-4"
+                                />
                                 <span>{ev.message}</span>
                                 <span className="text-amber-400/60">•</span>
                               </span>
@@ -1319,7 +1337,13 @@ export default function ArcadeHub() {
                                 onClick={() => setInspectedPlayer(champ)}
                                 className="inline-flex items-center gap-1 font-extrabold text-amber-300 hover:underline cursor-pointer"
                               >
-                                <span>{champ.avatar}</span>
+                                <PlayerAvatar
+                                  inline
+                                  avatarUrl={champ.avatarUrl}
+                                  avatar={champ.avatar}
+                                  name={champ.name}
+                                  className="h-4 w-4"
+                                />
                                 <span className="truncate max-w-[95px]">
                                   {champ.name}
                                 </span>
@@ -1388,7 +1412,13 @@ export default function ArcadeHub() {
                               <span>
                                 {idx === 0 ? "👑" : idx === 1 ? "🥈" : "🥉"}
                               </span>
-                              <span>{p.avatar}</span>
+                              <PlayerAvatar
+                                inline
+                                avatarUrl={p.avatarUrl}
+                                avatar={p.avatar}
+                                name={p.name}
+                                className="h-4 w-4"
+                              />
                               <span className="truncate">{p.name}</span>
                             </span>
                             <span className="font-black text-amber-300 tabular-nums ml-1">
@@ -1481,11 +1511,12 @@ export default function ArcadeHub() {
                           className="flex items-center justify-between rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800/90 hover:border-indigo-400/50 p-3.5 text-left transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-2xl`}
-                            >
-                              {p.avatar}
-                            </div>
+                            <PlayerAvatar
+                              avatarUrl={p.avatarUrl}
+                              avatar={p.avatar}
+                              name={p.name}
+                              className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-2xl`}
+                            />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs font-black text-amber-300">

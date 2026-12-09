@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Flame, Crown, RotateCcw, ArrowLeft, Trophy } from "lucide-react";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import {
   BLOCK_THEMES,
   generateTraySet,
@@ -594,11 +595,12 @@ export default function BlockBlastView({
         <HowToPlayButton gameKey="blockBlast" />
 
         <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/80 px-3 py-1.5">
-          <span
-            className={`flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-sm`}
-          >
-            {player.avatar}
-          </span>
+          <PlayerAvatar
+            avatarUrl={player.avatarUrl}
+            avatar={player.avatar}
+            name={player.name}
+            className={`h-7 w-7 rounded-lg bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-sm`}
+          />
           <span className="truncate max-w-[120px] text-xs font-black text-white">
             {player.name}
           </span>

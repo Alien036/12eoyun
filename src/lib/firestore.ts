@@ -475,6 +475,7 @@ export interface PlayerDoc {
   id: string;
   name: string;
   avatar: string;
+  avatarUrl?: string;
   frameColor: FrameColorKey;
   statusText: string;
   pinHash: string;
@@ -496,6 +497,7 @@ export interface ActivityFeedEvent {
   playerId: string;
   playerName: string;
   avatar: string;
+  avatarUrl?: string;
   game?: GameKey;
   score?: number;
   message: string;
@@ -889,6 +891,8 @@ export function normalizePlayerDoc(
     id,
     name: String(raw.name || "Oyuncu"),
     avatar: String(raw.avatar || "🚀"),
+    avatarUrl:
+      typeof raw.avatarUrl === "string" ? raw.avatarUrl.trim() : "",
     frameColor: FRAME_THEMES[fc] ? fc : "cyan",
     statusText: String(raw.statusText || "12-E Arcade Oyuncusu"),
     pinHash: String(raw.pinHash || ""),
@@ -983,6 +987,7 @@ export function formatRelativeTime(timestampMs: number): string {
 export async function createClassProfile(params: {
   name: string;
   avatar: string;
+  avatarUrl?: string;
   frameColor: FrameColorKey;
   statusText: string;
   pin: string;
@@ -998,11 +1003,13 @@ export async function createClassProfile(params: {
   const playerId = slugifyPlayerId(cleanName);
   const pinHash = await hashPinSHA256(params.pin);
   const now = Date.now();
+  const cleanAvatarUrl = (params.avatarUrl || "").trim();
 
   const newPlayer: PlayerDoc = {
     id: playerId,
     name: cleanName,
     avatar: params.avatar || "🚀",
+    avatarUrl: cleanAvatarUrl,
     frameColor: params.frameColor || "cyan",
     statusText:
       params.statusText.trim().slice(0, 48) || "Rekorumu kırabilen çıkmadı!",
@@ -1032,6 +1039,7 @@ export async function createClassProfile(params: {
       playerId: newPlayer.id,
       playerName: newPlayer.name,
       avatar: newPlayer.avatar,
+      avatarUrl: newPlayer.avatarUrl || "",
       message: `${newPlayer.name} 12-E Sınıf Oyun Merkezi'ne katıldı!`,
       createdAt: now,
     }).catch(() => {});
@@ -1090,11 +1098,12 @@ export async function verifyAndSelectProfile(
   }
 }
 
-// Profil Penceresinden PIN Doğrulayarak Firestore Üzerinde Avatar / Çerçeve / Durum Güncelleme
+// Profil Penceresinden PIN Doğrulayarak Firestore Üzerinde Avatar / Fotoğraf / Çerçeve / Durum Güncelleme
 export async function updateProfileWithPinVerification(params: {
   targetPlayer: PlayerDoc;
   enteredPin: string;
   avatar: string;
+  avatarUrl?: string;
   frameColor: FrameColorKey;
   statusText: string;
 }): Promise<{ ok: boolean; updated?: PlayerDoc; error?: string }> {
@@ -1107,9 +1116,14 @@ export async function updateProfileWithPinVerification(params: {
   }
 
   const now = Date.now();
+  const nextAvatarUrl =
+    params.avatarUrl !== undefined
+      ? params.avatarUrl.trim()
+      : verify.player.avatarUrl || "";
   const updated: PlayerDoc = {
     ...verify.player,
     avatar: params.avatar || verify.player.avatar,
+    avatarUrl: nextAvatarUrl,
     frameColor: params.frameColor || verify.player.frameColor,
     statusText:
       params.statusText.trim().slice(0, 48) || verify.player.statusText,
@@ -1122,6 +1136,7 @@ export async function updateProfileWithPinVerification(params: {
       ref,
       {
         avatar: updated.avatar,
+        avatarUrl: updated.avatarUrl || "",
         frameColor: updated.frameColor,
         statusText: updated.statusText,
         updatedAt: now,
@@ -1272,6 +1287,7 @@ export async function recordSoloGameResult(
         playerId: updatedPlayer.id,
         playerName: updatedPlayer.name,
         avatar: updatedPlayer.avatar,
+        avatarUrl: updatedPlayer.avatarUrl || "",
         game: result.game,
         score: cleanScore,
         message,
@@ -1418,6 +1434,7 @@ export async function recordDuelGameResult(params: {
       playerId: hero.id,
       playerName: hero.name,
       avatar: hero.avatar,
+      avatarUrl: hero.avatarUrl || "",
       game: params.game,
       score: Math.round(bestDuelScore),
       message,
@@ -1591,6 +1608,7 @@ export async function recordMultiplayerMatchResult(params: {
         playerId: winner.player.id,
         playerName: winner.player.name,
         avatar: winner.player.avatar,
+        avatarUrl: winner.player.avatarUrl || "",
         game: params.game,
         score: winner.finalScore,
         message,

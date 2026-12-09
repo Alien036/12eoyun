@@ -13,6 +13,7 @@ import {
   type PlayerDoc,
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import PlayerAvatar from "@/components/ui/PlayerAvatar";
 
 interface LeaderboardHubProps {
   players: PlayerDoc[];
@@ -64,6 +65,14 @@ export default function LeaderboardHub({
   onSelectPlayer,
 }: LeaderboardHubProps) {
   const [activeTab, setActiveTab] = useState<LeaderboardTabKey>(initialTab);
+
+  const playerAvatarUrlMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of players) {
+      if (p.avatarUrl) map.set(p.id, p.avatarUrl);
+    }
+    return map;
+  }, [players]);
 
   const getScoreForTab = (p: PlayerDoc, tab: LeaderboardTabKey): number => {
     if (tab === "overall") return p.overallBestScore ?? 0;
@@ -153,7 +162,15 @@ export default function LeaderboardHub({
                     key={`${ev.id}-${idx}`}
                     className="inline-flex items-center gap-1.5"
                   >
-                    <span>{ev.avatar || "🔥"}</span>
+                    <PlayerAvatar
+                      inline
+                      avatarUrl={
+                        ev.avatarUrl || playerAvatarUrlMap.get(ev.playerId)
+                      }
+                      avatar={ev.avatar || "🔥"}
+                      name={ev.playerName}
+                      className="h-4 w-4"
+                    />
                     <span>{ev.message}</span>
                     <span className="text-amber-400/60">•</span>
                   </span>
@@ -258,13 +275,14 @@ export default function LeaderboardHub({
                     <span className="text-xs font-black text-slate-200">
                       🥈 #2
                     </span>
-                    <div
-                      className={`my-2 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                    <PlayerAvatar
+                      avatarUrl={top3[1].avatarUrl}
+                      avatar={top3[1].avatar}
+                      name={top3[1].name}
+                      className={`my-2 h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br ${
                         FRAME_THEMES[top3[1].frameColor].bgClass
                       } ${FRAME_THEMES[top3[1].frameColor].ringClass} text-2xl sm:text-3xl`}
-                    >
-                      {top3[1].avatar}
-                    </div>
+                    />
                     <div className="w-full truncate text-xs sm:text-sm font-extrabold text-white">
                       {top3[1].name}
                     </div>
@@ -300,13 +318,14 @@ export default function LeaderboardHub({
                     <Crown className="h-4 w-4 fill-amber-300 text-amber-300" />{" "}
                     #1
                   </motion.div>
-                  <div
-                    className={`my-2 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                  <PlayerAvatar
+                    avatarUrl={top3[0].avatarUrl}
+                    avatar={top3[0].avatar}
+                    name={top3[0].name}
+                    className={`my-2 h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-gradient-to-br ${
                       FRAME_THEMES[top3[0].frameColor].bgClass
                     } ring-2 ring-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.65)] text-3xl sm:text-4xl`}
-                  >
-                    {top3[0].avatar}
-                  </div>
+                  />
                   <div className="w-full truncate text-xs sm:text-base font-black text-white">
                     {top3[0].name}
                   </div>
@@ -333,13 +352,14 @@ export default function LeaderboardHub({
                     <span className="text-xs font-black text-orange-300">
                       🥉 #3
                     </span>
-                    <div
-                      className={`my-2 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${
+                    <PlayerAvatar
+                      avatarUrl={top3[2].avatarUrl}
+                      avatar={top3[2].avatar}
+                      name={top3[2].name}
+                      className={`my-2 h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br ${
                         FRAME_THEMES[top3[2].frameColor].bgClass
                       } ${FRAME_THEMES[top3[2].frameColor].ringClass} text-2xl sm:text-3xl`}
-                    >
-                      {top3[2].avatar}
-                    </div>
+                    />
                     <div className="w-full truncate text-xs sm:text-sm font-extrabold text-white">
                       {top3[2].name}
                     </div>
@@ -379,11 +399,12 @@ export default function LeaderboardHub({
                         <span className="w-7 text-center text-xs font-black text-slate-400 tabular-nums">
                           #{rank}
                         </span>
-                        <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-xl`}
-                        >
-                          {p.avatar}
-                        </div>
+                        <PlayerAvatar
+                          avatarUrl={p.avatarUrl}
+                          avatar={p.avatar}
+                          name={p.name}
+                          className={`h-10 w-10 rounded-xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-xl`}
+                        />
                         <div className="min-w-0">
                           <div className="truncate text-sm font-extrabold text-white">
                             {p.name}
