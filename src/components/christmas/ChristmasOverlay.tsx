@@ -1086,8 +1086,8 @@ export default function ChristmasOverlay({
             onClick={onToggleMusic}
             title={
               musicPlaying
-                ? "Last Christmas Müziğini Duraklat"
-                : "Last Christmas Müziğini Çal"
+                ? "Christmas Playlist Müziğini Duraklat"
+                : "Christmas Playlist Müziğini Çal"
             }
             className="flex h-8 items-center gap-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 px-2.5 text-[11px] font-black text-rose-200 transition cursor-pointer"
           >

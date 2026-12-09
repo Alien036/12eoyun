@@ -646,14 +646,14 @@ export default function ArcadeHub() {
           : ""
       }`}
     >
-      {/* Arka Plan Yılbaşı Şarkısı (Siteye Girince Otomatik Başlar — İsteyen Kapatabilir) */}
+      {/* Arka Plan Yılbaşı Şarkıları Playlist'i (Siteye Girince Otomatik Başlar — İsteyen Kapatabilir) */}
       <audio
         ref={bgAudioRef}
-        src="/audio/last-christmas.mp3"
+        src="/audio/christmas-playlist.mp3"
         autoPlay
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         onPlay={() => setMusicPlaying(true)}
         onPause={() => setMusicPlaying(false)}
       />
@@ -776,7 +776,7 @@ export default function ArcadeHub() {
 
           {/* Orta / Sağ Navigasyon + Yılbaşı Müzik & Efekt Kontrolleri */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Last Christmas Arka Plan Müzik Çalar Hapı */}
+            {/* Christmas Playlist Arka Plan Müzik Çalar Hapı */}
             <motion.button
               type="button"
               whileHover={{ scale: 1.03 }}
@@ -785,8 +785,8 @@ export default function ArcadeHub() {
               onClick={handleToggleMusic}
               title={
                 musicPlaying
-                  ? "Last Christmas Müziğini Duraklat"
-                  : "Last Christmas Müziğini Başlat"
+                  ? "Christmas Playlist Müziğini Duraklat"
+                  : "Christmas Playlist Müziğini Başlat"
               }
               className={`flex h-[48px] items-center gap-2 rounded-2xl border px-3 transition cursor-pointer ${
                 musicPlaying
@@ -801,7 +801,7 @@ export default function ArcadeHub() {
               )}
               <div className="hidden lg:flex flex-col items-start leading-tight">
                 <span className="text-[10px] font-black text-amber-200 flex items-center gap-1">
-                  <Music className="h-3 w-3 text-rose-300" /> Last Christmas
+                  <Music className="h-3 w-3 text-rose-300" /> Christmas Playlist
                 </span>
                 <span className="text-[9px] font-bold text-slate-300">
                   {musicPlaying ? "Çalıyor • Kapatmak İçin Tıkla" : "Müziği Aç"}
