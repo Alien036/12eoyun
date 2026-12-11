@@ -77,6 +77,7 @@ import MathSprintView from "@/games/puzzles/MathSprintView";
 import { HowToPlayButton } from "./HowToPlayButton";
 import ChristmasOverlay from "./christmas/ChristmasOverlay";
 import PlayerAvatar from "./ui/PlayerAvatar";
+import GameCoverArt from "./ui/GameCoverArt";
 
 interface GameCardConfig {
   key: GameKey;
@@ -1504,25 +1505,25 @@ export default function ArcadeHub() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{
                           ...SPRING_LIQUID,
-                          delay: idx * 0.025,
+                          delay: idx * 0.02,
                         }}
                         whileHover={{ y: -3, scale: 1.01 }}
-                        className={`flex flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br ${g.gradient} ${g.borderGlow} p-4 shadow-xl transition-colors will-change-transform`}
+                        className={`group flex flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br ${g.gradient} ${g.borderGlow} p-3 sm:p-3.5 shadow-xl transition-colors will-change-transform`}
                       >
                         <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950/70 border border-white/10 text-2xl shadow-inner">
-                                {g.icon}
-                              </div>
-                              <HowToPlayButton gameKey={g.key} variant="icon" />
-                            </div>
-                            <div className="flex flex-col items-end gap-1">
+                          {/* 16:9 Özel Oyun Kapak Görseli + Üst Sağ Nasıl Oynanır Butonu */}
+                          <div className="relative mb-2.5">
+                            <GameCoverArt
+                              gameKey={g.key}
+                              title={g.title}
+                              icon={g.icon}
+                            />
+                            <div className="absolute left-2 top-2">
                               <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black backdrop-blur-md ${
                                   isSmartboard
-                                    ? "bg-cyan-500/20 border-cyan-400/40 text-cyan-200"
-                                    : "bg-amber-500/20 border-amber-400/35 text-amber-200"
+                                    ? "bg-slate-950/75 border-cyan-400/50 text-cyan-200"
+                                    : "bg-slate-950/75 border-amber-400/45 text-amber-200"
                                 }`}
                               >
                                 {isSmartboard ? (
@@ -1532,14 +1533,20 @@ export default function ArcadeHub() {
                                 )}
                                 {g.playerCountTag}
                               </span>
-                              <span className="rounded-full border border-white/15 bg-slate-950/60 px-2 py-0.5 text-[9px] font-extrabold text-slate-300">
+                            </div>
+                            <div className="absolute right-2 top-2">
+                              <HowToPlayButton gameKey={g.key} variant="icon" />
+                            </div>
+                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
+                              <span className="truncate rounded-full border border-white/20 bg-slate-950/75 px-2.5 py-0.5 text-[9px] font-extrabold text-slate-200 backdrop-blur-md">
                                 {g.badge}
                               </span>
                             </div>
                           </div>
 
-                          <h2 className="mt-2.5 text-base font-black text-white">
-                            {g.title}
+                          <h2 className="text-base font-black text-white flex items-center gap-1.5">
+                            <span>{g.icon}</span>
+                            <span className="truncate">{g.title}</span>
                           </h2>
                           <p className="mt-1 text-[11px] leading-relaxed text-slate-300 line-clamp-2">
                             {g.description}
