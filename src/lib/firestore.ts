@@ -45,7 +45,29 @@ export type GameKey =
   | "miniRisk"
   | "yahtzee"
   | "kingdomino"
-  | "diceArena";
+  | "diceArena"
+  | "game2048"
+  | "minesweeper"
+  | "wordleTr"
+  | "sliding15"
+  | "lightsOut"
+  | "nonogram"
+  | "mastermind"
+  | "simonSays"
+  | "waterSort"
+  | "mathSprint";
+
+export type SoloPuzzleGameKey =
+  | "game2048"
+  | "minesweeper"
+  | "wordleTr"
+  | "sliding15"
+  | "lightsOut"
+  | "nonogram"
+  | "mastermind"
+  | "simonSays"
+  | "waterSort"
+  | "mathSprint";
 
 export type MultiplayerGameKey =
   | "chainReaction"
@@ -91,7 +113,34 @@ export const ALL_GAME_KEYS: GameKey[] = [
   "dotsSos",
   "tanks",
   "memoryMatch",
+  "game2048",
+  "minesweeper",
+  "wordleTr",
+  "sliding15",
+  "lightsOut",
+  "nonogram",
+  "mastermind",
+  "simonSays",
+  "waterSort",
+  "mathSprint",
 ];
+
+export const SOLO_PUZZLE_GAME_KEYS: SoloPuzzleGameKey[] = [
+  "game2048",
+  "minesweeper",
+  "wordleTr",
+  "sliding15",
+  "lightsOut",
+  "nonogram",
+  "mastermind",
+  "simonSays",
+  "waterSort",
+  "mathSprint",
+];
+
+export function isSoloPuzzleGame(key: GameKey): key is SoloPuzzleGameKey {
+  return (SOLO_PUZZLE_GAME_KEYS as string[]).includes(key);
+}
 
 export const MULTIPLAYER_GAME_KEYS: MultiplayerGameKey[] = [
   "monopoly",
@@ -331,6 +380,56 @@ export const GAME_LABELS: Record<
     icon: "⚔️",
     accent: "text-indigo-300",
   },
+  game2048: {
+    title: "2048 Neon",
+    icon: "2️⃣",
+    accent: "text-amber-300",
+  },
+  minesweeper: {
+    title: "Mayın Tarlası",
+    icon: "💣",
+    accent: "text-rose-300",
+  },
+  wordleTr: {
+    title: "Kelime Avı TR",
+    icon: "🔤",
+    accent: "text-emerald-300",
+  },
+  sliding15: {
+    title: "15-Taş Kaydırma",
+    icon: "🔢",
+    accent: "text-sky-300",
+  },
+  lightsOut: {
+    title: "Işıkları Söndür",
+    icon: "💡",
+    accent: "text-yellow-300",
+  },
+  nonogram: {
+    title: "Nonogram 5×5",
+    icon: "🖼️",
+    accent: "text-fuchsia-300",
+  },
+  mastermind: {
+    title: "Şifre Kırıcı",
+    icon: "🔐",
+    accent: "text-cyan-300",
+  },
+  simonSays: {
+    title: "Hafıza Dizisi",
+    icon: "🎵",
+    accent: "text-violet-300",
+  },
+  waterSort: {
+    title: "Renk Tüpleri",
+    icon: "🧪",
+    accent: "text-teal-300",
+  },
+  mathSprint: {
+    title: "Hızlı Matematik",
+    icon: "⚡",
+    accent: "text-orange-300",
+  },
 };
 
 export interface SmartboardSlotTheme {
@@ -476,6 +575,16 @@ export interface PlayerGamesMap {
   yahtzee: MultiplayerArenaStats;
   kingdomino: MultiplayerArenaStats;
   diceArena: MultiplayerArenaStats;
+  game2048: MultiplayerArenaStats;
+  minesweeper: MultiplayerArenaStats;
+  wordleTr: MultiplayerArenaStats;
+  sliding15: MultiplayerArenaStats;
+  lightsOut: MultiplayerArenaStats;
+  nonogram: MultiplayerArenaStats;
+  mastermind: MultiplayerArenaStats;
+  simonSays: MultiplayerArenaStats;
+  waterSort: MultiplayerArenaStats;
+  mathSprint: MultiplayerArenaStats;
 }
 
 export interface PlayerDoc {
@@ -567,6 +676,16 @@ export function createEmptyGamesMap(): PlayerGamesMap {
     yahtzee: { highScore: 0, gamesPlayed: 0, wins: 0 },
     kingdomino: { highScore: 0, gamesPlayed: 0, wins: 0 },
     diceArena: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    game2048: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    minesweeper: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    wordleTr: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    sliding15: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    lightsOut: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    nonogram: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    mastermind: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    simonSays: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    waterSort: { highScore: 0, gamesPlayed: 0, wins: 0 },
+    mathSprint: { highScore: 0, gamesPlayed: 0, wins: 0 },
   };
 }
 
@@ -598,6 +717,16 @@ export function cloneGamesMap(games?: Partial<PlayerGamesMap>): PlayerGamesMap {
     yahtzee: { ...empty.yahtzee, ...games.yahtzee },
     kingdomino: { ...empty.kingdomino, ...games.kingdomino },
     diceArena: { ...empty.diceArena, ...games.diceArena },
+    game2048: { ...empty.game2048, ...games.game2048 },
+    minesweeper: { ...empty.minesweeper, ...games.minesweeper },
+    wordleTr: { ...empty.wordleTr, ...games.wordleTr },
+    sliding15: { ...empty.sliding15, ...games.sliding15 },
+    lightsOut: { ...empty.lightsOut, ...games.lightsOut },
+    nonogram: { ...empty.nonogram, ...games.nonogram },
+    mastermind: { ...empty.mastermind, ...games.mastermind },
+    simonSays: { ...empty.simonSays, ...games.simonSays },
+    waterSort: { ...empty.waterSort, ...games.waterSort },
+    mathSprint: { ...empty.mathSprint, ...games.mathSprint },
   };
 }
 
@@ -651,7 +780,17 @@ export function calculateOverallScore(games: Partial<PlayerGamesMap>): number {
     (Number(games?.miniRisk?.highScore) || 0) +
     (Number(games?.yahtzee?.highScore) || 0) +
     (Number(games?.kingdomino?.highScore) || 0) +
-    (Number(games?.diceArena?.highScore) || 0)
+    (Number(games?.diceArena?.highScore) || 0) +
+    (Number(games?.game2048?.highScore) || 0) +
+    (Number(games?.minesweeper?.highScore) || 0) +
+    (Number(games?.wordleTr?.highScore) || 0) +
+    (Number(games?.sliding15?.highScore) || 0) +
+    (Number(games?.lightsOut?.highScore) || 0) +
+    (Number(games?.nonogram?.highScore) || 0) +
+    (Number(games?.mastermind?.highScore) || 0) +
+    (Number(games?.simonSays?.highScore) || 0) +
+    (Number(games?.waterSort?.highScore) || 0) +
+    (Number(games?.mathSprint?.highScore) || 0)
   );
 }
 
@@ -714,6 +853,16 @@ export function normalizePlayerDoc(
   const yhSan = sanitizeStoredHighScore("yahtzee", rawGames.yahtzee?.highScore);
   const kdSan = sanitizeStoredHighScore("kingdomino", rawGames.kingdomino?.highScore);
   const daSan = sanitizeStoredHighScore("diceArena", rawGames.diceArena?.highScore);
+  const p2048San = sanitizeStoredHighScore("game2048", rawGames.game2048?.highScore);
+  const pMineSan = sanitizeStoredHighScore("minesweeper", rawGames.minesweeper?.highScore);
+  const pWordSan = sanitizeStoredHighScore("wordleTr", rawGames.wordleTr?.highScore);
+  const pSlidSan = sanitizeStoredHighScore("sliding15", rawGames.sliding15?.highScore);
+  const pLghtSan = sanitizeStoredHighScore("lightsOut", rawGames.lightsOut?.highScore);
+  const pNonoSan = sanitizeStoredHighScore("nonogram", rawGames.nonogram?.highScore);
+  const pMastSan = sanitizeStoredHighScore("mastermind", rawGames.mastermind?.highScore);
+  const pSimoSan = sanitizeStoredHighScore("simonSays", rawGames.simonSays?.highScore);
+  const pWatrSan = sanitizeStoredHighScore("waterSort", rawGames.waterSort?.highScore);
+  const pMathSan = sanitizeStoredHighScore("mathSprint", rawGames.mathSprint?.highScore);
 
   const games: PlayerGamesMap = {
     blockBlast: {
@@ -846,6 +995,56 @@ export function normalizePlayerDoc(
       highScore: daSan.value,
       gamesPlayed: Number(rawGames.diceArena?.gamesPlayed) || 0,
       wins: Number(rawGames.diceArena?.wins) || 0,
+    },
+    game2048: {
+      highScore: p2048San.value,
+      gamesPlayed: Number(rawGames.game2048?.gamesPlayed) || 0,
+      wins: Number(rawGames.game2048?.wins) || 0,
+    },
+    minesweeper: {
+      highScore: pMineSan.value,
+      gamesPlayed: Number(rawGames.minesweeper?.gamesPlayed) || 0,
+      wins: Number(rawGames.minesweeper?.wins) || 0,
+    },
+    wordleTr: {
+      highScore: pWordSan.value,
+      gamesPlayed: Number(rawGames.wordleTr?.gamesPlayed) || 0,
+      wins: Number(rawGames.wordleTr?.wins) || 0,
+    },
+    sliding15: {
+      highScore: pSlidSan.value,
+      gamesPlayed: Number(rawGames.sliding15?.gamesPlayed) || 0,
+      wins: Number(rawGames.sliding15?.wins) || 0,
+    },
+    lightsOut: {
+      highScore: pLghtSan.value,
+      gamesPlayed: Number(rawGames.lightsOut?.gamesPlayed) || 0,
+      wins: Number(rawGames.lightsOut?.wins) || 0,
+    },
+    nonogram: {
+      highScore: pNonoSan.value,
+      gamesPlayed: Number(rawGames.nonogram?.gamesPlayed) || 0,
+      wins: Number(rawGames.nonogram?.wins) || 0,
+    },
+    mastermind: {
+      highScore: pMastSan.value,
+      gamesPlayed: Number(rawGames.mastermind?.gamesPlayed) || 0,
+      wins: Number(rawGames.mastermind?.wins) || 0,
+    },
+    simonSays: {
+      highScore: pSimoSan.value,
+      gamesPlayed: Number(rawGames.simonSays?.gamesPlayed) || 0,
+      wins: Number(rawGames.simonSays?.wins) || 0,
+    },
+    waterSort: {
+      highScore: pWatrSan.value,
+      gamesPlayed: Number(rawGames.waterSort?.gamesPlayed) || 0,
+      wins: Number(rawGames.waterSort?.wins) || 0,
+    },
+    mathSprint: {
+      highScore: pMathSan.value,
+      gamesPlayed: Number(rawGames.mathSprint?.gamesPlayed) || 0,
+      wins: Number(rawGames.mathSprint?.wins) || 0,
     },
   };
 
@@ -1271,7 +1470,10 @@ export async function recordSoloGameResult(
     nextGames.wireRoulette.gamesPlayed += 1;
     nextGames.wireRoulette.highScore = Math.max(prevHigh, cleanScore);
     if (result.won) nextGames.wireRoulette.wins += 1;
-  } else if (isSmartboardMultiplayerGame(result.game)) {
+  } else if (
+    isSmartboardMultiplayerGame(result.game) ||
+    isSoloPuzzleGame(result.game)
+  ) {
     const gKey = result.game;
     nextGames[gKey].gamesPlayed += 1;
     nextGames[gKey].highScore = Math.max(prevHigh, cleanScore);

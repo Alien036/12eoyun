@@ -63,6 +63,16 @@ import { MiniRiskView } from "./games/mini-risk/MiniRiskView";
 import { YahtzeeView } from "./games/yahtzee/YahtzeeView";
 import { KingdominoView } from "./games/kingdomino/KingdominoView";
 import { DiceArenaView } from "./games/dice-arena/DiceArenaView";
+import Game2048View from "@/games/puzzles/Game2048View";
+import MinesweeperView from "@/games/puzzles/MinesweeperView";
+import WordleTrView from "@/games/puzzles/WordleTrView";
+import Sliding15View from "@/games/puzzles/Sliding15View";
+import LightsOutView from "@/games/puzzles/LightsOutView";
+import NonogramView from "@/games/puzzles/NonogramView";
+import MastermindView from "@/games/puzzles/MastermindView";
+import SimonSaysView from "@/games/puzzles/SimonSaysView";
+import WaterSortView from "@/games/puzzles/WaterSortView";
+import MathSprintView from "@/games/puzzles/MathSprintView";
 import { HowToPlayButton } from "./HowToPlayButton";
 import ChristmasOverlay from "./christmas/ChristmasOverlay";
 import PlayerAvatar from "./ui/PlayerAvatar";
@@ -72,7 +82,7 @@ interface GameCardConfig {
   title: string;
   icon: string;
   badge: string;
-  category: "psychological" | "smartboard" | "classic";
+  category: "psychological" | "smartboard" | "classic" | "puzzle";
   playerCountTag: string;
   description: string;
   gradient: string;
@@ -377,6 +387,127 @@ const ARCADE_GAMES: GameCardConfig[] = [
     gradient: "from-indigo-500/25 via-purple-600/15 to-slate-900/90",
     borderGlow: "hover:border-indigo-400/60",
   },
+  // --- 10 YENİ TEK KİŞİLİK PUZZLE OYUNU ---
+  {
+    key: "game2048",
+    title: "2048 Neon",
+    icon: "2️⃣",
+    badge: "4×4 Kaydır & Birleştir",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Sayıları kaydırarak ikiye katla, 2048 taşına ulaş ve rekor puanını büyüt!",
+    gradient: "from-amber-500/30 via-orange-700/20 to-slate-950/95",
+    borderGlow: "hover:border-amber-400/75",
+  },
+  {
+    key: "minesweeper",
+    title: "Mayın Tarlası",
+    icon: "💣",
+    badge: "9×9 • Güvenli İlk Tık",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Sayı ipuçlarını çöz, bayraklarını dik ve tek bir mayına basmadan tarlayı temizle!",
+    gradient: "from-rose-500/30 via-red-800/20 to-slate-950/95",
+    borderGlow: "hover:border-rose-400/75",
+  },
+  {
+    key: "wordleTr",
+    title: "Kelime Avı TR",
+    icon: "🔤",
+    badge: "5 Harf • 6 Tahmin",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Türkçe 5 harfli gizli kelimeyi yeşil ve sarı renk ipuçlarıyla en az tahminde bul!",
+    gradient: "from-emerald-500/30 via-teal-800/20 to-slate-950/95",
+    borderGlow: "hover:border-emerald-400/75",
+  },
+  {
+    key: "sliding15",
+    title: "15-Taş Kaydırma",
+    icon: "🔢",
+    badge: "4×4 Klasik Zeka",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Karışık 1–15 taşlarını en az hamle ve en kısa sürede sıraya diz!",
+    gradient: "from-sky-500/30 via-blue-800/20 to-slate-950/95",
+    borderGlow: "hover:border-sky-400/75",
+  },
+  {
+    key: "lightsOut",
+    title: "Işıkları Söndür",
+    icon: "💡",
+    badge: "5×5 • 5 Seviye",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Her dokunuş 4 komşu ışığı tersine çevirir; tüm neon panoyu zekice söndür!",
+    gradient: "from-yellow-500/30 via-amber-800/20 to-slate-950/95",
+    borderGlow: "hover:border-yellow-400/75",
+  },
+  {
+    key: "nonogram",
+    title: "Nonogram 5×5",
+    icon: "🖼️",
+    badge: "7 Piksel Desen • Picross",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Satır ve sütun sayılarına göre kareleri boya, gizli piksel resmi ortaya çıkar!",
+    gradient: "from-fuchsia-500/30 via-purple-800/20 to-slate-950/95",
+    borderGlow: "hover:border-fuchsia-400/75",
+  },
+  {
+    key: "mastermind",
+    title: "Şifre Kırıcı",
+    icon: "🔐",
+    badge: "4 Renkli Kasa • 10 Hak",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "6 neon renkten oluşan gizli kasa kodunu mantık yürüterek en az denemede kır!",
+    gradient: "from-cyan-500/30 via-indigo-800/20 to-slate-950/95",
+    borderGlow: "hover:border-cyan-400/75",
+  },
+  {
+    key: "simonSays",
+    title: "Hafıza Dizisi (Simon)",
+    icon: "🎵",
+    badge: "Müzikli Refleks & Hafıza",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Parlayan ve nota çalan renk sırasını aklında tut, hızlanan turlarda rekor kır!",
+    gradient: "from-violet-500/30 via-purple-800/20 to-slate-950/95",
+    borderGlow: "hover:border-violet-400/75",
+  },
+  {
+    key: "waterSort",
+    title: "Renk Tüpleri",
+    icon: "🧪",
+    badge: "4 Seviye • Geri Al",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "Karışık neon sıvıları tüpler arasında aktararak her tüpü tek renge dönüştür!",
+    gradient: "from-teal-500/30 via-emerald-800/20 to-slate-950/95",
+    borderGlow: "hover:border-teal-400/75",
+  },
+  {
+    key: "mathSprint",
+    title: "Hızlı Matematik",
+    icon: "⚡",
+    badge: "60 Sn • ×4 Kombo",
+    category: "puzzle",
+    playerCountTag: "Tek Kişilik Puzzle",
+    description:
+      "60 saniyede hızlı zihinden işlem çöz, seri komboyla çarpanı ×4'e çıkar!",
+    gradient: "from-orange-500/30 via-amber-800/20 to-slate-950/95",
+    borderGlow: "hover:border-orange-400/75",
+  },
 ];
 
 const NAV_ITEMS: {
@@ -388,7 +519,7 @@ const NAV_ITEMS: {
 }[] = [
   {
     key: "arcade",
-    label: "24 Oyun",
+    label: "34 Oyun",
     Icon: Gamepad2,
     pillClass: "bg-rose-600 shadow-[0_0_16px_rgba(225,29,72,0.55)]",
     textActiveClass: "text-white",
@@ -414,7 +545,7 @@ export default function ArcadeHub() {
     "arcade" | "leaderboard" | "profiles"
   >("arcade");
   const [filterCategory, setFilterCategory] = useState<
-    "all" | "psychological" | "smartboard" | "classic"
+    "all" | "puzzle" | "psychological" | "smartboard" | "classic"
   >("all");
 
   // Aktif çalışan oyun oturumu (Sadece RAM'de tutulur; kesinlikle localStorage/cookie kullanılmaz!)
@@ -764,13 +895,13 @@ export default function ArcadeHub() {
                   }`}
                 >
                   {christmasEnabled
-                    ? "🎄 YILBAŞI ÖZEL • 24 OYUN"
-                    : "24 OYUN • MOBİL, TABLET & PC"}
+                    ? "🎄 YILBAŞI ÖZEL • 34 OYUN"
+                    : "34 OYUN • MOBİL, TABLET & PC"}
                 </span>
               </div>
               <p className="text-[10px] sm:text-[11px] text-slate-300 hidden sm:block truncate">
                 {christmasEnabled
-                  ? "❄️ Mutlu Yıllar 12-E! • Mobil, Tablet & PC Uyumlu 24 Oyun"
+                  ? "❄️ Mutlu Yıllar 12-E! • Mobil, Tablet & PC Uyumlu 34 Oyun"
                   : "Mobil, Tablet & PC Uyumlu • Hayalet PIN Koruması"}
               </p>
             </div>
@@ -1171,6 +1302,88 @@ export default function ArcadeHub() {
               onComboEnergyChange={handleComboEnergy}
             />
           )}
+
+          {/* 10 YENİ TEK KİŞİLİK PUZZLE OYUNU */}
+          {activeSession.game === "game2048" && (
+            <Game2048View
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "minesweeper" && (
+            <MinesweeperView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "wordleTr" && (
+            <WordleTrView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "sliding15" && (
+            <Sliding15View
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "lightsOut" && (
+            <LightsOutView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "nonogram" && (
+            <NonogramView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "mastermind" && (
+            <MastermindView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "simonSays" && (
+            <SimonSaysView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "waterSort" && (
+            <WaterSortView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
+          {activeSession.game === "mathSprint" && (
+            <MathSprintView
+              player={syncedP1}
+              allPlayers={players}
+              onBackToHub={handleExitGameToHub}
+              onRequestNewGameWithGate={handleRestartViaGate}
+            />
+          )}
         </motion.main>
       ) : (
         <main className="relative z-10 flex-1 w-full max-w-6xl overflow-y-auto pr-0.5 pb-6 min-h-0">
@@ -1235,7 +1448,8 @@ export default function ArcadeHub() {
                   {/* Kategori Seçici Haplar (Mobilde yatay kaydırmalı, PC/Tablette tek sıra) */}
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
                     {[
-                      { key: "all", label: "🎄 Tüm Oyunlar (24)" },
+                      { key: "all", label: "🎄 Tüm Oyunlar (34)" },
+                      { key: "puzzle", label: "🧩 Tek Kişilik Puzzle (10)" },
                       {
                         key: "psychological",
                         label: "💀 Psikolojik Düello (3)",
@@ -1256,6 +1470,7 @@ export default function ArcadeHub() {
                             setFilterCategory(
                               tab.key as
                                 | "all"
+                                | "puzzle"
                                 | "psychological"
                                 | "smartboard"
                                 | "classic"

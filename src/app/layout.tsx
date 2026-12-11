@@ -4,9 +4,9 @@ import BerkayWinOverlay from "@/components/BerkayWinOverlay";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "12-E Sınıf Oyun Merkezi | 24 Oyun & Canlı Rekabet",
+  title: "12-E Sınıf Oyun Merkezi | 34 Oyun & Canlı Rekabet",
   description:
-    "Mobil, tablet ve bilgisayar uyumlu 24 oyunluk gerçek zamanlı sınıf rekabet ve liderlik platformu.",
+    "Mobil, tablet ve bilgisayar uyumlu 34 oyunluk gerçek zamanlı sınıf rekabet, puzzle ve liderlik platformu.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",

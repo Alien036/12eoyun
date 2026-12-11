@@ -19,6 +19,7 @@ import {
   formatRelativeTime,
   getOverallRankTitle,
   isSmartboardMultiplayerGame,
+  isSoloPuzzleGame,
   updateProfileWithPinVerification,
   verifyAndSelectProfile,
   type FrameColorKey,
@@ -207,6 +208,10 @@ export default function PlayerDetailModal({
     if (isSmartboardMultiplayerGame(key)) {
       const st = p.games?.[key];
       return `${st?.wins ?? 0} şampiyonluk • ${st?.gamesPlayed ?? 0} maç`;
+    }
+    if (isSoloPuzzleGame(key)) {
+      const st = p.games?.[key];
+      return `${st?.wins ?? 0} çözüm • ${st?.gamesPlayed ?? 0} oyun`;
     }
     return "";
   };

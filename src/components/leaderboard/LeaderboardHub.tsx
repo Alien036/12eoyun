@@ -8,6 +8,7 @@ import {
   formatRelativeTime,
   getOverallRankTitle,
   isSmartboardMultiplayerGame,
+  isSoloPuzzleGame,
   type ActivityFeedEvent,
   type LeaderboardTabKey,
   type PlayerDoc,
@@ -55,6 +56,16 @@ const TABS: { key: LeaderboardTabKey; label: string; icon: string }[] = [
   { key: "dotsSos", label: "Kare & SOS", icon: "✨" },
   { key: "tanks", label: "Topçu Tanklar", icon: "💥" },
   { key: "memoryMatch", label: "Hafıza Arenası", icon: "🧠" },
+  { key: "game2048", label: "2048 Neon", icon: "2️⃣" },
+  { key: "minesweeper", label: "Mayın Tarlası", icon: "💣" },
+  { key: "wordleTr", label: "Kelime Avı TR", icon: "🔤" },
+  { key: "sliding15", label: "15-Taş", icon: "🔢" },
+  { key: "lightsOut", label: "Işıkları Söndür", icon: "💡" },
+  { key: "nonogram", label: "Nonogram 5×5", icon: "🖼️" },
+  { key: "mastermind", label: "Şifre Kırıcı", icon: "🔐" },
+  { key: "simonSays", label: "Hafıza Dizisi", icon: "🎵" },
+  { key: "waterSort", label: "Renk Tüpleri", icon: "🧪" },
+  { key: "mathSprint", label: "Hızlı Matematik", icon: "⚡" },
 ];
 
 export default function LeaderboardHub({
@@ -116,6 +127,10 @@ export default function LeaderboardHub({
     if (isSmartboardMultiplayerGame(tab)) {
       const st = p.games?.[tab];
       return `${st?.wins ?? 0} Şampiyonluk • ${st?.gamesPlayed ?? 0} maç`;
+    }
+    if (isSoloPuzzleGame(tab)) {
+      const st = p.games?.[tab];
+      return `${st?.wins ?? 0} Çözüm • ${st?.gamesPlayed ?? 0} oyun`;
     }
     return "";
   };
