@@ -5,6 +5,7 @@ import {
   getEffectiveBotDifficulty,
   getSeatBotDifficulty,
 } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
@@ -63,6 +64,25 @@ const CARD_ICONS: IconThemeDef[] = [
   { pairId: 13, label: "Tüy", Icon: Feather, colorHex: "#f472b6" },
   { pairId: 14, label: "Nota", Icon: Music, colorHex: "#e879f9" },
   { pairId: 15, label: "Güneş", Icon: Sun, colorHex: "#fb923c" },
+];
+
+const CHRISTMAS_CARD_THEMES: { emoji: string; label: string; colorHex: string }[] = [
+  { emoji: "🎅", label: "Noel Baba", colorHex: "#e11d48" },
+  { emoji: "🎄", label: "Çam Ağacı", colorHex: "#10b981" },
+  { emoji: "⛄", label: "Kardan Adam", colorHex: "#0ea5e9" },
+  { emoji: "🦌", label: "Geyik", colorHex: "#d97706" },
+  { emoji: "🎁", label: "Hediye", colorHex: "#e11d48" },
+  { emoji: "🔔", label: "Çan", colorHex: "#eab308" },
+  { emoji: "🍪", label: "Kurabiye", colorHex: "#b45309" },
+  { emoji: "🧦", label: "Çorap", colorHex: "#dc2626" },
+  { emoji: "⭐", label: "Yıldız", colorHex: "#f59e0b" },
+  { emoji: "🕯️", label: "Mum", colorHex: "#f97316" },
+  { emoji: "🛷", label: "Kızak", colorHex: "#0284c7" },
+  { emoji: "❄️", label: "Kar Tanesi", colorHex: "#38bdf8" },
+  { emoji: "🧣", label: "Atkı", colorHex: "#be123c" },
+  { emoji: "🍬", label: "Şeker", colorHex: "#ec4899" },
+  { emoji: "🎀", label: "Kurdele", colorHex: "#f43f5e" },
+  { emoji: "🧤", label: "Eldiven", colorHex: "#059669" },
 ];
 
 export interface MemoryCardItem {
@@ -426,6 +446,7 @@ export default function MemoryMatchView({
     handleFlipCard,
   ]);
 
+  const { christmasEnabled } = useChristmasTheme();
   const activeSeat = seats[turnIndex] ?? seats[0];
 
   const playersHud: SmartboardPlayerHudState[] = seats.map((seat, idx) => ({
@@ -441,8 +462,12 @@ export default function MemoryMatchView({
   return (
     <SmartboardFrame
       gameKey="memoryMatch"
-      gameTitle="Hafıza Arenası • Çok Oyunculu Eşleştirme"
-      gameIcon="🧠"
+      gameTitle={
+        christmasEnabled
+          ? "Noel Hafıza Arenası • Yılbaşı Kartları"
+          : "Hafıza Arenası • Çok Oyunculu Eşleştirme"
+      }
+      gameIcon={christmasEnabled ? "🎁" : "🧠"}
       modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • ${cols}x4 (${
         cols * 4
       } Kart) • Eşleştiren Devam Eder`}
@@ -543,27 +568,35 @@ export default function MemoryMatchView({
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  {/* KART ARKA YÜZÜ (Kapalı - Neşeli Canlı Gradyan Tasarım) */}
+                  {/* KART ARKA YÜZÜ (Noel'de Hediye Paketi, Normalde Neon Gradyan) */}
                   <div
-                    className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 border-amber-300/75 bg-gradient-to-br from-fuchsia-600 via-indigo-600 to-cyan-500 shadow-[0_8px_20px_rgba(0,0,0,0.4),inset_0_2px_6px_rgba(255,255,255,0.45)] hover:brightness-110 transition-all"
+                    className={`absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 shadow-[0_8px_20px_rgba(0,0,0,0.4),inset_0_2px_6px_rgba(255,255,255,0.45)] hover:brightness-110 transition-all ${
+                      christmasEnabled
+                        ? "border-amber-300 bg-gradient-to-br from-rose-600 via-red-700 to-emerald-700"
+                        : "border-amber-300/75 bg-gradient-to-br from-fuchsia-600 via-indigo-600 to-cyan-500"
+                    }`}
                     style={{
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                     }}
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-white/20 shadow-inner">
-                      <span className="text-xl sm:text-2xl drop-shadow">⭐</span>
+                      <span className="text-xl sm:text-2xl drop-shadow">
+                        {christmasEnabled ? "🎁" : "⭐"}
+                      </span>
                     </div>
                     <span className="mt-1 text-[10px] font-black tracking-widest uppercase text-white drop-shadow">
-                      12-E ARENA
+                      {christmasEnabled ? "NOEL 12-E" : "12-E ARENA"}
                     </span>
                   </div>
 
-                  {/* KART ÖN YÜZÜ (Açık - Ferah Krem/Beyaz Zemin & Keskin Vektörel İkon) */}
+                  {/* KART ÖN YÜZÜ (Noel'de Yılbaşı Sembolleri, Normalde Vektörel İkonlar) */}
                   <div
                     className={`absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-[3px] p-2 shadow-xl ${
                       ownerTheme
                         ? `${ownerTheme.borderClass} bg-gradient-to-b from-white to-slate-100`
+                        : christmasEnabled
+                        ? "border-emerald-500 bg-gradient-to-b from-white to-sky-50"
                         : "border-amber-400 bg-gradient-to-b from-white to-amber-50"
                     }`}
                     style={{
@@ -575,16 +608,29 @@ export default function MemoryMatchView({
                         : `0 8px 22px rgba(0,0,0,0.35)`,
                     }}
                   >
-                    <IconComp
-                      className="h-8 w-8 sm:h-11 sm:w-11"
-                      style={{
-                        color: card.colorHex,
-                        filter: `drop-shadow(0 2px 6px ${card.colorHex}66)`,
-                      }}
-                    />
-                    <span className="mt-1 text-[10px] sm:text-xs font-black text-slate-900">
-                      {card.label}
-                    </span>
+                    {christmasEnabled ? (
+                      <>
+                        <span className="text-3xl sm:text-4xl leading-none drop-shadow">
+                          {(CHRISTMAS_CARD_THEMES[card.pairId] ?? CHRISTMAS_CARD_THEMES[0]).emoji}
+                        </span>
+                        <span className="mt-1 text-[10px] sm:text-xs font-black text-slate-900">
+                          {(CHRISTMAS_CARD_THEMES[card.pairId] ?? CHRISTMAS_CARD_THEMES[0]).label}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <IconComp
+                          className="h-8 w-8 sm:h-11 sm:w-11"
+                          style={{
+                            color: card.colorHex,
+                            filter: `drop-shadow(0 2px 6px ${card.colorHex}66)`,
+                          }}
+                        />
+                        <span className="mt-1 text-[10px] sm:text-xs font-black text-slate-900">
+                          {card.label}
+                        </span>
+                      </>
+                    )}
 
                     {ownerSeat && ownerTheme && (
                       <span

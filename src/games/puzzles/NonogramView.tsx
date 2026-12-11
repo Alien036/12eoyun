@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import { Paintbrush, X } from "lucide-react";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -17,6 +18,28 @@ interface NonogramPuzzle {
 }
 
 const PUZZLES: NonogramPuzzle[] = [
+  {
+    name: "Noel Ağacı",
+    icon: "🎄",
+    grid: [
+      [0, 0, 1, 0, 0],
+      [0, 1, 1, 1, 0],
+      [1, 1, 1, 1, 1],
+      [0, 1, 1, 1, 0],
+      [0, 0, 1, 0, 0],
+    ],
+  },
+  {
+    name: "Hediye Kutusu",
+    icon: "🎁",
+    grid: [
+      [0, 1, 0, 1, 0],
+      [1, 1, 1, 1, 1],
+      [1, 0, 1, 0, 1],
+      [1, 1, 1, 1, 1],
+      [1, 0, 1, 0, 1],
+    ],
+  },
   {
     name: "Kalp",
     icon: "❤️",
@@ -120,6 +143,7 @@ export default function NonogramView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [puzzleIdx, setPuzzleIdx] = useState(0);
   const [marks, setMarks] = useState<(0 | 1 | 2)[][]>(() => emptyMarkGrid());
   const [tool, setTool] = useState<"fill" | "cross">("fill");
@@ -300,13 +324,15 @@ export default function NonogramView({
                     onClick={() => void handleCellClick(r, c)}
                     className={`flex h-12 sm:h-14 items-center justify-center rounded-xl border-2 text-lg font-black transition active:scale-90 cursor-pointer ${
                       st === 1
-                        ? "border-fuchsia-300 bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white shadow-[0_0_12px_rgba(217,70,239,0.55)]"
+                        ? christmasEnabled
+                          ? "border-amber-200 bg-gradient-to-br from-rose-500 via-red-600 to-emerald-600 text-white shadow-[0_0_14px_rgba(244,63,94,0.55)]"
+                          : "border-fuchsia-300 bg-gradient-to-br from-fuchsia-500 to-purple-600 text-white shadow-[0_0_12px_rgba(217,70,239,0.55)]"
                         : st === 2
                         ? "border-white/10 bg-slate-950/80 text-rose-400"
                         : "border-white/15 bg-slate-800/80 hover:bg-slate-700"
                     }`}
                   >
-                    {st === 2 ? "×" : ""}
+                    {st === 2 ? "×" : st === 1 && christmasEnabled ? "❄️" : ""}
                   </button>
                 );
               })}

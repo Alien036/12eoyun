@@ -1,6 +1,7 @@
 "use client";
 
 import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
@@ -506,6 +507,7 @@ export default function ChainReactionView({
     eliminated: allPlayedOnce && eliminatedSlots.includes(idx),
   }));
 
+  const { christmasEnabled } = useChristmasTheme();
   const activeSeat = seats[turnIndex] ?? seats[0];
   const activeTheme =
     SMARTBOARD_SLOTS[activeSeat.slotIndex % SMARTBOARD_SLOTS.length];
@@ -513,15 +515,21 @@ export default function ChainReactionView({
   return (
     <SmartboardFrame
       gameKey="chainReaction"
-      gameTitle="Chain Reaction • Zincirleme Patlama"
-      gameIcon="⚛️"
+      gameTitle={
+        christmasEnabled
+          ? "Kartopu Patlaması • Noel Zinciri"
+          : "Chain Reaction • Zincirleme Patlama"
+      }
+      gameIcon={christmasEnabled ? "❄️" : "⚛️"}
       modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • 10x6 Yatay Izgara`}
       playersHud={playersHud}
       activeSlotIndex={activeSeat.slotIndex}
       isAnimating={isAnimating}
       statusBannerText={
         waveBanner ||
-        "Boş kareye veya kendi rengindeki kareye tek parmakla dokun!"
+        (christmasEnabled
+          ? "Buzlu karelere kartopu ekle; kritik kütleye ulaşınca kar fırtınası patlat!"
+          : "Boş kareye veya kendi rengindeki kareye tek parmakla dokun!")
       }
       finalStandings={finalStandings}
       onBackToHub={onBackToHub}
@@ -574,9 +582,13 @@ export default function ChainReactionView({
                   }}
                   className={`relative flex min-h-[52px] min-w-[52px] items-center justify-center rounded-2xl border transition-colors overflow-hidden select-none ${
                     isExploding
-                      ? "border-white bg-white/30 scale-95"
+                      ? "border-white bg-sky-200/40 scale-95"
                       : cellTheme
-                      ? "bg-slate-900/90"
+                      ? christmasEnabled
+                        ? "bg-sky-950/75"
+                        : "bg-slate-900/90"
+                      : christmasEnabled
+                      ? "border-sky-200/20 bg-sky-950/35 hover:border-sky-200/45"
                       : "border-white/10 bg-slate-900/55 hover:border-white/25"
                   } ${canTap ? "cursor-pointer" : "cursor-default"}`}
                   style={{
@@ -641,13 +653,26 @@ export default function ChainReactionView({
                           return (
                             <span
                               key={orbIdx}
-                              className="absolute h-5 w-5 sm:h-6 sm:w-6 rounded-full"
+                              className="absolute flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full"
                               style={{
                                 transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
-                                background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${cellTheme.lightHex} 24%, ${cellTheme.hex} 62%, ${cellTheme.darkHex} 100%)`,
-                                boxShadow: `0 0 12px ${cellTheme.hex}`,
+                                background: christmasEnabled
+                                  ? `radial-gradient(circle at 30% 26%, #ffffff 0%, #f0f9ff 48%, ${cellTheme.lightHex} 78%, ${cellTheme.hex} 100%)`
+                                  : `radial-gradient(circle at 32% 28%, #ffffff 0%, ${cellTheme.lightHex} 24%, ${cellTheme.hex} 62%, ${cellTheme.darkHex} 100%)`,
+                                boxShadow: christmasEnabled
+                                  ? `0 0 12px rgba(255,255,255,0.85), 0 0 16px ${cellTheme.hex}`
+                                  : `0 0 12px ${cellTheme.hex}`,
+                                border: christmasEnabled
+                                  ? `1.5px solid ${cellTheme.hex}`
+                                  : undefined,
                               }}
-                            />
+                            >
+                              {christmasEnabled && (
+                                <span className="text-[9px] leading-none opacity-85 select-none">
+                                  ❄️
+                                </span>
+                              )}
+                            </span>
                           );
                         }
                       )}

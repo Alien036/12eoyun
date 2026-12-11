@@ -1,6 +1,7 @@
 "use client";
 
 import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
@@ -608,6 +609,7 @@ export default function LudoView({
     return () => window.clearTimeout(timer);
   }, [phase, turnIndex, finalStandings, seats, handleRollDice]);
 
+  const { christmasEnabled } = useChristmasTheme();
   const activeSeat = seats[turnIndex] ?? seats[0];
   const activeTheme =
     SMARTBOARD_SLOTS[activeSeat.slotIndex % SMARTBOARD_SLOTS.length];
@@ -666,10 +668,15 @@ export default function LudoView({
           continue;
         }
 
-        let cellStyle: React.CSSProperties = {
-          backgroundColor: "#F8FAFC",
-          borderColor: "#CBD5E1",
-        };
+        let cellStyle: React.CSSProperties = christmasEnabled
+          ? {
+              backgroundColor: "#EDF7FF",
+              borderColor: "#93C5FD",
+            }
+          : {
+              backgroundColor: "#F8FAFC",
+              borderColor: "#CBD5E1",
+            };
         let iconContent: React.ReactNode = null;
 
         if (laneOwner !== undefined) {

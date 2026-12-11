@@ -12,6 +12,7 @@ import confetti from "canvas-confetti";
 import { Flame, Crown, RotateCcw, ArrowLeft, Trophy } from "lucide-react";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import {
   BLOCK_THEMES,
   generateTraySet,
@@ -91,6 +92,7 @@ export default function BlockBlastView({
   onRequestNewGameWithGate,
   onComboEnergyChange,
 }: BlockBlastViewProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [board, setBoard] = useState<BoardGrid>(() => createEmptyBoard());
   const [tray, setTray] = useState<(TrayPiece | null)[]>(() =>
     generateTraySet()
@@ -644,7 +646,7 @@ export default function BlockBlastView({
             </motion.div>
           ) : (
             <span className="text-[11px] font-bold text-cyan-300">
-              🧱 Block Blast
+              {christmasEnabled ? "🎄 Noel Block Blast ❄️" : "🧱 Block Blast"}
             </span>
           )}
           {combo >= 1 && graceMoves > 0 && (
@@ -683,7 +685,11 @@ export default function BlockBlastView({
         <div
           ref={boardRef}
           style={{ padding: `${BOARD_PADDING_PX}px` }}
-          className="relative w-full max-w-[min(92vw,48dvh,400px)] aspect-square rounded-2xl border border-indigo-400/30 bg-slate-950/95 shadow-[0_0_45px_rgba(15,23,42,0.95)]"
+          className={`relative w-full max-w-[min(92vw,48dvh,400px)] aspect-square rounded-2xl border shadow-[0_0_45px_rgba(15,23,42,0.95)] ${
+            christmasEnabled
+              ? "border-amber-300/55 bg-gradient-to-br from-[#230b17]/95 via-[#071c1b]/95 to-slate-950/95 shadow-[0_0_38px_rgba(244,63,94,0.28)]"
+              : "border-indigo-400/30 bg-slate-950/95"
+          }`}
         >
           <div
             style={{ gap: `${GRID_GAP_PX}px` }}

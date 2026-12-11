@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import { Undo2 } from "lucide-react";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -54,6 +55,7 @@ export default function WaterSortView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [level, setLevel] = useState(1);
   const [tubes, setTubes] = useState<number[][]>(() => generateWaterLevel(1));
   const [history, setHistory] = useState<number[][][]>([]);
@@ -229,7 +231,7 @@ export default function WaterSortView({
               ))}
               {solved && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
-                  ✓
+                  {christmasEnabled ? "🎄" : "✓"}
                 </span>
               )}
             </button>

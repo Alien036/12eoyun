@@ -4,6 +4,7 @@ import React, { useState, useCallback, useRef } from "react";
 import confetti from "canvas-confetti";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -55,6 +56,7 @@ export default function LightsOutView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [level, setLevel] = useState(1);
   const [grid, setGrid] = useState<boolean[][]>(() => generateLevel(1));
   const [moves, setMoves] = useState(0);
@@ -153,11 +155,15 @@ export default function LightsOutView({
               onClick={() => void handleTap(r, c)}
               className={`flex items-center justify-center rounded-2xl border-2 text-xl sm:text-2xl transition-all duration-150 active:scale-90 cursor-pointer ${
                 lit
-                  ? "border-yellow-200 bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-slate-950 shadow-[0_0_22px_rgba(251,191,36,0.75)]"
+                  ? christmasEnabled
+                    ? "border-amber-200 bg-gradient-to-br from-rose-500 via-amber-400 to-emerald-500 text-white shadow-[0_0_24px_rgba(251,191,36,0.85)]"
+                    : "border-yellow-200 bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-slate-950 shadow-[0_0_22px_rgba(251,191,36,0.75)]"
+                  : christmasEnabled
+                  ? "border-emerald-400/20 bg-emerald-950/60 text-emerald-700 hover:border-amber-300/40"
                   : "border-white/10 bg-slate-950/85 text-slate-700 hover:border-white/25"
               }`}
             >
-              {lit ? "💡" : "·"}
+              {lit ? (christmasEnabled ? "🌟" : "💡") : christmasEnabled ? "❄️" : "·"}
             </button>
           ))
         )}

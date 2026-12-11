@@ -1,6 +1,7 @@
 "use client";
 
 import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
@@ -573,6 +574,7 @@ export default function DotsSosView({
     handlePlaceSosLetter,
   ]);
 
+  const { christmasEnabled } = useChristmasTheme();
   const activeSeat = seats[turnIndex] ?? seats[0];
   const activeTheme =
     SMARTBOARD_SLOTS[activeSeat.slotIndex % SMARTBOARD_SLOTS.length];
@@ -591,10 +593,14 @@ export default function DotsSosView({
       gameKey="dotsSos"
       gameTitle={
         subMode === "dots"
-          ? "Neon Kare Kapmaca (Dots & Boxes)"
+          ? christmasEnabled
+            ? "Noel Kare Kapmaca • Buz Çizgisi"
+            : "Neon Kare Kapmaca (Dots & Boxes)"
+          : christmasEnabled
+          ? "Noel SOS Lazer Arenası"
           : "SOS Lazer Arenası"
       }
-      gameIcon="✨"
+      gameIcon={christmasEnabled ? "🎄" : "✨"}
       modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • ${
         subMode === "dots" ? "Kareyi Mühürleyen Ekstra Oynar" : "SOS Yapan Ekstra Oynar"
       }`}

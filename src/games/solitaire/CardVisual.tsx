@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { formatRank, isRedSuit, type Suit } from "./klondike";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 export function SuitSvg({
   suit,
@@ -113,6 +114,23 @@ function RoyalCourtEmblem({
 }
 
 export function CardBackPattern() {
+  const { christmasEnabled } = useChristmasTheme();
+  if (christmasEnabled) {
+    return (
+      <div className="h-full w-full rounded-xl bg-gradient-to-br from-rose-700 via-red-800 to-emerald-950 p-[3px] shadow-md border border-amber-300/60">
+        <div
+          className="h-full w-full rounded-[9px] border border-amber-300/50 flex items-center justify-center"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(255,255,255,0.28) 1px, transparent 1px)",
+            backgroundSize: "8px 8px",
+          }}
+        >
+          <span className="text-sm sm:text-base drop-shadow">🎄</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="h-full w-full rounded-xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-[3px] shadow-md border border-indigo-300/40">
       <div

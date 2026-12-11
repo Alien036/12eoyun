@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import { Flag, Pickaxe } from "lucide-react";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -78,6 +79,7 @@ export default function MinesweeperView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [board, setBoard] = useState<Cell[][]>(() => createEmptyBoard());
   const [started, setStarted] = useState(false);
   const [flagMode, setFlagMode] = useState(false);
@@ -293,7 +295,7 @@ export default function MinesweeperView({
             >
               {cell.revealed ? (
                 cell.mine ? (
-                  "💣"
+                  christmasEnabled ? "🎁" : "💣"
                 ) : cell.adjacent > 0 ? (
                   <span className={NUM_COLORS[cell.adjacent]}>
                     {cell.adjacent}
@@ -302,7 +304,7 @@ export default function MinesweeperView({
                   ""
                 )
               ) : cell.flagged ? (
-                "🚩"
+                christmasEnabled ? "🎄" : "🚩"
               ) : (
                 ""
               )}

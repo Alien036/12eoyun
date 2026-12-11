@@ -19,6 +19,7 @@ import {
   Gauge,
 } from "lucide-react";
 import { usePerformance } from "@/lib/performance";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SettingsModal from "./SettingsModal";
 import {
   ALL_GAME_KEYS,
@@ -573,8 +574,8 @@ export default function ArcadeHub() {
   );
   const [muted, setMuted] = useState(false);
 
-  // Noel & Yılbaşı Teması + Arka Plan Müziği (Last Christmas slightly slowed + reverb)
-  const [christmasEnabled, setChristmasEnabled] = useState(true);
+  // Noel & Yılbaşı Teması + Arka Plan Müziği (Global Context ile tüm 34 oyuna senkron)
+  const { christmasEnabled, toggleChristmas } = useChristmasTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { settings: perfSettings } = usePerformance();
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -660,8 +661,8 @@ export default function ArcadeHub() {
 
   const handleToggleChristmas = useCallback(() => {
     sound.playClick();
-    setChristmasEnabled((prev) => !prev);
-  }, []);
+    toggleChristmas();
+  }, [toggleChristmas]);
 
   useEffect(() => {
     setMuted(sound.isMuted());

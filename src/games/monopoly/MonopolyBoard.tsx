@@ -1,5 +1,7 @@
 "use client";
 
+import { useChristmasTheme } from "@/lib/christmasTheme";
+
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -110,6 +112,7 @@ export default function MonopolyBoard({
   statusBanner,
   onSelectTile,
 }: MonopolyBoardProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const isDoubles = dice[0] === dice[1];
 
   return (
@@ -153,13 +156,17 @@ export default function MonopolyBoard({
           );
         })}
 
-        {/* TAHTANIN ORTASINDAKİ KLASİK NANE YEŞİLİ (#CDE6D0) MASA OYUNU MERKEZ ALANI */}
+        {/* TAHTANIN ORTASINDAKİ KLASİK NANE YEŞİLİ (#CDE6D0) VEYA NOEL KARLI MERKEZ ALAN */}
         <div
           style={{
             gridRow: "2 / 11",
             gridColumn: "2 / 11",
           }}
-          className="relative flex flex-col justify-between overflow-hidden bg-[#CDE6D0] p-3 sm:p-4 border-2 border-slate-900"
+          className={`relative flex flex-col justify-between overflow-hidden p-3 sm:p-4 border-2 border-slate-900 ${
+            christmasEnabled
+              ? "bg-gradient-to-br from-[#E0F2FE] via-[#F0FDF4] to-[#FFE4E6]"
+              : "bg-[#CDE6D0]"
+          }`}
         >
           {/* Klasik Masa Oyunu İç Çerçeve Çizgisi */}
           <div className="pointer-events-none absolute inset-2.5 rounded-xl border-2 border-slate-900/25" />
@@ -195,7 +202,7 @@ export default function MonopolyBoard({
                 </div>
               </div>
               <div className="mt-1.5 rounded-full border-2 border-slate-900 bg-amber-300 px-3.5 py-0.5 font-monopoly-title text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_3px_0_#0f172a]">
-                🎩 12-E İSTANBUL 🎩
+                {christmasEnabled ? "🎄 12-E NOEL İSTANBUL ❄️" : "🎩 12-E İSTANBUL 🎩"}
               </div>
             </div>
           </div>

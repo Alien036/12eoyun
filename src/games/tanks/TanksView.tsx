@@ -5,6 +5,7 @@ import {
   getEffectiveBotDifficulty,
   getSeatBotDifficulty,
 } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import confetti from "canvas-confetti";
@@ -107,6 +108,10 @@ export default function TanksView({
   onRequestNewGameWithGate,
   onComboEnergyChange,
 }: TanksViewProps) {
+  const { christmasEnabled } = useChristmasTheme();
+  const christmasRef = useRef(christmasEnabled);
+  christmasRef.current = christmasEnabled;
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const terrainRef = useRef<Float32Array>(generateTerrainHeightmap());
 
@@ -543,29 +548,57 @@ export default function TanksView({
 
       // 4. SAHNEYİ ÇİZ (16:9 Siber Arazi + Tanklar + Kesikli Yörünge)
       if (ctx) {
+        const isXmas = christmasRef.current;
         ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-        // Arka plan siber ızgara
-        ctx.strokeStyle = "rgba(99, 102, 241, 0.08)";
-        ctx.lineWidth = 1;
-        for (let gx = 0; gx < CANVAS_W; gx += 60) {
-          ctx.beginPath();
-          ctx.moveTo(gx, 0);
-          ctx.lineTo(gx, CANVAS_H);
-          ctx.stroke();
-        }
-        for (let gy = 0; gy < CANVAS_H; gy += 60) {
-          ctx.beginPath();
-          ctx.moveTo(0, gy);
-          ctx.lineTo(CANVAS_W, gy);
-          ctx.stroke();
+        if (isXmas) {
+          // Kış Gece Gökyüzü + Yavaşça Yağan Kar Taneleri
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+          skyGrad.addColorStop(0, "rgba(15, 23, 42, 0.92)");
+          skyGrad.addColorStop(0.6, "rgba(12, 42, 62, 0.85)");
+          skyGrad.addColorStop(1, "rgba(6, 24, 38, 0.95)");
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          const snowT = now * 0.035;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+          for (let s = 0; s < 38; s++) {
+            const sx = ((s * 97 + snowT * (0.7 + (s % 3) * 0.3) + wind * 8) % CANVAS_W + CANVAS_W) % CANVAS_W;
+            const sy = ((s * 53 + snowT * (1.1 + (s % 4) * 0.25)) % CANVAS_H + CANVAS_H) % CANVAS_H;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.5 + (s % 2), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // Arka plan siber ızgara
+          ctx.strokeStyle = "rgba(99, 102, 241, 0.08)";
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx < CANVAS_W; gx += 60) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, CANVAS_H);
+            ctx.stroke();
+          }
+          for (let gy = 0; gy < CANVAS_H; gy += 60) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(CANVAS_W, gy);
+            ctx.stroke();
+          }
         }
 
-        // Parçalanabilir Arazi Dolgusu
+        // Parçalanabilir Arazi Dolgusu (Noel modunda karla kaplı buz dağları!)
         const grad = ctx.createLinearGradient(0, 200, 0, CANVAS_H);
-        grad.addColorStop(0, "rgba(30, 41, 59, 0.96)");
-        grad.addColorStop(0.4, "rgba(15, 23, 42, 0.98)");
-        grad.addColorStop(1, "rgba(2, 6, 23, 1)");
+        if (isXmas) {
+          grad.addColorStop(0, "rgba(224, 242, 254, 0.98)");
+          grad.addColorStop(0.22, "rgba(148, 197, 232, 0.95)");
+          grad.addColorStop(0.55, "rgba(30, 58, 95, 0.98)");
+          grad.addColorStop(1, "rgba(15, 23, 42, 1)");
+        } else {
+          grad.addColorStop(0, "rgba(30, 41, 59, 0.96)");
+          grad.addColorStop(0.4, "rgba(15, 23, 42, 0.98)");
+          grad.addColorStop(1, "rgba(2, 6, 23, 1)");
+        }
 
         ctx.beginPath();
         ctx.moveTo(0, CANVAS_H);
@@ -577,14 +610,14 @@ export default function TanksView({
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Arazi Üst Neon Sırt Çizgisi
+        // Arazi Üst Sırt Çizgisi (Noel'de kalın beyaz kar örtüsü)
         ctx.beginPath();
         for (let x = 0; x < CANVAS_W; x++) {
           if (x === 0) ctx.moveTo(x, terrain[x]);
           else ctx.lineTo(x, terrain[x]);
         }
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = isXmas ? "#ffffff" : "#38bdf8";
+        ctx.lineWidth = isXmas ? 5 : 3;
         ctx.stroke();
 
         // Aktif Tank İçin Kesikli Yörünge Önizlemesi (Trajectory Preview)
@@ -664,6 +697,22 @@ export default function TanksView({
           ctx.fillStyle = tTheme.hex;
           ctx.fill();
 
+          // Noel Modunda Tankın Üstünde Küçük Noel Baba Şapkası 🎅
+          if (isXmas) {
+            ctx.beginPath();
+            ctx.moveTo(-10, -22);
+            ctx.lineTo(10, -22);
+            ctx.lineTo(2, -35);
+            ctx.closePath();
+            ctx.fillStyle = "#e11d48";
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-11, -24, 22, 4);
+            ctx.beginPath();
+            ctx.arc(2, -36, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           // Üst Can Barı (100 HP) ve İsim Etiketi
           const barW = 54;
           const hpRatio = Math.max(0, t.hp) / 100;
@@ -701,13 +750,13 @@ export default function TanksView({
           ctx.lineWidth = 3;
           ctx.stroke();
 
-          // Mermi Çekirdeği
+          // Mermi Çekirdeği (Noel Modunda Parlayan Kartopu!)
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.weapon === "bouncer" ? 7 : 5.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, isXmas ? 7 : p.weapon === "bouncer" ? 7 : 5.5, 0, Math.PI * 2);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = pTheme.hex;
+          ctx.lineWidth = isXmas ? 2.5 : 3;
+          ctx.strokeStyle = isXmas ? "#bae6fd" : pTheme.hex;
           ctx.stroke();
         }
 

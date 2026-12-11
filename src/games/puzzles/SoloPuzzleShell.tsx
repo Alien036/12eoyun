@@ -12,6 +12,7 @@ import {
 import { HowToPlayButton } from "@/components/HowToPlayButton";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 export interface SoloPuzzleCommonProps {
   player: PlayerDoc;
@@ -54,14 +55,28 @@ export default function SoloPuzzleShell({
   onPlayAgain,
   children,
 }: SoloPuzzleShellProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const meta = GAME_LABELS[gameKey];
   const frame = FRAME_THEMES[player.frameColor] ?? FRAME_THEMES.cyan;
   const personalBest = Math.max(score, player.games?.[gameKey]?.highScore ?? 0);
 
   return (
-    <div className="relative flex h-full w-full max-w-3xl flex-col items-center justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-white/15 bg-slate-950/88 p-2 sm:p-4 shadow-2xl backdrop-blur-md select-none">
+    <div
+      className={`relative flex h-full w-full max-w-3xl flex-col items-center justify-between overflow-hidden rounded-2xl sm:rounded-3xl border p-2 sm:p-4 shadow-2xl backdrop-blur-md select-none ${
+        christmasEnabled
+          ? "border-amber-300/45 bg-gradient-to-b from-[#240b18]/95 via-[#091c1b]/95 to-[#060f19]/95 xmas-snow-bg shadow-[0_0_45px_rgba(244,63,94,0.28)]"
+          : "border-white/15 bg-slate-950/88"
+      }`}
+    >
+      {christmasEnabled && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 xmas-candy-stripe z-30" />
+      )}
       {/* Üst Bar */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 shrink-0">
+      <div
+        className={`flex w-full flex-wrap items-center justify-between gap-2 border-b pb-2 shrink-0 ${
+          christmasEnabled ? "border-amber-300/25" : "border-white/10"
+        }`}
+      >
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -75,11 +90,18 @@ export default function SoloPuzzleShell({
             <span className="hidden xs:inline">Lobi</span>
           </button>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/80 px-2.5 py-1.5">
+          <div
+            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 ${
+              christmasEnabled
+                ? "border-amber-300/40 bg-gradient-to-r from-rose-600/25 to-emerald-600/25"
+                : "border-white/10 bg-slate-900/80"
+            }`}
+          >
             <span className="text-base sm:text-lg">{meta.icon}</span>
             <span className="text-xs sm:text-sm font-black text-white">
               {meta.title}
             </span>
+            {christmasEnabled && <span className="text-xs">❄️</span>}
           </div>
 
           <HowToPlayButton gameKey={gameKey} variant="icon" />

@@ -108,6 +108,31 @@ body {
   will-change: transform;
 }
 
+/* Noel Modu Arka Plan & Şeker Kamışı Kenarlık Efektleri */
+html[data-christmas="on"] body {
+  background: radial-gradient(circle at 50% 0%, #2a0d1c 0%, #091a19 52%, #050a14 100%);
+}
+
+.xmas-candy-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(244, 63, 94, 0.22) 0px,
+    rgba(244, 63, 94, 0.22) 8px,
+    rgba(255, 255, 255, 0.14) 8px,
+    rgba(255, 255, 255, 0.14) 16px,
+    rgba(16, 185, 129, 0.22) 16px,
+    rgba(16, 185, 129, 0.22) 24px
+  );
+}
+
+.xmas-snow-bg {
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.18) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 75% 35%, rgba(186, 230, 253, 0.16) 2px, transparent 2px),
+    radial-gradient(circle at 45% 80%, rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px);
+  background-size: 90px 90px;
+}
+
 /* Performans / Düşük Çözünürlük Modu İyileştirmeleri */
 html[data-perf-blur="off"] * {
   backdrop-filter: none !important;

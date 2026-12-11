@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { PerformanceProvider } from "@/lib/performance";
+import { ChristmasThemeProvider } from "@/lib/christmasTheme";
 import BerkayWinOverlay from "@/components/BerkayWinOverlay";
 import "./globals.css";
 
@@ -49,8 +50,10 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         <PerformanceProvider>
-          {children}
-          <BerkayWinOverlay />
+          <ChristmasThemeProvider>
+            {children}
+            <BerkayWinOverlay />
+          </ChristmasThemeProvider>
         </PerformanceProvider>
       </body>
     </html>

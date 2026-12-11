@@ -24,6 +24,7 @@ import {
 import RollingScore from "./RollingScore";
 import PlayerAvatar from "./PlayerAvatar";
 import { getBotDifficultyConfig } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 export interface SmartboardPlayerHudState {
   seat: MultiplayerSeat;
@@ -64,6 +65,7 @@ export default function SmartboardFrame({
   bottomBarContent,
   children,
 }: SmartboardFrameProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const activeSlotTheme =
     SMARTBOARD_SLOTS[activeSlotIndex % SMARTBOARD_SLOTS.length];
   const activeEntry =
@@ -83,14 +85,38 @@ export default function SmartboardFrame({
 
   return (
     <div
-      className={`relative flex h-full w-full max-w-[1560px] flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border-2 bg-slate-950/90 p-1.5 sm:p-3 transition-shadow duration-300 select-none touch-pan-y lg:touch-none ${activeSlotTheme.frameGlowClass}`}
+      className={`relative flex h-full w-full max-w-[1560px] flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border-2 p-1.5 sm:p-3 transition-shadow duration-300 select-none touch-pan-y lg:touch-none ${
+        christmasEnabled
+          ? "bg-gradient-to-br from-[#1f0a16]/95 via-[#07191c]/95 to-[#061411]/95 xmas-snow-bg border-amber-300/60 shadow-[0_0_45px_rgba(244,63,94,0.32),inset_0_0_32px_rgba(16,185,129,0.18)]"
+          : `bg-slate-950/90 ${activeSlotTheme.frameGlowClass}`
+      }`}
     >
+      {/* Noel Üst Şeker Kamışı Süs Şeridi */}
+      {christmasEnabled && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 xmas-candy-stripe z-30" />
+      )}
+
       {/* ÜST KOMPAKT DURUM & DEV SIRA GÖSTERGESİ (Mobil / Tablet / PC) */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0">
+      <div
+        className={`relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0 ${
+          christmasEnabled
+            ? "border-amber-300/35 bg-gradient-to-r from-rose-950/85 via-slate-900/90 to-emerald-950/85"
+            : "border-white/10 bg-slate-900/90"
+        }`}
+      >
         {/* Sol: Oyun Başlığı */}
         <div className="flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 border border-white/10 text-xl">
+          <span
+            className={`relative flex h-10 w-10 items-center justify-center rounded-xl border text-xl ${
+              christmasEnabled
+                ? "bg-gradient-to-br from-rose-600/40 to-emerald-700/40 border-amber-300/50 shadow-[0_0_14px_rgba(251,191,36,0.3)]"
+                : "bg-slate-950 border-white/10"
+            }`}
+          >
             {gameIcon}
+            {christmasEnabled && (
+              <span className="absolute -top-1.5 -right-1.5 text-[11px]">🎄</span>
+            )}
           </span>
           <div>
             <div className="text-xs sm:text-sm font-black text-white leading-tight">
@@ -205,7 +231,13 @@ export default function SmartboardFrame({
       </div>
 
       {/* ALT-YAN ERİŞİLEBİLİR KONTROL BARI (Mobil, Tablet & Akıllı Tahta) */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0">
+      <div
+        className={`relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0 ${
+          christmasEnabled
+            ? "border-emerald-400/30 bg-gradient-to-r from-emerald-950/85 via-slate-900/90 to-rose-950/85"
+            : "border-white/10 bg-slate-900/90"
+        }`}
+      >
         <button
           type="button"
           onClick={onBackToHub}

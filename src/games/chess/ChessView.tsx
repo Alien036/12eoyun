@@ -33,6 +33,7 @@ import {
   BOT_DIFFICULTY_ORDER,
   getBotScoreMultiplier,
 } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 interface ChessViewProps {
   mode: "solo" | "duel";
@@ -88,6 +89,7 @@ export default function ChessView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: ChessViewProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [started, setStarted] = useState(false);
   const [botDiff, setBotDiff] = useState<BotDifficulty>(
     initialBotDifficulty ?? "medium"
@@ -676,7 +678,13 @@ export default function ChessView({
 
       {/* 8x8 Klasik Ahşap/Krem Turnuva Satranç Tahtası (cburnett SVG + 180ms Spring Glide + Knight Arc + Capture Dust) */}
       <div className="my-1 flex flex-1 w-full items-center justify-center min-h-0">
-        <div className="grid w-full max-w-[min(92vw,52dvh,420px)] aspect-square grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[6px] border-[#5C3A21] bg-[#452712] shadow-[0_18px_48px_rgba(0,0,0,0.78),0_0_0_2px_rgba(245,158,11,0.45)]">
+        <div
+          className={`grid w-full max-w-[min(92vw,52dvh,420px)] aspect-square grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[6px] shadow-[0_18px_48px_rgba(0,0,0,0.78),0_0_0_2px_rgba(245,158,11,0.45)] ${
+            christmasEnabled
+              ? "border-[#881337] bg-[#14532d]"
+              : "border-[#5C3A21] bg-[#452712]"
+          }`}
+        >
           {boardMatrix.map((rowArr, rIdx) =>
             rowArr.map((piece, cIdx) => {
               const sq = `${FILES[cIdx]}${8 - rIdx}` as Square;
@@ -725,7 +733,11 @@ export default function ChessView({
                         ? "bg-[#F7EC74]"
                         : "bg-[#DAC34B]"
                       : isLight
-                      ? "bg-[#FDF6E2]"
+                      ? christmasEnabled
+                        ? "bg-[#EFF8FF]"
+                        : "bg-[#FDF6E2]"
+                      : christmasEnabled
+                      ? "bg-[#1E5B43]"
                       : "bg-[#B58863]"
                   }`}
                 >

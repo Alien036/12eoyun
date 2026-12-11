@@ -28,6 +28,7 @@ import {
 import { sound } from "@/lib/sound";
 import RollingScore from "@/components/ui/RollingScore";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 interface BilliardsViewProps {
   mode: "solo" | "duel";
@@ -59,6 +60,10 @@ export default function BilliardsView({
   onRequestNewGameWithGate,
   onComboEnergyChange,
 }: BilliardsViewProps) {
+  const { christmasEnabled } = useChristmasTheme();
+  const christmasRef = useRef(christmasEnabled);
+  christmasRef.current = christmasEnabled;
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ballsRef = useRef<Ball[]>(createInitialRack());
   const sinkingBallsRef = useRef<SinkingBallAnim[]>([]);
@@ -569,11 +574,18 @@ export default function BilliardsView({
       if (canvas && ctx) {
         ctx.clearRect(0, 0, TABLE_W, TABLE_H);
 
-        // 1. Cilalı Ceviz / Maun Kasa Kenarı
+        // 1. Cilalı Ceviz / Noel Kadife Kırmızı Kasa Kenarı
+        const isXmas = christmasRef.current;
         const railGrad = ctx.createLinearGradient(0, 0, TABLE_W, TABLE_H);
-        railGrad.addColorStop(0, "#3b1d11");
-        railGrad.addColorStop(0.5, "#5c2d16");
-        railGrad.addColorStop(1, "#29140b");
+        if (isXmas) {
+          railGrad.addColorStop(0, "#7f1d1d");
+          railGrad.addColorStop(0.5, "#9f1239");
+          railGrad.addColorStop(1, "#450a0a");
+        } else {
+          railGrad.addColorStop(0, "#3b1d11");
+          railGrad.addColorStop(0.5, "#5c2d16");
+          railGrad.addColorStop(1, "#29140b");
+        }
         ctx.fillStyle = railGrad;
         ctx.beginPath();
         ctx.roundRect(0, 0, TABLE_W, TABLE_H, 22);

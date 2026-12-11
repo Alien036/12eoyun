@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import { Play } from "lucide-react";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -72,6 +73,7 @@ export default function SimonSaysView({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [sequence, setSequence] = useState<number[]>([]);
   const [phase, setPhase] = useState<"idle" | "showing" | "input" | "over">("idle");
   const [litPad, setLitPad] = useState<number | null>(null);
@@ -223,7 +225,11 @@ export default function SimonSaysView({
                 isLit ? pad.lit : pad.idle
               }`}
             >
-              <span className="text-2xl mb-1">🎵</span>
+              <span className="text-2xl mb-1">
+                {christmasEnabled
+                  ? ["🎄", "🎅", "⭐", "❄️"][pad.id]
+                  : "🎵"}
+              </span>
               <span>{pad.label}</span>
             </button>
           );

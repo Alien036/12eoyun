@@ -17,6 +17,7 @@ import {
 import { TABLETOP_PALETTES } from "./tabletopHelpers";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import { getBotDifficultyConfig } from "@/lib/aiDifficulty";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 
 export interface TabletopHudPlayer {
   seat: MultiplayerSeat;
@@ -71,6 +72,7 @@ export function TabletopGameShell({
   rightWidthClass = "w-72 xl:w-80",
 }: TabletopGameShellProps) {
   const [muted, setMuted] = React.useState(sound.isMuted());
+  const { christmasEnabled } = useChristmasTheme();
 
   React.useEffect(() => {
     if (!finalStandings) return;
@@ -94,15 +96,24 @@ export function TabletopGameShell({
 
   return (
     <div
-      className="font-monopoly-body relative flex h-dvh w-full flex-col overflow-hidden select-none touch-pan-y bg-[#EFE6D2] text-slate-900"
+      className={`font-monopoly-body relative flex h-dvh w-full flex-col overflow-hidden select-none touch-pan-y text-slate-900 ${
+        christmasEnabled ? "bg-[#E6F1FA]" : "bg-[#EFE6D2]"
+      }`}
       style={{
-        backgroundImage:
-          "radial-gradient(rgba(15,23,42,0.06) 1.2px, transparent 1.2px)",
+        backgroundImage: christmasEnabled
+          ? "radial-gradient(rgba(14,116,144,0.12) 1.4px, transparent 1.4px)"
+          : "radial-gradient(rgba(15,23,42,0.06) 1.2px, transparent 1.2px)",
         backgroundSize: "18px 18px",
       }}
     >
-      {/* ÜST KOMPAKT BAR (Mobil / Tablet / PC uyumlu) */}
-      <header className="z-20 flex min-h-12 sm:min-h-14 shrink-0 flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-b-4 border-slate-900 bg-[#FFFDF7] px-2 sm:px-3 py-1.5 shadow-sm">
+      {/* ÜST KOMPAKT BAR (Mobil / Tablet / PC uyumlu + Noel Şömine Süslemesi) */}
+      <header
+        className={`z-20 flex min-h-12 sm:min-h-14 shrink-0 flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-b-4 px-2 sm:px-3 py-1.5 shadow-sm ${
+          christmasEnabled
+            ? "border-rose-900 bg-gradient-to-r from-[#FFF5F5] via-[#FFFDF7] to-[#ECFDF5]"
+            : "border-slate-900 bg-[#FFFDF7]"
+        }`}
+      >
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <button
             type="button"
@@ -116,11 +127,20 @@ export function TabletopGameShell({
             <span className="hidden xs:inline">Menü</span>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 border-slate-900 bg-[#FBF6E9] px-2 sm:px-3 py-1 min-w-0">
+          <div
+            className={`flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 px-2 sm:px-3 py-1 min-w-0 ${
+              christmasEnabled
+                ? "border-rose-800 bg-gradient-to-r from-rose-100 to-emerald-100"
+                : "border-slate-900 bg-[#FBF6E9]"
+            }`}
+          >
             <span className="text-base sm:text-xl shrink-0">{icon}</span>
             <h1 className="font-monopoly-title truncate text-sm sm:text-lg font-bold tracking-tight text-slate-900">
               {title}
             </h1>
+            {christmasEnabled && (
+              <span className="hidden sm:inline text-sm shrink-0">🎄</span>
+            )}
             {subtitle && (
               <span className="hidden rounded-lg bg-slate-900/10 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 md:inline-block shrink-0">
                 {subtitle}
@@ -259,7 +279,13 @@ export function TabletopGameShell({
         </aside>
 
         {/* ORTA ALAN: OYUN TAHTASI */}
-        <main className="relative flex min-h-[340px] sm:min-h-[440px] lg:min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-auto lg:overflow-hidden rounded-2xl sm:rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-2 sm:p-2.5 shadow-[0_6px_0_#0f172a] lg:shadow-[0_8px_0_#0f172a]">
+        <main
+          className={`relative flex min-h-[340px] sm:min-h-[440px] lg:min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-auto lg:overflow-hidden rounded-2xl sm:rounded-3xl border-4 p-2 sm:p-2.5 shadow-[0_6px_0_#0f172a] lg:shadow-[0_8px_0_#0f172a] ${
+            christmasEnabled
+              ? "border-emerald-900 bg-gradient-to-br from-[#F8FBFF] via-[#FFFDF7] to-[#F0FDF4]"
+              : "border-slate-900 bg-[#FFFDF7]"
+          }`}
+        >
           {centerContent}
 
           {/* Hamle / Bot Açıklama Bandı (Alt orta — üst tahta kontrollerini kapatmaz) */}

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import confetti from "canvas-confetti";
 import { clampGameScore, recordSoloGameResult } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import SoloPuzzleShell, {
   type PuzzleResultOverlay,
   type SoloPuzzleCommonProps,
@@ -49,6 +50,7 @@ export default function Sliding15View({
   onBackToHub,
   onRequestNewGameWithGate,
 }: SoloPuzzleCommonProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [tiles, setTiles] = useState<number[]>(() => createSolvableBoard());
   const [moves, setMoves] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -156,6 +158,8 @@ export default function Sliding15View({
                   ? "border-dashed border-white/10 bg-slate-950/60 cursor-default"
                   : isInPlace
                   ? "border-emerald-400/70 bg-gradient-to-br from-emerald-500/35 to-teal-700/50 text-emerald-100 shadow-[0_0_14px_rgba(16,185,129,0.3)] cursor-pointer"
+                  : christmasEnabled
+                  ? "border-rose-400/50 bg-gradient-to-br from-rose-600/35 via-red-800/40 to-sky-900/45 text-white hover:border-amber-300 cursor-pointer"
                   : "border-sky-400/45 bg-gradient-to-br from-sky-500/25 to-indigo-700/45 text-white hover:border-sky-300 cursor-pointer"
               }`}
             >

@@ -22,6 +22,7 @@ import {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import { useChristmasTheme } from "@/lib/christmasTheme";
 import {
   getActiveMercyLevel,
   getBotDifficultyConfig,
@@ -169,6 +170,7 @@ export default function WireRouletteView({
   onRequestNewGameWithGate,
   onComboEnergyChange,
 }: WireRouletteViewProps) {
+  const { christmasEnabled } = useChristmasTheme();
   const [roundNum, setRoundNum] = useState<number>(1);
   const [p1Hp, setP1Hp] = useState<number>(4);
   const [p2Hp, setP2Hp] = useState<number>(4);
@@ -762,8 +764,16 @@ export default function WireRouletteView({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-yellow-400/40 bg-yellow-500/15 px-3 py-1 text-xs font-black text-yellow-300">
-            ⚡ YÜKSEK GERİLİM: KABLO RULETİ • KUTU #{roundNum}
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-black ${
+              christmasEnabled
+                ? "border-rose-400/50 bg-gradient-to-r from-rose-600/25 to-emerald-600/25 text-amber-200"
+                : "border-yellow-400/40 bg-yellow-500/15 text-yellow-300"
+            }`}
+          >
+            {christmasEnabled
+              ? `🎄 NOEL IŞIK PANOSU: KABLO RULETİ • KUTU #${roundNum}`
+              : `⚡ YÜKSEK GERİLİM: KABLO RULETİ • KUTU #${roundNum}`}
           </span>
           {mode === "solo" && (() => {
             const dCfg = getBotDifficultyConfig(botDifficulty);
