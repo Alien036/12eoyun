@@ -1,6 +1,11 @@
 import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
+import {
+  getActiveMercyLevel,
+  getEffectiveBotDifficulty,
+  type BotDifficulty,
+} from "@/lib/aiDifficulty";
 
-export type BotDifficulty = "easy" | "medium" | "hard";
+export type { BotDifficulty };
 
 const PIECE_VALUES: Record<PieceSymbol, number> = {
   p: 100,
@@ -173,7 +178,7 @@ function minimaxAlphaBeta(
   }
 }
 
-// Bot hamlesi seçici (Siyah oynar)
+// Bot hamlesi seçici (Siyah oynar) — Gizli adaptif zorluk (comeback) destekli
 export function chooseBotMove(
   fen: string,
   difficulty: BotDifficulty
@@ -182,20 +187,22 @@ export function chooseBotMove(
   const legal = game.moves({ verbose: true });
   if (legal.length === 0) return null;
 
-  // Kolay: %55 rastgele, %45 tek derinlik açgözlü hamle
-  if (difficulty === "easy") {
-    if (Math.random() < 0.55) {
-      const rnd = legal[Math.floor(Math.random() * legal.length)];
-      return { from: rnd.from, to: rnd.to, promotion: rnd.promotion };
-    }
+  const mercy = getActiveMercyLevel();
+  const eff = getEffectiveBotDifficulty(difficulty);
+
+  // Kolay (veya üst üste kayıp sonrası): daha sık rahat/hatalı hamle yaparak oyuncuya fırsat verir
+  const randomMoveChance =
+    mercy >= 2 ? 0.78 : eff === "easy" ? 0.68 : eff === "medium" && mercy === 1 ? 0.35 : 0;
+  if (randomMoveChance > 0 && Math.random() < randomMoveChance) {
+    const rnd = legal[Math.floor(Math.random() * legal.length)];
+    return { from: rnd.from, to: rnd.to, promotion: rnd.promotion || "q" };
   }
 
-  const depth = difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3;
+  const depth = eff === "easy" ? 1 : eff === "medium" ? (mercy >= 1 ? 1 : 2) : 2;
   const isWhite = game.turn() === "w";
   const ordered = orderMoves(legal);
 
-  let bestMove = ordered[0];
-  let bestEval = isWhite ? -Infinity : Infinity;
+  const scoredMoves: { move: Move; score: number }[] = [];
 
   for (const m of ordered) {
     game.move(m);
@@ -208,20 +215,41 @@ export function chooseBotMove(
     );
     game.undo();
 
-    // Eşit pozisyonlarda küçük varyasyon için mikro gürültü
-    const jitter = (Math.random() - 0.5) * 8;
-    const totalEv = ev + jitter;
+    const jitter = (Math.random() - 0.5) * 14;
+    const perspectiveScore = (isWhite ? ev : -ev) + jitter;
+    scoredMoves.push({ move: m, score: perspectiveScore });
+  }
 
-    if (isWhite ? totalEv > bestEval : totalEv < bestEval) {
-      bestEval = totalEv;
-      bestMove = m;
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  let chosen = scoredMoves[0].move;
+  if (scoredMoves.length > 1) {
+    if (eff === "medium") {
+      // Orta seviyede %50 ihtimalle 2.-4. en iyi hamleyi seçerek doğal ve yenilebilir bir oyun sunar
+      if (Math.random() < (mercy >= 1 ? 0.68 : 0.5)) {
+        const pool = scoredMoves.slice(1, Math.min(scoredMoves.length, 5));
+        chosen = pool[Math.floor(Math.random() * pool.length)].move;
+      }
+    } else if (eff === "hard") {
+      // Zor seviyede %22 ihtimalle 2. en iyi hamleyi seçer (çetin ama yenilebilir)
+      if (Math.random() < 0.22) {
+        const pool = scoredMoves.slice(1, Math.min(scoredMoves.length, 3));
+        chosen = pool[Math.floor(Math.random() * pool.length)].move;
+      }
+    } else {
+      // Easy: orta-alt dilimden hamle
+      const pool = scoredMoves.slice(
+        Math.min(scoredMoves.length - 1, 1),
+        Math.min(scoredMoves.length, 6)
+      );
+      chosen = pool[Math.floor(Math.random() * pool.length)].move;
     }
   }
 
   return {
-    from: bestMove.from,
-    to: bestMove.to,
-    promotion: bestMove.promotion || "q",
+    from: chosen.from,
+    to: chosen.to,
+    promotion: chosen.promotion || "q",
   };
 }
 

@@ -7,6 +7,7 @@ import { sound } from "@/lib/sound";
 import { TabletopGameShell } from "../shared/TabletopGameShell";
 import { TABLETOP_PALETTES, finalizeTabletopMatch } from "../shared/tabletopHelpers";
 import { TERRAIN_META, type DominoTile } from "./tiles";
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
 import {
   advanceKingdominoTurn,
   applyKingdominoDiscard,
@@ -152,7 +153,7 @@ export function KingdominoView({
     if (game.phase !== "place_and_pick" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const res = runKingdominoBotAction(game);
+      const res = runKingdominoBotAction(game, getSeatBotDifficulty(currentSeat));
       sound.playTabletopTilePlace();
       setPreviewAnchor(null);
       setGame(res.nextState);

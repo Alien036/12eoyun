@@ -7,6 +7,8 @@ import {
 
 export type MeepleFeature = "road" | "city" | "monastery";
 
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export interface PlacedTile {
   key: string; // "r,c"
   r: number;
@@ -483,7 +485,10 @@ export function advanceCarcassonneTurn(state: CarcassonneState): CarcassonneStat
   };
 }
 
-export function runCarcassonneBotAction(state: CarcassonneState): {
+export function runCarcassonneBotAction(
+  state: CarcassonneState,
+  difficulty: BotDifficulty = "medium"
+): {
   nextState: CarcassonneState;
   description: string;
 } {
@@ -504,24 +509,49 @@ export function runCarcassonneBotAction(state: CarcassonneState): {
     };
   }
 
-  const pick = options[Math.floor(Math.random() * options.length)];
-  const rotatedState = { ...state, rotation: pick.rot };
-  const placed = applyCarcassonnePlaceTile(rotatedState, pick.r, pick.c);
+  const pIdx = state.turnIndex;
+  const baseScore = state.scores[pIdx] ?? 0;
 
-  if (placed.phase === "place_meeple" && placed.lastPlacedKey) {
-    const mOpts = getAvailableMeepleFeatures(placed, placed.lastPlacedKey);
-    const chosen = mOpts[0] ?? null;
-    const done = finishMeepleStep(placed, chosen);
+  const scoredOptions = options.map((opt) => {
+    const rotated = { ...state, rotation: opt.rot };
+    const placed = applyCarcassonnePlaceTile(rotated, opt.r, opt.c);
+    let bestOutcome = placed;
+    let bestGain = (placed.scores[pIdx] ?? 0) - baseScore;
+    let chosenFeatureLabel: string | null = null;
+
+    if (placed.phase === "place_meeple" && placed.lastPlacedKey) {
+      const mOpts = getAvailableMeepleFeatures(placed, placed.lastPlacedKey);
+      const shouldPlaceMeeple =
+        difficulty === "easy" ? Math.random() < 0.45 : true;
+      const candidateFeat = shouldPlaceMeeple ? mOpts[0] ?? null : null;
+      const done = finishMeepleStep(placed, candidateFeat);
+      bestOutcome = done;
+      bestGain =
+        (done.scores[pIdx] ?? 0) -
+        baseScore +
+        (candidateFeat
+          ? candidateFeat.feature === "city"
+            ? 4
+            : candidateFeat.feature === "monastery"
+            ? 5
+            : 2
+          : 0);
+      chosenFeatureLabel = candidateFeat ? candidateFeat.label : null;
+    }
+
     return {
-      nextState: done,
-      description: chosen
-        ? `🏰 Arazi karosunu yerleştirdi ve ${chosen.label.split(" ")[1]} üstüne takipçi koydu.`
-        : `🗺️ Arazi karosunu yerleştirdi.`,
+      item: { nextState: bestOutcome, chosenFeatureLabel },
+      score: bestGain,
     };
-  }
+  });
+
+  const picked =
+    pickScoredCandidate(scoredOptions, difficulty) ?? scoredOptions[0].item;
 
   return {
-    nextState: placed,
-    description: `🗺️ Arazi karosunu yerleştirdi.`,
+    nextState: picked.nextState,
+    description: picked.chosenFeatureLabel
+      ? `🏰 Arazi karosunu yerleştirdi ve ${picked.chosenFeatureLabel.split(" ")[1]} üstüne takipçi koydu.`
+      : `🗺️ Arazi karosunu yerleştirdi.`,
   };
 }

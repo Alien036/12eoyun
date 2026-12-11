@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
@@ -83,7 +85,7 @@ export function SplendorView({
     if (game.phase !== "action" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const res = runSplendorBotAction(game);
+      const res = runSplendorBotAction(game, getSeatBotDifficulty(currentSeat));
       sound.playTabletopGemCollect();
       setStagedGems([]);
       setSelectedCard(null);

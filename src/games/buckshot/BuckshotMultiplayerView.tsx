@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  getActiveMercyLevel,
+  getEffectiveBotDifficulty,
+  getSeatBotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -972,21 +978,33 @@ export default function BuckshotMultiplayerView({
         setAdrenalineStealBy(null);
       }
 
-      // Bot Eşya Kullanımı
+      // Bot Eşya Kullanımı (Zorluk + gizli geri dönüş desteği)
+      const mercy = getActiveMercyLevel();
+      const botDiff = getEffectiveBotDifficulty(getSeatBotDifficulty(seatMeta));
+      const allowItemUse =
+        mercy >= 2
+          ? Math.random() < 0.25
+          : botDiff === "hard"
+          ? Math.random() < 0.88
+          : botDiff === "easy"
+          ? Math.random() < 0.35
+          : Math.random() < 0.7;
+
       const sedIdx = botPlayer.items.indexOf("sedative");
-      if (sedIdx !== -1 && botPlayer.hp < botPlayer.maxHp) {
+      if (allowItemUse && sedIdx !== -1 && botPlayer.hp < botPlayer.maxHp) {
         handleUseItem(turnSeat, turnSeat, sedIdx);
         return;
       }
 
       const magIdx = botPlayer.items.indexOf("magnifier");
-      if (magIdx !== -1 && knownCurrentShell === null) {
+      if (allowItemUse && magIdx !== -1 && knownCurrentShell === null) {
         handleUseItem(turnSeat, turnSeat, magIdx);
         return;
       }
 
       const jamIdx = botPlayer.items.indexOf("jammer");
       if (
+        allowItemUse &&
         jamIdx !== -1 &&
         players.some(
           (p) =>
@@ -1001,13 +1019,18 @@ export default function BuckshotMultiplayerView({
       }
 
       const sawIdx = botPlayer.items.indexOf("handsaw");
-      if (sawIdx !== -1 && !isSawedOff && knownCurrentShell === "live") {
+      if (
+        allowItemUse &&
+        sawIdx !== -1 &&
+        !isSawedOff &&
+        (knownCurrentShell === "live" || (botDiff === "hard" && knownCurrentShell === null))
+      ) {
         handleUseItem(turnSeat, turnSeat, sawIdx);
         return;
       }
 
       // Ateş Kararı
-      if (knownCurrentShell === "blank") {
+      if (knownCurrentShell === "blank" && (botDiff !== "easy" || Math.random() < 0.65)) {
         handleFireAtSeat(turnSeat, turnSeat);
         return;
       }
@@ -1017,9 +1040,12 @@ export default function BuckshotMultiplayerView({
       );
       if (livingOpponents.length === 0) return;
 
-      // En yüksek canlı rakibi veya rastgele bir rakibi hedef al
+      // Zor AI en tehlikeli/yüksek canlı rakibe odaklanır; Kolay AI rastgele hedef seçer
       livingOpponents.sort((a, b) => b.hp - a.hp);
-      const targetOpp = livingOpponents[0];
+      const targetOpp =
+        botDiff === "easy"
+          ? livingOpponents[cryptoRandomInt(0, livingOpponents.length - 1)]
+          : livingOpponents[0];
       handleFireAtSeat(turnSeat, targetOpp.seat);
     }, 1050);
 

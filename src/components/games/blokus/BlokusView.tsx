@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCw, FlipHorizontal2, Star } from "lucide-react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
@@ -162,7 +164,7 @@ export function BlokusView({
     if (game.phase !== "place" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const move = chooseBlokusBotMove(game);
+      const move = chooseBlokusBotMove(game, getSeatBotDifficulty(currentSeat));
       if (move) {
         sound.playTabletopTilePlace();
         setGame(

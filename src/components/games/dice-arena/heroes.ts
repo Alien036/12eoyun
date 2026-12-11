@@ -1,3 +1,5 @@
+import { getEffectiveBotDifficulty, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export type HeroId = "knight" | "mage" | "ninja" | "robot";
 
 export interface HeroDef {
@@ -251,16 +253,44 @@ export function advanceDiceArenaTurn(state: DiceArenaState): DiceArenaState {
   return { ...state, phase: "game_over" };
 }
 
-export function runDiceArenaBotStep(state: DiceArenaState): {
+export function runDiceArenaBotStep(
+  state: DiceArenaState,
+  difficulty: BotDifficulty = "medium"
+): {
   action: "roll" | "resolve";
   holdMask?: boolean[];
   targetIndex?: number;
 } {
+  const effDiff = getEffectiveBotDifficulty(difficulty);
   if (state.rollsLeft === 3) return { action: "roll" };
 
   if (state.rollsLeft > 0) {
     const me = state.fighters[state.turnIndex];
+    if (effDiff === "easy" && state.rollsLeft === 1 && Math.random() < 0.65) {
+      const aliveTargets = state.fighters
+        .map((f, idx) => ({ f, idx }))
+        .filter(({ f, idx }) => idx !== state.turnIndex && f.alive);
+      const randTarget =
+        aliveTargets[Math.floor(Math.random() * aliveTargets.length)];
+      return {
+        action: "resolve",
+        targetIndex: randTarget?.idx ?? (state.turnIndex + 1) % state.playerCount,
+      };
+    }
+
     const holdMask = state.dice.map((d) => {
+      if (difficulty === "hard") {
+        if (d === "ulti") return true;
+        if (d === "heart" && me.hp <= me.maxHp * 0.65) return true;
+        if (d === "shield" && me.hp <= me.maxHp * 0.4) return true;
+        if (d === "sword" || d === "lightning") return true;
+        return false;
+      }
+      if (difficulty === "easy") {
+        if (d === "ulti") return Math.random() < 0.7;
+        if (d === "sword" || d === "shield") return Math.random() < 0.55;
+        return Math.random() < 0.25;
+      }
       if (d === "ulti" || d === "sword" || d === "lightning") return true;
       if (d === "heart" && me.hp < me.maxHp * 0.6) return true;
       return false;
@@ -270,14 +300,18 @@ export function runDiceArenaBotStep(state: DiceArenaState): {
     }
   }
 
-  // En düşük canlı veya tehlikeli canlı rakibi hedef al
   const targets = state.fighters
     .map((f, idx) => ({ f, idx }))
     .filter(({ f, idx }) => idx !== state.turnIndex && f.alive)
     .sort((a, b) => a.f.hp - b.f.hp);
 
+  const chosenTarget =
+    difficulty === "easy" && targets.length > 1
+      ? targets[Math.floor(Math.random() * targets.length)]
+      : targets[0];
+
   return {
     action: "resolve",
-    targetIndex: targets[0]?.idx ?? (state.turnIndex + 1) % state.playerCount,
+    targetIndex: chosenTarget?.idx ?? (state.turnIndex + 1) % state.playerCount,
   };
 }

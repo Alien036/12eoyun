@@ -1,5 +1,7 @@
 import { buildKingdominoDeck, type DominoTile, type TerrainType } from "./tiles";
 
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export interface KingdomCell {
   terrain: TerrainType;
   crowns: number;
@@ -284,7 +286,10 @@ export function advanceKingdominoTurn(state: KingdominoState): KingdominoState {
   };
 }
 
-export function runKingdominoBotAction(state: KingdominoState): {
+export function runKingdominoBotAction(
+  state: KingdominoState,
+  difficulty: BotDifficulty = "medium"
+): {
   nextState: KingdominoState;
   description: string;
 } {
@@ -292,21 +297,20 @@ export function runKingdominoBotAction(state: KingdominoState): {
   const grid = state.kingdoms[pIdx];
   let cur = state;
 
-  // 1. Mevcut taşı yerleştir (en yüksek krallık puanını veren konuma)
+  // 1. Mevcut taşı yerleştir (zorluk seviyesine göre krallık puanı değerlendirmesi)
   if (!cur.placedCurrentTile && cur.pendingTile) {
-    let best: { r: number; c: number; rot: number; sc: number } | null = null;
+    const spotCandidates: { item: { r: number; c: number; rot: number }; score: number }[] = [];
     for (let rot = 0; rot < 4; rot++) {
       const spots = findAllValidDominoSpots(grid, cur.pendingTile, rot);
       for (const [r, c] of spots) {
         const test = applyKingdominoPlace(cur, r, c, rot);
         const sc = scoreKingdom(test.kingdoms[pIdx]);
-        if (!best || sc > best.sc) {
-          best = { r, c, rot, sc };
-        }
+        spotCandidates.push({ item: { r, c, rot }, score: sc });
       }
     }
-    cur = best
-      ? applyKingdominoPlace(cur, best.r, best.c, best.rot)
+    const pickedSpot = pickScoredCandidate(spotCandidates, difficulty);
+    cur = pickedSpot
+      ? applyKingdominoPlace(cur, pickedSpot.r, pickedSpot.c, pickedSpot.rot)
       : applyKingdominoDiscard(cur);
   }
 
@@ -314,15 +318,12 @@ export function runKingdominoBotAction(state: KingdominoState): {
   let pickedCrowns = 0;
   if (!cur.pickedNextTile && cur.nextOffer.length > 0) {
     const avail = cur.nextOffer
-      .map((s, idx) => ({ s, idx }))
-      .filter(({ s }) => s.pickedBy === null);
-    avail.sort(
-      (a, b) =>
-        b.s.tile.a.crowns +
-        b.s.tile.b.crowns -
-        (a.s.tile.a.crowns + a.s.tile.b.crowns)
-    );
-    const chosen = avail[0];
+      .map((s, idx) => ({
+        item: { s, idx },
+        score: s.tile.a.crowns + s.tile.b.crowns,
+      }))
+      .filter(({ item }) => item.s.pickedBy === null);
+    const chosen = pickScoredCandidate(avail, difficulty);
     if (chosen) {
       pickedCrowns = chosen.s.tile.a.crowns + chosen.s.tile.b.crowns;
       cur = applyKingdominoPickNext(cur, chosen.idx);

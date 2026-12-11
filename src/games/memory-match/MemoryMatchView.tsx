@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  getActiveMercyLevel,
+  getEffectiveBotDifficulty,
+  getSeatBotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -360,13 +366,27 @@ export default function MemoryMatchView({
       );
       if (available.length === 0) return;
 
+      const mercy = getActiveMercyLevel();
+      const botDiff = getEffectiveBotDifficulty(getSeatBotDifficulty(activeSeat));
+      const mercyPenalty = mercy >= 2 ? 0.22 : mercy === 1 ? 0.14 : 0;
+      const firstRecallProb = Math.max(
+        0.08,
+        (botDiff === "hard" ? 0.84 : botDiff === "easy" ? 0.18 : 0.48) -
+          mercyPenalty
+      );
+      const partnerRecallProb = Math.max(
+        0.1,
+        (botDiff === "hard" ? 0.9 : botDiff === "easy" ? 0.22 : 0.58) -
+          mercyPenalty
+      );
+
       if (firstPickIdx === null) {
         // Bilinen bir çift var mı kontrol et
         for (const [, indices] of seenMemoryRef.current.entries()) {
           const validIndices = Array.from(indices).filter(
             (i) => !deck[i].flipped && deck[i].matchedBySlot === null
           );
-          if (validIndices.length >= 2 && Math.random() < 0.65) {
+          if (validIndices.length >= 2 && Math.random() < firstRecallProb) {
             void handleFlipCard(validIndices[0]);
             return;
           }
@@ -384,7 +404,7 @@ export default function MemoryMatchView({
               !deck[i].flipped &&
               deck[i].matchedBySlot === null
           );
-          if (partner !== undefined && Math.random() < 0.75) {
+          if (partner !== undefined && Math.random() < partnerRecallProb) {
             void handleFlipCard(partner);
             return;
           }

@@ -22,6 +22,13 @@ import {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { HowToPlayButton } from "@/components/HowToPlayButton";
+import {
+  getActiveMercyLevel,
+  getBotDifficultyConfig,
+  getBotScoreMultiplier,
+  getEffectiveBotDifficulty,
+  type BotDifficulty,
+} from "@/lib/aiDifficulty";
 
 export type WireStateType = "explosive" | "safe" | "overload";
 
@@ -145,6 +152,7 @@ interface WireRouletteViewProps {
   mode: "solo" | "duel";
   player1: PlayerDoc;
   player2?: PlayerDoc;
+  botDifficulty?: BotDifficulty;
   allPlayers: PlayerDoc[];
   onBackToHub: () => void;
   onRequestNewGameWithGate: () => void;
@@ -155,6 +163,7 @@ export default function WireRouletteView({
   mode,
   player1,
   player2,
+  botDifficulty = "medium",
   allPlayers,
   onBackToHub,
   onRequestNewGameWithGate,
@@ -254,7 +263,8 @@ export default function WireRouletteView({
           ? baseChamp + p2Bonus
           : Math.min(1350, 500 + Math.round(p2Bonus * 0.55));
 
-      const cleanP1 = clampGameScore("wireRoulette", rawP1);
+      const soloMult = mode === "solo" ? getBotScoreMultiplier(botDifficulty) : 1;
+      const cleanP1 = clampGameScore("wireRoulette", Math.round(rawP1 * soloMult));
       const cleanP2 = clampGameScore("wireRoulette", rawP2);
 
       onComboEnergyChange?.(winnerSeat === 1 ? 5 : 2);
@@ -285,14 +295,17 @@ export default function WireRouletteView({
       });
 
       if (mode === "solo") {
+        const diffCfg = getBotDifficultyConfig(botDifficulty);
         const res = await recordSoloGameResult(
           player1,
           {
             game: "wireRoulette",
             score: cleanP1,
             won: winnerSeat === 1,
-            modeLabel: "Yüksek Gerilim",
+            modeLabel: `Yüksek Gerilim • ${diffCfg.shortLabel} (${diffCfg.multiplierLabel})`,
             customFeedMessage: winnerSeat === 1 ? customMsg : undefined,
+            botDifficulty,
+            skipDifficultyMultiplier: true,
           },
           allPlayers
         );
@@ -628,18 +641,33 @@ export default function WireRouletteView({
       const uncut = wires.filter((w) => !w.cut);
       if (uncut.length === 0) return;
 
-      // Eldiven varsa ve patlayıcı oranı yüksekse önce eldiven giy
+      // Eldiven varsa ve patlayıcı oranı zorluk eşiğine ulaştıysa önce eldiven giy
+      const mercy = getActiveMercyLevel();
+      const effDiff = getEffectiveBotDifficulty(botDifficulty);
       const expLeft = uncut.filter((w) => w.type === "explosive").length;
-      if (!gloveActiveThisTurn && expLeft / uncut.length >= 0.45) {
+      const gloveThreshold =
+        effDiff === "hard" ? 0.35 : effDiff === "easy" ? 0.75 : 0.5;
+      if (!gloveActiveThisTurn && expLeft / uncut.length >= gloveThreshold) {
         const gloveIdx = p2Tools.indexOf("insulatorGlove");
-        if (gloveIdx !== -1) {
+        if (
+          gloveIdx !== -1 &&
+          (effDiff === "hard" || Math.random() < (mercy >= 1 ? 0.28 : 0.65))
+        ) {
           handleUseTool(2, gloveIdx);
           return;
         }
       }
 
-      // Çift kesim varsa kullan
-      if (!pendingNextTurnDouble && uncut.length >= 3) {
+      // Çift kesim varsa zorluk seviyesine göre kullan
+      if (
+        !pendingNextTurnDouble &&
+        uncut.length >= 3 &&
+        (effDiff === "hard"
+          ? Math.random() < 0.85
+          : effDiff === "medium"
+          ? Math.random() < 0.65
+          : Math.random() < (mercy >= 1 ? 0.15 : 0.3))
+      ) {
         const dcIdx = p2Tools.indexOf("doubleCut");
         if (dcIdx !== -1) {
           handleUseTool(2, dcIdx);
@@ -647,8 +675,21 @@ export default function WireRouletteView({
         }
       }
 
-      // Rastgele kesilmemiş bir kabloyu kes
-      const pick = uncut[Math.floor(Math.random() * uncut.length)];
+      // Zor AI (kayıp serisi yokken) teknik sezgiyle %35 güvenli kablo seçer;
+      // Oyuncu 1+ maç kaybettiyse bot çaktırmadan patlayıcı kabloya daha açık oynar
+      const safeWires = uncut.filter((w) => w.type !== "explosive");
+      const expWires = uncut.filter((w) => w.type === "explosive");
+      let pick = uncut[Math.floor(Math.random() * uncut.length)];
+      if (mercy >= 1 && expWires.length > 0 && Math.random() < (mercy >= 2 ? 0.45 : 0.25)) {
+        pick = expWires[Math.floor(Math.random() * expWires.length)];
+      } else if (
+        mercy === 0 &&
+        effDiff === "hard" &&
+        safeWires.length > 0 &&
+        Math.random() < 0.35
+      ) {
+        pick = safeWires[Math.floor(Math.random() * safeWires.length)];
+      }
       handleCutWire(pick.id);
     }, 1000);
 
@@ -724,6 +765,16 @@ export default function WireRouletteView({
           <span className="rounded-full border border-yellow-400/40 bg-yellow-500/15 px-3 py-1 text-xs font-black text-yellow-300">
             ⚡ YÜKSEK GERİLİM: KABLO RULETİ • KUTU #{roundNum}
           </span>
+          {mode === "solo" && (() => {
+            const dCfg = getBotDifficultyConfig(botDifficulty);
+            return (
+              <span
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${dCfg.badgeClass}`}
+              >
+                {dCfg.icon} {dCfg.shortLabel} ({dCfg.multiplierLabel})
+              </span>
+            );
+          })()}
         </div>
       </div>
 

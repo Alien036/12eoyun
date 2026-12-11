@@ -28,11 +28,17 @@ import {
 import { sound } from "@/lib/sound";
 import RollingScore from "@/components/ui/RollingScore";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import {
+  BOT_DIFFICULTY_CONFIG,
+  BOT_DIFFICULTY_ORDER,
+  getBotScoreMultiplier,
+} from "@/lib/aiDifficulty";
 
 interface ChessViewProps {
   mode: "solo" | "duel";
   player1: PlayerDoc;
   player2?: PlayerDoc;
+  initialBotDifficulty?: BotDifficulty;
   allPlayers: PlayerDoc[];
   onBackToHub: () => void;
   onRequestNewGameWithGate: () => void;
@@ -77,12 +83,15 @@ export default function ChessView({
   mode,
   player1,
   player2,
+  initialBotDifficulty,
   allPlayers,
   onBackToHub,
   onRequestNewGameWithGate,
 }: ChessViewProps) {
   const [started, setStarted] = useState(false);
-  const [botDiff, setBotDiff] = useState<BotDifficulty>("medium");
+  const [botDiff, setBotDiff] = useState<BotDifficulty>(
+    initialBotDifficulty ?? "medium"
+  );
   const [timeKey, setTimeKey] = useState<TimeControlKey>(
     mode === "duel" ? "5m" : "unlimited"
   );
@@ -177,30 +186,21 @@ export default function ChessView({
       );
 
       if (mode === "solo") {
-        // 0 - 10.000 Ölçeği: Kolay Bot 1.400, Orta Bot 2.600, Zor Bot 4.200 + materyal farkı (maks +500)
-        const baseMap: Record<BotDifficulty, number> = {
-          easy: 1400,
-          medium: 2600,
-          hard: 4200,
-        };
-        const diffLabels: Record<BotDifficulty, string> = {
-          easy: "Kolay Bot",
-          medium: "Orta Bot",
-          hard: "Zor Bot",
-        };
-
-        let earned = 0;
+        const diffCfg = BOT_DIFFICULTY_CONFIG[botDiff];
+        const mult = getBotScoreMultiplier(botDiff);
+        let rawBase = 250;
         if (winner === "w") {
-          earned = baseMap[botDiff] + matBonusWhite;
+          rawBase = 2600 + matBonusWhite;
           sound.playVictory();
           confetti({ particleCount: 95, spread: 75, origin: { y: 0.58 } });
         } else if (winner === "draw") {
-          earned = 800;
+          rawBase = 800;
           sound.playClick();
         } else {
-          earned = 250;
+          rawBase = 250;
           sound.playGameOver();
         }
+        const earned = Math.round(rawBase * mult);
 
         await recordSoloGameResult(
           player1,
@@ -209,7 +209,9 @@ export default function ChessView({
             score: earned,
             won: winner === "w" ? true : winner === "b" ? false : undefined,
             durationSec: elapsedSec,
-            modeLabel: diffLabels[botDiff],
+            modeLabel: `${diffCfg.shortLabel} (${diffCfg.multiplierLabel})`,
+            botDifficulty: botDiff,
+            skipDifficultyMultiplier: true,
           },
           allPlayers
         );
@@ -475,34 +477,34 @@ export default function ChessView({
                 <Bot className="h-4 w-4 text-cyan-400" /> Yapay Zeka Zorluğu Seç
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { key: "easy", label: "Kolay", pts: "1.500+ P" },
-                    { key: "medium", label: "Orta", pts: "3.500+ P" },
-                    { key: "hard", label: "Zor", pts: "6.000+ P" },
-                  ] as const
-                ).map((d) => (
-                  <motion.button
-                    key={d.key}
-                    type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => {
-                      sound.playClick();
-                      setBotDiff(d.key);
-                    }}
-                    className={`rounded-2xl border p-3 text-center transition-colors cursor-pointer ${
-                      botDiff === d.key
-                        ? "border-amber-400 bg-amber-500/20 text-white shadow-[0_0_16px_rgba(251,191,36,0.25)]"
-                        : "border-white/10 bg-white/5 text-slate-400"
-                    }`}
-                  >
-                    <div className="text-sm font-black">{d.label}</div>
-                    <div className="text-[10px] font-bold text-amber-300 mt-0.5">
-                      {d.pts}
-                    </div>
-                  </motion.button>
-                ))}
+                {BOT_DIFFICULTY_ORDER.map((diffKey) => {
+                  const cfg = BOT_DIFFICULTY_CONFIG[diffKey];
+                  const active = botDiff === diffKey;
+                  return (
+                    <motion.button
+                      key={diffKey}
+                      type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => {
+                        sound.playClick();
+                        setBotDiff(diffKey);
+                      }}
+                      className={`rounded-2xl border p-3 text-center transition-colors cursor-pointer ${
+                        active
+                          ? cfg.activeButtonClass
+                          : "border-white/10 bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      <div className="text-sm font-black">
+                        {cfg.icon} {cfg.label}
+                      </div>
+                      <div className="text-[10px] font-bold mt-0.5 opacity-90">
+                        {cfg.multiplierLabel}
+                      </div>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
           ) : (

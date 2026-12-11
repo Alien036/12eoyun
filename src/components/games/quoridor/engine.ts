@@ -1,3 +1,9 @@
+import {
+  getEffectiveBotDifficulty,
+  pickScoredCandidate,
+  type BotDifficulty,
+} from "@/lib/aiDifficulty";
+
 export interface QuoridorWall {
   r: number; // 0..7
   c: number; // 0..7
@@ -267,7 +273,10 @@ export function advanceQuoridorTurn(state: QuoridorState): QuoridorState {
   };
 }
 
-export function runQuoridorBotAction(state: QuoridorState): {
+export function runQuoridorBotAction(
+  state: QuoridorState,
+  difficulty: BotDifficulty = "medium"
+): {
   nextState: QuoridorState;
   description: string;
 } {
@@ -275,22 +284,31 @@ export function runQuoridorBotAction(state: QuoridorState): {
   const me = state.pawns[idx];
   const legal = getLegalPawnMoves(state, idx);
 
-  let bestMove: [number, number] = legal[0] ?? [me.r, me.c];
-  let bestDist = Infinity;
-  for (const [mr, mc] of legal) {
+  const scoredMoves = legal.map(([mr, mc]) => {
     const d = shortestPathDistance(state.walls, { ...me, r: mr, c: mc });
-    if (d < bestDist) {
-      bestDist = d;
-      bestMove = [mr, mc];
-    }
-  }
+    return { item: [mr, mc] as [number, number], score: -d };
+  });
+  const bestDist = scoredMoves.length
+    ? Math.min(...scoredMoves.map((m) => -m.score))
+    : Infinity;
+  const bestMove =
+    pickScoredCandidate(scoredMoves, difficulty) ?? [me.r, me.c];
 
-  // En yakın rakibin yolu kısa ve botun duvarı varsa zaman zaman stratejik duvar koy
+  // En yakın rakibin yolu kısa ve botun duvarı varsa zorluk seviyesine göre stratejik duvar koy
+  const effDiff = getEffectiveBotDifficulty(difficulty);
   const oppIdx = (idx + 1) % state.playerCount;
   const opp = state.pawns[oppIdx];
   const oppDist = shortestPathDistance(state.walls, opp);
+  const wallChance =
+    effDiff === "hard" ? 0.8 : effDiff === "easy" ? 0.1 : 0.45;
+  const wallTriggerDist = effDiff === "hard" ? 5 : 4;
 
-  if (me.wallsLeft > 0 && oppDist <= 4 && bestDist > oppDist && Math.random() < 0.65) {
+  if (
+    me.wallsLeft > 0 &&
+    oppDist <= wallTriggerDist &&
+    (effDiff === "hard" ? bestDist >= oppDist : bestDist > oppDist) &&
+    Math.random() < wallChance
+  ) {
     let bestWall: QuoridorWall | null = null;
     let maxGain = 0;
 

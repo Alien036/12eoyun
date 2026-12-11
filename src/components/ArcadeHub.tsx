@@ -32,6 +32,7 @@ import {
   type PlayerDoc,
 } from "@/lib/firestore";
 import { initAnalytics } from "@/lib/firebase";
+import { setActiveMatchHumanPlayer } from "@/lib/aiDifficulty";
 import { sound } from "@/lib/sound";
 import ProfileGateModal, {
   type GameLaunchSession,
@@ -588,6 +589,7 @@ export default function ArcadeHub() {
   };
 
   const handleConfirmLaunch = (session: GameLaunchSession) => {
+    setActiveMatchHumanPlayer(session.player1?.id ?? null);
     setGateTargetGame(null);
     setComboEnergy(0);
     setSessionInstanceId((n) => n + 1);
@@ -952,6 +954,7 @@ export default function ArcadeHub() {
               mode={activeSession.mode === "duel" ? "duel" : "solo"}
               player1={syncedP1}
               player2={syncedP2}
+              initialBotDifficulty={activeSession.botDifficulty}
               allPlayers={players}
               onBackToHub={handleExitGameToHub}
               onRequestNewGameWithGate={handleRestartViaGate}
@@ -1137,6 +1140,7 @@ export default function ArcadeHub() {
               player2={syncedP2}
               seats={syncedSeats}
               initialSubMode={activeSession.subMode}
+              botDifficulty={activeSession.botDifficulty}
               allPlayers={players}
               onBackToHub={handleExitGameToHub}
               onRequestNewGameWithGate={handleRestartViaGate}
@@ -1159,6 +1163,7 @@ export default function ArcadeHub() {
               mode={activeSession.mode === "duel" ? "duel" : "solo"}
               player1={syncedP1}
               player2={syncedP2}
+              botDifficulty={activeSession.botDifficulty}
               allPlayers={players}
               onBackToHub={handleExitGameToHub}
               onRequestNewGameWithGate={handleRestartViaGate}

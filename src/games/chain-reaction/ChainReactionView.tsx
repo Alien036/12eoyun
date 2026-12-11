@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -481,8 +483,12 @@ export default function ChainReactionView({
       }
 
       if (candidates.length > 0) {
-        candidates.sort((a, b) => b.weight - a.weight);
-        const pick = candidates[0];
+        const botDiff = getSeatBotDifficulty(activeSeat);
+        const pick =
+          pickScoredCandidate(
+            candidates.map((c) => ({ item: c, score: c.weight })),
+            botDiff
+          ) ?? candidates[0];
         void executeMove(pick.r, pick.c);
       }
     }, 580);

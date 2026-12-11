@@ -13,6 +13,13 @@ import {
   isBerkay1077Player,
   triggerBerkayWinCelebration,
 } from "./berkayCelebration";
+import {
+  getBotDifficultyConfig,
+  getBotScoreMultiplier,
+  recordAiMatchOutcome,
+  resolveMatchBotDifficulty,
+  type BotDifficulty,
+} from "./aiDifficulty";
 
 export type GameKey =
   | "blockBlast"
@@ -484,12 +491,14 @@ export interface PlayerDoc {
   overallBestScore: number;
   games: PlayerGamesMap;
   isBot?: boolean;
+  botDifficulty?: BotDifficulty;
 }
 
 export interface MultiplayerSeat {
   slotIndex: number; // 0..3
   player: PlayerDoc;
   isBot: boolean;
+  botDifficulty?: BotDifficulty;
 }
 
 export interface ActivityFeedEvent {
@@ -592,23 +601,28 @@ export function cloneGamesMap(games?: Partial<PlayerGamesMap>): PlayerGamesMap {
   };
 }
 
-export function createBotPlayerDoc(slotIndex: number): PlayerDoc {
+export function createBotPlayerDoc(
+  slotIndex: number,
+  difficulty: BotDifficulty = "medium"
+): PlayerDoc {
   const botNames = ["Siber Bot α", "Robo-Tank β", "Neon Zeka γ", "Kuantum Bot δ"];
   const botAvatars = ["🤖", "👾", "🛸", "⚡"];
   const frames: FrameColorKey[] = ["cyan", "crimson", "emerald", "gold"];
+  const diffCfg = getBotDifficultyConfig(difficulty);
   const now = Date.now();
   return {
     id: `__bot_seat_${slotIndex}__`,
-    name: botNames[slotIndex % botNames.length],
+    name: `${botNames[slotIndex % botNames.length]} (${diffCfg.label})`,
     avatar: botAvatars[slotIndex % botAvatars.length],
     frameColor: frames[slotIndex % frames.length],
-    statusText: "Akıllı Tahta Yapay Zeka Rakibi",
+    statusText: `Yapay Zeka • ${diffCfg.shortLabel} (${diffCfg.multiplierLabel})`,
     pinHash: "",
     createdAt: now,
     updatedAt: now,
     overallBestScore: 0,
     games: createEmptyGamesMap(),
     isBot: true,
+    botDifficulty: difficulty,
   };
 }
 
@@ -1160,6 +1174,9 @@ export interface SoloResultPayload {
   durationSec?: number;
   modeLabel?: string;
   customFeedMessage?: string;
+  botDifficulty?: BotDifficulty;
+  /** Oyun puanı zaten zorluk katsayısıyla çarptıysa true geçin */
+  skipDifficultyMultiplier?: boolean;
 }
 
 // Tek Kişilik Oyun Sonucunu Firestore'a İşle & Rekor Kırıldıysa activityFeed'e Yaz
@@ -1168,6 +1185,9 @@ export async function recordSoloGameResult(
   result: SoloResultPayload,
   allPlayers: PlayerDoc[]
 ): Promise<{ updatedPlayer: PlayerDoc; isNewPersonalBest: boolean }> {
+  if (result.botDifficulty && typeof result.won === "boolean") {
+    recordAiMatchOutcome(player.id, result.won);
+  }
   if (result.won === true && isBerkay1077Player(player)) {
     triggerBerkayWinCelebration(result.game);
   }
@@ -1189,7 +1209,11 @@ export async function recordSoloGameResult(
   const nextGames: PlayerGamesMap = cloneGamesMap(baseDoc.games);
 
   const prevHigh = nextGames[result.game]?.highScore ?? 0;
-  const cleanScore = clampGameScore(result.game, result.score);
+  const scaledRawScore =
+    result.botDifficulty && !result.skipDifficultyMultiplier
+      ? Math.round((Number(result.score) || 0) * getBotScoreMultiplier(result.botDifficulty))
+      : result.score;
+  const cleanScore = clampGameScore(result.game, scaledRawScore);
   const isNewPersonalBest = cleanScore > prevHigh && cleanScore > 0;
   if (result.game === "blockBlast" && isNewPersonalBest && isBerkay1077Player(player)) {
     triggerBerkayWinCelebration("blockBlast");
@@ -1275,7 +1299,14 @@ export async function recordSoloGameResult(
         others.filter((p) => (p.games?.[result.game]?.highScore ?? 0) > cleanScore)
           .length + 1;
       const gameMeta = GAME_LABELS[result.game];
-      const modeSuffix = result.modeLabel ? ` (${result.modeLabel})` : "";
+      const diffSuffix = result.botDifficulty
+        ? ` ${getBotDifficultyConfig(result.botDifficulty).icon} ${getBotDifficultyConfig(result.botDifficulty).shortLabel} (${getBotDifficultyConfig(result.botDifficulty).multiplierLabel})`
+        : "";
+      const modeSuffix = result.modeLabel
+        ? ` (${result.modeLabel})`
+        : diffSuffix
+        ? ` (${diffSuffix.trim()})`
+        : "";
 
       const message =
         result.customFeedMessage ||
@@ -1449,6 +1480,7 @@ export interface MultiplayerStandingInput {
   slotIndex: number;
   player: PlayerDoc;
   isBot?: boolean;
+  botDifficulty?: BotDifficulty;
   rank: number; // 1 = Şampiyon, 2 = İkinci, 3 = Üçüncü, 4 = Dördüncü
   actionScore: number; // Oyun içi topladığı aksiyon puanı
   customFinalScore?: number; // Oyuna özel hesaplanmış net maç sonu puanı (0 - 10.000)
@@ -1458,6 +1490,8 @@ export interface MultiplayerStandingInput {
 export interface MultiplayerFinalStanding extends MultiplayerStandingInput {
   finalScore: number;
   isNewPersonalBest: boolean;
+  scoreMultiplier?: number;
+  matchBotDifficulty?: BotDifficulty;
 }
 
 // 2-4 Kişilik Akıllı Tahta Maçı Bittiğinde Tüm Gerçek Oyuncuların Firestore İstatistiklerini Güncelle
@@ -1466,6 +1500,7 @@ export async function recordMultiplayerMatchResult(params: {
   standings: MultiplayerStandingInput[];
   modeLabel?: string;
   customFeedMessage?: string;
+  botDifficulty?: BotDifficulty;
 }): Promise<MultiplayerFinalStanding[]> {
   if (
     params.standings.some(
@@ -1476,6 +1511,11 @@ export async function recordMultiplayerMatchResult(params: {
   }
   const now = Date.now();
   const totalPlayers = params.standings.length;
+  const detectedBotDifficulty =
+    params.botDifficulty ?? resolveMatchBotDifficulty(params.standings);
+  const humanScoreMultiplier = detectedBotDifficulty
+    ? getBotScoreMultiplier(detectedBotDifficulty)
+    : 1;
 
   // Her koltuk için 0 - 10.000 ölçeğinde dengelenmiş puan hesaplama
   const computed: MultiplayerFinalStanding[] = params.standings.map((st) => {
@@ -1533,19 +1573,31 @@ export async function recordMultiplayerMatchResult(params: {
       else rawFinal = cleanAction + 350;
     }
 
-    const finalScore = clampGameScore(params.game, rawFinal);
+    const isHuman = !st.isBot && !st.player.isBot;
+    const adjustedRawFinal =
+      isHuman && detectedBotDifficulty
+        ? Math.round(rawFinal * humanScoreMultiplier)
+        : rawFinal;
+    const finalScore = clampGameScore(params.game, adjustedRawFinal);
     const prevHigh = st.player.games?.[params.game]?.highScore ?? 0;
-    const isNewPersonalBest =
-      !st.isBot && !st.player.isBot && finalScore > prevHigh;
+    const isNewPersonalBest = isHuman && finalScore > prevHigh;
     return {
       ...st,
       finalScore,
       isNewPersonalBest,
+      scoreMultiplier: isHuman ? humanScoreMultiplier : 1,
+      matchBotDifficulty: detectedBotDifficulty ?? undefined,
     };
   });
 
   // Gerçek oyuncuların Firestore dökümanlarını tek seferde paralel güncelle
   const humanStandings = computed.filter((s) => !s.isBot && !s.player.isBot);
+
+  if (detectedBotDifficulty) {
+    humanStandings.forEach((entry) => {
+      recordAiMatchOutcome(entry.player.id, entry.rank === 1);
+    });
+  }
 
   await Promise.all(
     humanStandings.map(async (entry) => {
@@ -1576,7 +1628,12 @@ export async function recordMultiplayerMatchResult(params: {
       }
 
       const overallBestScore = calculateOverallScore(nextGames);
-      const { id: _omit, isBot: _omitBot, ...payload } = {
+      const {
+        id: _omit,
+        isBot: _omitBot,
+        botDifficulty: _omitDiff,
+        ...payload
+      } = {
         ...base,
         games: nextGames,
         overallBestScore,
@@ -1584,6 +1641,7 @@ export async function recordMultiplayerMatchResult(params: {
       };
       void _omit;
       void _omitBot;
+      void _omitDiff;
 
       try {
         await setDoc(doc(db, PLAYERS_COL, base.id), payload, { merge: true });

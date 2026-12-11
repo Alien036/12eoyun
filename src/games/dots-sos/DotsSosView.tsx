@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -497,12 +499,17 @@ export default function DotsSosView({
           }
         }
         if (allEdges.length > 0) {
-          allEdges.sort((a, b) => b.priority - a.priority);
-          const pick = allEdges[0];
+          const botDiff = getSeatBotDifficulty(activeSeat);
+          const pick =
+            pickScoredCandidate(
+              allEdges.map((e) => ({ item: e, score: e.priority })),
+              botDiff
+            ) ?? allEdges[0];
           void handleDrawEdge(pick.kind, pick.r, pick.c);
         }
       } else {
-        // SOS Botu: Boş karelerden birine S veya O koy
+        // SOS Botu: Zorluk seviyesine göre S-O-S oluşturan hamleleri arar
+        const botDiff = getSeatBotDifficulty(activeSeat);
         const empties: [number, number][] = [];
         for (let r = 0; r < SOS_ROWS; r++) {
           for (let c = 0; c < SOS_COLS; c++) {
@@ -510,11 +517,44 @@ export default function DotsSosView({
           }
         }
         if (empties.length > 0) {
-          const [rr, cc] =
-            empties[Math.floor(Math.random() * empties.length)];
-          const botChar: "S" | "O" = Math.random() < 0.55 ? "S" : "O";
-          setSelectedLetter(botChar);
-          void handlePlaceSosLetter(rr, cc, botChar);
+          const dirs: [number, number][] = [
+            [0, 1],
+            [1, 0],
+            [1, 1],
+            [1, -1],
+          ];
+          const getAt = (r: number, c: number) =>
+            r >= 0 && r < SOS_ROWS && c >= 0 && c < SOS_COLS
+              ? sosGrid[r][c].letter
+              : null;
+
+          const sosCandidates: { item: { r: number; c: number; ch: "S" | "O" }; score: number }[] = [];
+          for (const [r, c] of empties) {
+            for (const ch of ["S", "O"] as const) {
+              let hits = 0;
+              for (const [dr, dc] of dirs) {
+                if (ch === "O") {
+                  if (getAt(r - dr, c - dc) === "S" && getAt(r + dr, c + dc) === "S") hits++;
+                } else {
+                  if (getAt(r + dr, c + dc) === "O" && getAt(r + 2 * dr, c + 2 * dc) === "S") hits++;
+                  if (getAt(r - dr, c - dc) === "O" && getAt(r - 2 * dr, c - 2 * dc) === "S") hits++;
+                }
+              }
+              sosCandidates.push({
+                item: { r, c, ch },
+                score: hits * 50 + Math.random() * 2,
+              });
+            }
+          }
+
+          const picked =
+            pickScoredCandidate(sosCandidates, botDiff) ?? {
+              r: empties[0][0],
+              c: empties[0][1],
+              ch: "S" as const,
+            };
+          setSelectedLetter(picked.ch);
+          void handlePlaceSosLetter(picked.r, picked.c, picked.ch);
         }
       }
     }, 520);

@@ -10,6 +10,7 @@ import {
   getRotatedEdges,
   type CarcassonneTileDef,
 } from "./tiles";
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
 import {
   advanceCarcassonneTurn,
   applyCarcassonnePlaceTile,
@@ -207,7 +208,7 @@ export function CarcassonneView({
     if (game.phase !== "place_tile" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const res = runCarcassonneBotAction(game);
+      const res = runCarcassonneBotAction(game, getSeatBotDifficulty(currentSeat));
       if (res.nextState.lastEventText) sound.playTabletopScorePop();
       else sound.playTabletopTilePlace();
       setPreviewSpot(null);

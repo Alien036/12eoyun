@@ -35,6 +35,11 @@ import {
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
 import { uploadProfilePhotoToCloudinary } from "@/lib/cloudinary";
+import {
+  BOT_DIFFICULTY_CONFIG,
+  BOT_DIFFICULTY_ORDER,
+  type BotDifficulty,
+} from "@/lib/aiDifficulty";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import ProfilePhotoUploader from "@/components/profile/ProfilePhotoUploader";
 
@@ -45,6 +50,7 @@ export interface GameLaunchSession {
   player2?: PlayerDoc;
   seats?: MultiplayerSeat[];
   subMode?: string;
+  botDifficulty?: BotDifficulty;
 }
 
 interface ProfileGateModalProps {
@@ -103,6 +109,8 @@ export default function ProfileGateModal({
   const [currentSeatIndex, setCurrentSeatIndex] = useState<number>(0);
   const [verifiedSeats, setVerifiedSeats] = useState<MultiplayerSeat[]>([]);
   const [selectedSubMode, setSelectedSubMode] = useState<string>("");
+  const [selectedBotDifficulty, setSelectedBotDifficulty] =
+    useState<BotDifficulty>("medium");
 
   const [subView, setSubView] = useState<"list" | "pin" | "create">("list");
   const [searchQuery, setSearchQuery] = useState("");
@@ -170,6 +178,7 @@ export default function ProfileGateModal({
 
       setCurrentSeatIndex(0);
       setVerifiedSeats([]);
+      setSelectedBotDifficulty("medium");
       setSubView(players.length > 0 ? "list" : "create");
       setSearchQuery("");
       setCandidate(null);
@@ -207,6 +216,7 @@ export default function ProfileGateModal({
           player2: verifiedSeats[1]?.player,
           seats: verifiedSeats,
           subMode: selectedSubMode || undefined,
+          botDifficulty: selectedBotDifficulty,
         });
       } else if (selectedMode === "duel" && verifiedSeats.length >= 2) {
         onConfirmLaunch({
@@ -215,6 +225,7 @@ export default function ProfileGateModal({
           player1: verifiedSeats[0].player,
           player2: verifiedSeats[1].player,
           subMode: selectedSubMode || undefined,
+          botDifficulty: selectedBotDifficulty,
         });
       }
     }, 1500);
@@ -225,6 +236,7 @@ export default function ProfileGateModal({
     verifiedSeats,
     selectedMode,
     selectedSubMode,
+    selectedBotDifficulty,
     onConfirmLaunch,
   ]);
 
@@ -257,6 +269,7 @@ export default function ProfileGateModal({
           mode: "solo",
           player1: chosenPlayer,
           subMode: selectedSubMode || undefined,
+          botDifficulty: selectedBotDifficulty,
         });
         return;
       }
@@ -267,6 +280,7 @@ export default function ProfileGateModal({
           slotIndex: currentSeatIndex,
           player: chosenPlayer,
           isBot,
+          botDifficulty: isBot ? selectedBotDifficulty : undefined,
         },
       ];
       setVerifiedSeats(nextSeats);
@@ -290,6 +304,7 @@ export default function ProfileGateModal({
       targetGame,
       selectedMode,
       selectedSubMode,
+      selectedBotDifficulty,
       verifiedSeats,
       currentSeatIndex,
       targetSeatCount,
@@ -910,6 +925,46 @@ export default function ProfileGateModal({
                         </div>
                       )}
 
+                      {/* Yapay Zeka Güç Seviyesi & Puan Katsayısı Seçici */}
+                      <div className="rounded-2xl border border-white/12 bg-slate-950/75 p-3">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                            🤖 Yapay Zeka Gücü (Bot Eklenirse)
+                          </span>
+                          <span className="text-[10px] font-bold text-cyan-300">
+                            Puan Katsayısı
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {BOT_DIFFICULTY_ORDER.map((diffKey) => {
+                            const cfg = BOT_DIFFICULTY_CONFIG[diffKey];
+                            const active = selectedBotDifficulty === diffKey;
+                            return (
+                              <button
+                                key={diffKey}
+                                type="button"
+                                onClick={() => {
+                                  sound.playClick();
+                                  setSelectedBotDifficulty(diffKey);
+                                }}
+                                className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition cursor-pointer ${
+                                  active
+                                    ? cfg.activeButtonClass
+                                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
+                                }`}
+                              >
+                                <span className="text-xs font-black">
+                                  {cfg.icon} {cfg.label}
+                                </span>
+                                <span className="text-[10px] font-extrabold opacity-90">
+                                  {cfg.multiplierLabel}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-slate-200 flex items-center gap-2.5">
                         <ShieldAlert className="h-5 w-5 shrink-0 text-cyan-300" />
                         <span>
@@ -939,6 +994,49 @@ export default function ProfileGateModal({
                   ) : step === "mode" ? (
                     /* SATRANÇ, BİLARDO, BUCKSHOT ROULETTE & YÜKSEK GERİLİM MOD SEÇİMİ */
                     <div className="space-y-3">
+                      {(targetGame === "chess" ||
+                        targetGame === "buckshot" ||
+                        targetGame === "wireRoulette") && (
+                        <div className="rounded-2xl border border-white/12 bg-slate-950/80 p-3">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-xs font-black text-cyan-300">
+                              🤖 Yapay Zeka Gücü & Puan Katsayısı
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400">
+                              Botlu modlarda geçerli
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {BOT_DIFFICULTY_ORDER.map((diffKey) => {
+                              const cfg = BOT_DIFFICULTY_CONFIG[diffKey];
+                              const active = selectedBotDifficulty === diffKey;
+                              return (
+                                <button
+                                  key={diffKey}
+                                  type="button"
+                                  onClick={() => {
+                                    sound.playClick();
+                                    setSelectedBotDifficulty(diffKey);
+                                  }}
+                                  className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition cursor-pointer ${
+                                    active
+                                      ? cfg.activeButtonClass
+                                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
+                                  }`}
+                                >
+                                  <span className="text-xs font-black">
+                                    {cfg.icon} {cfg.label}
+                                  </span>
+                                  <span className="text-[10px] font-extrabold opacity-90">
+                                    {cfg.multiplierLabel}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {targetGame === "buckshot" && (
                         <div className="rounded-2xl border border-amber-500/35 bg-stone-950/90 p-3">
                           <div className="text-xs font-black text-amber-300 mb-2">
@@ -1352,36 +1450,69 @@ export default function ProfileGateModal({
 
                       {/* Çok oyunculu lobide boş koltuğa Yapay Zeka Bot ekleme seçeneği */}
                       {selectedMode === "multiplayer" && hasAtLeastOneHuman && (
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.01 }}
-                          whileTap={{ scale: 0.97 }}
-                          onClick={() => {
-                            const botDoc =
-                              createBotPlayerDoc(currentSeatIndex);
-                            advanceOrFinishSeat(botDoc, true);
-                          }}
-                          className="w-full min-h-[54px] flex items-center justify-between rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-cyan-500/15 to-indigo-600/20 px-4 py-2.5 text-left hover:border-cyan-300 transition cursor-pointer"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/25 text-xl">
-                              🤖
+                        <div className="space-y-2 rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/12 to-indigo-600/15 p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black text-cyan-200">
+                              🤖 Bot Güç Seviyesi Seç:
                             </span>
-                            <div>
-                              <div className="text-xs sm:text-sm font-black text-cyan-200">
-                                + Bu Koltuğa Yapay Zeka Bot Ekle
-                              </div>
-                              <div className="text-[11px] text-slate-300">
-                                {currentSeatIndex + 1}. Oyuncu (
-                                {activeSlotTheme.colorName}) koltuğunu akıllı bot
-                                yönetir
-                              </div>
+                            <div className="flex items-center gap-1">
+                              {BOT_DIFFICULTY_ORDER.map((diffKey) => {
+                                const cfg = BOT_DIFFICULTY_CONFIG[diffKey];
+                                const active = selectedBotDifficulty === diffKey;
+                                return (
+                                  <button
+                                    key={diffKey}
+                                    type="button"
+                                    onClick={() => {
+                                      sound.playClick();
+                                      setSelectedBotDifficulty(diffKey);
+                                    }}
+                                    className={`rounded-lg border px-2 py-1 text-[10px] font-black transition cursor-pointer ${
+                                      active
+                                        ? cfg.activeButtonClass
+                                        : "border-white/10 bg-slate-950/60 text-slate-400 hover:text-white"
+                                    }`}
+                                  >
+                                    {cfg.icon} {cfg.label} ({cfg.multiplier}×)
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
-                          <span className="rounded-xl bg-cyan-400/20 px-2.5 py-1 text-[10px] font-black text-cyan-200">
-                            PIN Gerekmez
-                          </span>
-                        </motion.button>
+
+                          <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.01 }}
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => {
+                              const botDoc = createBotPlayerDoc(
+                                currentSeatIndex,
+                                selectedBotDifficulty
+                              );
+                              advanceOrFinishSeat(botDoc, true);
+                            }}
+                            className="w-full min-h-[52px] flex items-center justify-between rounded-xl border border-cyan-400/40 bg-slate-950/70 px-3.5 py-2 text-left hover:border-cyan-300 transition cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/25 text-lg">
+                                🤖
+                              </span>
+                              <div>
+                                <div className="text-xs sm:text-sm font-black text-cyan-200">
+                                  + {BOT_DIFFICULTY_CONFIG[selectedBotDifficulty].label} Seviye Bot Ekle (
+                                  {BOT_DIFFICULTY_CONFIG[selectedBotDifficulty].multiplierLabel})
+                                </div>
+                                <div className="text-[11px] text-slate-300">
+                                  {currentSeatIndex + 1}. Oyuncu (
+                                  {activeSlotTheme.colorName}) koltuğunu yapay zeka yönetir
+                                </div>
+                              </div>
+                            </div>
+                            <span className="rounded-xl bg-cyan-400/20 px-2.5 py-1 text-[10px] font-black text-cyan-200 shrink-0">
+                              PIN Gerekmez
+                            </span>
+                          </motion.button>
+                        </div>
                       )}
 
                       {players.length > 4 && (

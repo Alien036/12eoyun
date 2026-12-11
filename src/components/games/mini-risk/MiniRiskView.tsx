@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
@@ -83,7 +85,7 @@ export function MiniRiskView({
     if (game.phase !== "reinforce" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const res = runMiniRiskBotTurn(game);
+      const res = runMiniRiskBotTurn(game, getSeatBotDifficulty(currentSeat));
       sound.playTabletopSwordHit();
       setSelectedFromId(null);
       setGame(res.nextState);

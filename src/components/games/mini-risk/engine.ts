@@ -1,4 +1,5 @@
 import { CONTINENTS, TERRITORIES } from "./mapData";
+import { getEffectiveBotDifficulty, type BotDifficulty } from "@/lib/aiDifficulty";
 
 export type RiskSubMode = "fast10" | "conquest";
 
@@ -235,14 +236,18 @@ export function advanceMiniRiskTurn(state: MiniRiskState): MiniRiskState {
   };
 }
 
-export function runMiniRiskBotTurn(state: MiniRiskState): {
+export function runMiniRiskBotTurn(
+  state: MiniRiskState,
+  difficulty: BotDifficulty = "medium"
+): {
   nextState: MiniRiskState;
   description: string;
 } {
+  const effDiff = getEffectiveBotDifficulty(difficulty);
   let cur = state;
   const me = cur.turnIndex;
 
-  // 1. Sınır bölgelerine takviye dağıt
+  // 1. Sınır bölgelerine takviye dağıt (Zor AI en tehlikeli/zayıf komşulu sınıra yığar)
   const myBorderIds = TERRITORIES.filter(
     (t) =>
       cur.territories[t.id].owner === me &&
@@ -255,16 +260,39 @@ export function runMiniRiskBotTurn(state: MiniRiskState): {
 
   const targetList = myBorderIds.length > 0 ? myBorderIds : fallbackOwn;
   if (targetList.length > 0 && cur.reinforcementsLeft > 0) {
-    const bestDeploy = targetList[Math.floor(Math.random() * targetList.length)];
+    let bestDeploy = targetList[Math.floor(Math.random() * targetList.length)];
+    if (effDiff === "hard" && myBorderIds.length > 0) {
+      bestDeploy = [...myBorderIds].sort((a, b) => {
+        const tA = TERRITORIES.find((x) => x.id === a)!;
+        const tB = TERRITORIES.find((x) => x.id === b)!;
+        const weakEnemyA = Math.min(
+          ...tA.neighbors
+            .filter((n) => cur.territories[n].owner !== me)
+            .map((n) => cur.territories[n].troops)
+        );
+        const weakEnemyB = Math.min(
+          ...tB.neighbors
+            .filter((n) => cur.territories[n].owner !== me)
+            .map((n) => cur.territories[n].troops)
+        );
+        return (
+          (cur.territories[b].troops - weakEnemyB) -
+          (cur.territories[a].troops - weakEnemyA)
+        );
+      })[0];
+    }
     cur = applyDeployTroop(cur, bestDeploy, cur.reinforcementsLeft);
   } else {
     cur = { ...cur, phase: "attack", reinforcementsLeft: 0 };
   }
 
-  // 2. Avantajlı komşulara en fazla 3 kez saldır
+  // 2. Zorluk seviyesine göre saldırı sayısı ve eşik
+  const maxAttacks = effDiff === "hard" ? 4 : effDiff === "easy" ? 1 : 2;
+  const minDiff = effDiff === "hard" ? 1 : effDiff === "easy" ? 2 : 1;
+
   let attacksDone = 0;
   let conqueredCount = 0;
-  for (let attempt = 0; attempt < 3 && cur.phase === "attack"; attempt++) {
+  for (let attempt = 0; attempt < maxAttacks && cur.phase === "attack"; attempt++) {
     let bestPair: { from: number; to: number; diff: number } | null = null;
     for (const t of TERRITORIES) {
       const fromT = cur.territories[t.id];
@@ -273,7 +301,7 @@ export function runMiniRiskBotTurn(state: MiniRiskState): {
         const toT = cur.territories[nId];
         if (toT.owner === me) continue;
         const diff = fromT.troops - toT.troops;
-        if (diff >= 1 && (!bestPair || diff > bestPair.diff)) {
+        if (diff >= minDiff && (!bestPair || diff > bestPair.diff)) {
           bestPair = { from: t.id, to: nId, diff };
         }
       }

@@ -1,3 +1,5 @@
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export type YahtzeeCategory =
   | "ones"
   | "twos"
@@ -209,7 +211,10 @@ export function advanceYahtzeeTurn(state: YahtzeeState): YahtzeeState {
   };
 }
 
-export function chooseYahtzeeBotDecision(state: YahtzeeState): {
+export function chooseYahtzeeBotDecision(
+  state: YahtzeeState,
+  difficulty: BotDifficulty = "medium"
+): {
   action: "roll" | "score";
   holdMask?: boolean[];
   category?: YahtzeeCategory;
@@ -219,19 +224,17 @@ export function chooseYahtzeeBotDecision(state: YahtzeeState): {
   const card = state.cards[state.turnIndex];
   const openCats = YAHTZEE_CATEGORIES.filter((c) => card[c.key] === undefined);
 
-  // Eğer yüksek değerli bir el varsa hemen yaz
-  let bestCat = openCats[0].key;
-  let bestScore = -1;
-  for (const c of openCats) {
-    const s = scoreYahtzeeCategory(state.dice, c.key);
-    if (s > bestScore) {
-      bestScore = s;
-      bestCat = c.key;
-    }
-  }
+  const scoredCats = openCats.map((c) => ({
+    item: c.key,
+    score: scoreYahtzeeCategory(state.dice, c.key),
+  }));
+  const topScore = Math.max(...scoredCats.map((s) => s.score));
+  const stopThreshold = difficulty === "hard" ? 35 : difficulty === "easy" ? 18 : 30;
 
-  if (state.rollsLeft === 0 || bestScore >= 30) {
-    return { action: "score", category: bestCat };
+  if (state.rollsLeft === 0 || topScore >= stopThreshold) {
+    const chosenCat =
+      pickScoredCandidate(scoredCats, difficulty) ?? openCats[0].key;
+    return { action: "score", category: chosenCat };
   }
 
   // En sık gelen rakamı kilitle ve tekrar at
@@ -245,6 +248,8 @@ export function chooseYahtzeeBotDecision(state: YahtzeeState): {
       favFace = f;
     }
   }
-  const holdMask = state.dice.map((d) => d === favFace);
+  const holdMask = state.dice.map((d) =>
+    difficulty === "easy" ? d === favFace && Math.random() < 0.7 : d === favFace
+  );
   return { action: "roll", holdMask };
 }

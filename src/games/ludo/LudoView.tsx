@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty, pickScoredCandidate } from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -565,9 +567,14 @@ export default function LudoView({
       // Tek seçenek varsa (veya Bot ise en mantıklı taşı) otomatik ilerlet!
       let pick = valid[0];
       if (activeSeat.isBot && valid.length > 1) {
-        // Bot kaleden çıkmayı veya rakip kırmayı tercih eder
-        const inBase = valid.find((p) => p.progress === -1);
-        if (inBase) pick = inBase;
+        const botDiff = getSeatBotDifficulty(activeSeat);
+        const scoredPawns = valid.map((p) => {
+          let sc = p.progress;
+          if (p.progress === -1) sc = 45; // Kaleden çıkma önceliği
+          if (p.progress + rolled >= 56) sc = 120; // Eve varış en yüksek öncelik
+          return { item: p, score: sc };
+        });
+        pick = pickScoredCandidate(scoredPawns, botDiff) ?? valid[0];
       }
       setBannerMsg(`Zar ${rolled}! Piyon otomatik ilerliyor...`);
       await new Promise((r) => window.setTimeout(r, 260));

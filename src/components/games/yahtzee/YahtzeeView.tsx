@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Unlock } from "lucide-react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
@@ -145,7 +147,7 @@ export function YahtzeeView({
     if (game.phase !== "roll" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const dec = chooseYahtzeeBotDecision(game);
+      const dec = chooseYahtzeeBotDecision(game, getSeatBotDifficulty(currentSeat));
       if (dec.action === "roll") {
         sound.playMonopolyDiceRoll();
         setGame((prev) => {

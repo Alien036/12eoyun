@@ -1,3 +1,5 @@
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export type GemColor =
   | "emerald"
   | "sapphire"
@@ -417,48 +419,49 @@ export function advanceSplendorTurn(state: SplendorState): SplendorState {
   };
 }
 
-export function runSplendorBotAction(state: SplendorState): {
+export function runSplendorBotAction(
+  state: SplendorState,
+  difficulty: BotDifficulty = "medium"
+): {
   nextState: SplendorState;
   description: string;
 } {
   const me = state.players[state.turnIndex];
 
-  // 1. Satın alınabilecek en iyi kartı ara
-  let bestBuy: {
+  // 1. Satın alınabilecek kartları zorluk seviyesine göre değerlendir
+  type BuyOption = {
     source: "market" | "reserved";
     tier: 1 | 2 | 3;
     idx: number;
-    score: number;
-  } | null = null;
+  };
+  const buyOptions: { item: BuyOption; score: number }[] = [];
 
   me.reserved.forEach((c, idx) => {
     if (canAffordCard(me, c)) {
-      const sc = c.points * 10 + 4;
-      if (!bestBuy || sc > bestBuy.score) {
-        bestBuy = { source: "reserved", tier: c.tier, idx, score: sc };
-      }
+      buyOptions.push({
+        item: { source: "reserved", tier: c.tier, idx },
+        score: c.points * 12 + 5,
+      });
     }
   });
 
   ([3, 2, 1] as const).forEach((tier) => {
     state.market[tier].forEach((c, idx) => {
       if (c && canAffordCard(me, c)) {
-        const sc = c.points * 10 + (tier === 1 ? 5 : 3);
-        if (!bestBuy || sc > bestBuy.score) {
-          bestBuy = { source: "market", tier, idx, score: sc };
-        }
+        const sc =
+          c.points * (difficulty === "hard" ? 14 : 10) +
+          (tier === 1 ? 5 : 3);
+        buyOptions.push({
+          item: { source: "market", tier, idx },
+          score: sc,
+        });
       }
     });
   });
 
-  if (bestBuy !== null) {
-    const pick = bestBuy as {
-      source: "market" | "reserved";
-      tier: 1 | 2 | 3;
-      idx: number;
-      score: number;
-    };
-    const res = applyBuyCard(state, pick.source, pick.tier, pick.idx);
+  const pickedBuy = pickScoredCandidate(buyOptions, difficulty);
+  if (pickedBuy !== null && (difficulty !== "easy" || Math.random() < 0.78)) {
+    const res = applyBuyCard(state, pickedBuy.source, pickedBuy.tier, pickedBuy.idx);
     const pts = res.boughtCard?.points ?? 0;
     return {
       nextState: res.nextState,
@@ -466,20 +469,24 @@ export function runSplendorBotAction(state: SplendorState): {
     };
   }
 
-  // 2. Alınabilecek taş yoksa yararlı 3 farklı taş topla
+  // 2. Alınabilecek taş yoksa zorluk seviyesine göre taş topla
   const missingNeed = new Map<GemColor, number>();
-  ([1, 2] as const).forEach((tier) => {
+  const targetTiers: (1 | 2 | 3)[] = difficulty === "hard" ? [1, 2, 3] : [1, 2];
+  targetTiers.forEach((tier) => {
     state.market[tier].forEach((c) => {
       if (!c) return;
+      const weight = difficulty === "hard" ? 1 + c.points : 1;
       GEM_COLORS.forEach((g) => {
         const diff = Math.max(0, (c.cost[g] ?? 0) - me.bonuses[g] - me.tokens[g]);
-        missingNeed.set(g, (missingNeed.get(g) ?? 0) + (diff > 0 ? 1 : 0));
+        missingNeed.set(g, (missingNeed.get(g) ?? 0) + (diff > 0 ? weight : 0));
       });
     });
   });
 
-  const avail = GEM_COLORS.filter((g) => state.bank[g] > 0).sort(
-    (a, b) => (missingNeed.get(b) ?? 0) - (missingNeed.get(a) ?? 0)
+  const avail = GEM_COLORS.filter((g) => state.bank[g] > 0).sort((a, b) =>
+    difficulty === "easy"
+      ? Math.random() - 0.5
+      : (missingNeed.get(b) ?? 0) - (missingNeed.get(a) ?? 0)
   );
   const space = Math.max(0, 10 - totalTokens(me.tokens));
   if (avail.length > 0 && space > 0) {

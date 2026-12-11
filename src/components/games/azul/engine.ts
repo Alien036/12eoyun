@@ -1,3 +1,5 @@
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
+
 export type AzulColor = "blue" | "yellow" | "red" | "black" | "teal";
 
 export const AZUL_COLORS: AzulColor[] = [
@@ -429,7 +431,10 @@ export function advanceAzulTurn(state: AzulState): AzulState {
   };
 }
 
-export function chooseAzulBotMove(state: AzulState): {
+export function chooseAzulBotMove(
+  state: AzulState,
+  difficulty: BotDifficulty = "medium"
+): {
   sourceType: "factory" | "center";
   factoryIndex: number;
   color: AzulColor;
@@ -457,18 +462,14 @@ export function chooseAzulBotMove(state: AzulState): {
     sources.push({ sourceType: "center", factoryIndex: -1, color, count });
   });
 
-  let bestScore = -999;
-  let bestMove: {
+  type AzulMove = {
     sourceType: "factory" | "center";
     factoryIndex: number;
     color: AzulColor;
     targetRow: number | "floor";
-  } = {
-    sourceType: sources[0].sourceType,
-    factoryIndex: sources[0].factoryIndex,
-    color: sources[0].color,
-    targetRow: "floor",
   };
+
+  const candidates: { item: AzulMove; score: number }[] = [];
 
   for (const src of sources) {
     for (let row = 0; row < 5; row++) {
@@ -486,28 +487,35 @@ export function chooseAzulBotMove(state: AzulState): {
       const combo = scoreWallTile(tempWall, row, col);
 
       const completesLine = line.count + placed === cap ? 6 : 0;
-      const val = placed * 3 + combo * 2 + completesLine - overflow * 4;
-      if (val > bestScore) {
-        bestScore = val;
-        bestMove = {
+      const val =
+        placed * 3 + combo * (difficulty === "hard" ? 3 : 2) + completesLine - overflow * 4;
+      candidates.push({
+        item: {
           sourceType: src.sourceType,
           factoryIndex: src.factoryIndex,
           color: src.color,
           targetRow: row,
-        };
-      }
+        },
+        score: val,
+      });
     }
-    const floorVal = -src.count * 3;
-    if (floorVal > bestScore) {
-      bestScore = floorVal;
-      bestMove = {
+    candidates.push({
+      item: {
         sourceType: src.sourceType,
         factoryIndex: src.factoryIndex,
         color: src.color,
         targetRow: "floor",
-      };
-    }
+      },
+      score: -src.count * 3,
+    });
   }
 
-  return bestMove;
+  return (
+    pickScoredCandidate(candidates, difficulty) ?? {
+      sourceType: sources[0].sourceType,
+      factoryIndex: sources[0].factoryIndex,
+      color: sources[0].color,
+      targetRow: "floor",
+    }
+  );
 }

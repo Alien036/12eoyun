@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  getEffectiveBotDifficulty,
+  getSeatBotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -1503,13 +1508,25 @@ export default function MonopolyView({
     // Aşama C: Piyon indikten sonra 1.2 saniye bekleyip satın alma / ihale kararını versin
     if (phase === "buy_or_auction") {
       const tile = MONOPOLY_BOARD_TILES[activePlayer.position];
+      const botDiff = getEffectiveBotDifficulty(
+        getSeatBotDifficulty(
+          seats.find((s) => s.slotIndex === activePlayer.slotIndex)
+        )
+      );
       const buyTimer = window.setTimeout(() => {
         if (unmountedRef.current) return;
-        const wantBuy = decideBotBuyProperty(
+        const baseWantBuy = decideBotBuyProperty(
           activePlayer,
           activePlayer.position,
           ownerships
         );
+        const wantBuy =
+          botDiff === "hard"
+            ? baseWantBuy ||
+              (tile?.price !== undefined && activePlayer.cash >= tile.price + 80)
+            : botDiff === "easy"
+            ? baseWantBuy && Math.random() < 0.62
+            : baseWantBuy;
         if (wantBuy) {
           handleBuyProperty();
           setBotAnnouncement(
@@ -1559,12 +1576,19 @@ export default function MonopolyView({
     // Aşama F: Hamle sonu (post_roll) — Bot bina dikme kararını verir, ardından OTOMATİK SIRA GEÇMEZ!
     // Yaptığı hamle ekranda büyük özetle durur ve sağ panelde "➡️ Sırayı Geç (Devam Et)" butonu onay bekler!
     if (phase === "post_roll" && !botWaitingForNextTurn) {
+      const botDiff = getEffectiveBotDifficulty(
+        getSeatBotDifficulty(
+          seats.find((s) => s.slotIndex === activePlayer.slotIndex)
+        )
+      );
       const postTimer = window.setTimeout(() => {
         if (unmountedRef.current) return;
-        const buildStep = decideBotBuildOrUnmortgageStep(
+        const rawBuildStep = decideBotBuildOrUnmortgageStep(
           activePlayer,
           ownerships
         );
+        const buildStep =
+          botDiff === "easy" && Math.random() < 0.5 ? null : rawBuildStep;
         if (buildStep) {
           const bTile = MONOPOLY_BOARD_TILES[buildStep.tileIndex];
           if (buildStep.action === "build") {

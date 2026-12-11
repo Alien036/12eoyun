@@ -23,6 +23,7 @@ import {
 } from "@/lib/berkayCelebration";
 import RollingScore from "./RollingScore";
 import PlayerAvatar from "./PlayerAvatar";
+import { getBotDifficultyConfig } from "@/lib/aiDifficulty";
 
 export interface SmartboardPlayerHudState {
   seat: MultiplayerSeat;
@@ -244,8 +245,22 @@ export default function SmartboardFrame({
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               className="w-full max-w-xl rounded-3xl border border-amber-400/40 bg-slate-900/95 p-5 sm:p-6 shadow-[0_0_60px_rgba(251,191,36,0.3)] text-center"
             >
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-300">
-                <Trophy className="h-4 w-4" /> {gameTitle} • MAÇ SONUCU
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-300">
+                  <Trophy className="h-4 w-4" /> {gameTitle} • MAÇ SONUCU
+                </div>
+                {finalStandings[0]?.matchBotDifficulty && (() => {
+                  const dCfg = getBotDifficultyConfig(
+                    finalStandings[0].matchBotDifficulty
+                  );
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-black ${dCfg.badgeClass}`}
+                    >
+                      {dCfg.icon} {dCfg.shortLabel} • {dCfg.multiplierLabel}
+                    </span>
+                  );
+                })()}
               </div>
 
               {(() => {

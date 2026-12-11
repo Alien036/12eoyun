@@ -1,4 +1,5 @@
 import { BLOKUS_PIECES, getAllOrientations, type Coord } from "./pieces";
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
 
 export const BLOKUS_SIZE = 20;
 
@@ -228,22 +229,27 @@ export function advanceBlokusTurn(state: BlokusState): BlokusState {
 }
 
 export function chooseBlokusBotMove(
-  state: BlokusState
+  state: BlokusState,
+  difficulty: BotDifficulty = "medium"
 ): { pieceId: string; cells: Coord[]; anchorR: number; anchorC: number } | null {
   const playerIdx = state.turnIndex;
   const player = state.players[playerIdx];
   const centerR = 9.5;
   const centerC = 9.5;
 
-  let best: {
+  type BlokusMove = {
     pieceId: string;
     cells: Coord[];
     anchorR: number;
     anchorC: number;
-    score: number;
-  } | null = null;
+  };
 
-  const candidates = [...player.remainingPieceIds].reverse();
+  const scored: { item: BlokusMove; score: number }[] = [];
+  const candidates =
+    difficulty === "easy"
+      ? [...player.remainingPieceIds]
+      : [...player.remainingPieceIds].reverse();
+
   for (const pieceId of candidates) {
     const def = BLOKUS_PIECES.find((p) => p.id === pieceId);
     if (!def) continue;
@@ -254,15 +260,19 @@ export function chooseBlokusBotMove(
           if (!canPlaceBlokusPiece(state, playerIdx, cells, r, c)) continue;
           const distCenter =
             Math.abs(r - centerR) + Math.abs(c - centerC);
-          const sc = cells.length * 10 - distCenter * 0.4 + Math.random() * 0.5;
-          if (!best || sc > best.score) {
-            best = { pieceId, cells, anchorR: r, anchorC: c, score: sc };
-          }
+          const sc =
+            cells.length * (difficulty === "hard" ? 14 : 10) -
+            distCenter * (difficulty === "hard" ? 0.7 : 0.4);
+          scored.push({
+            item: { pieceId, cells, anchorR: r, anchorC: c },
+            score: sc,
+          });
         }
       }
     }
-    if (best && def.cells.length >= 4) break;
+    if (difficulty !== "hard" && scored.length >= 16) break;
+    if (difficulty === "hard" && scored.length >= 40 && def.cells.length >= 4) break;
   }
 
-  return best;
+  return pickScoredCandidate(scored, difficulty);
 }

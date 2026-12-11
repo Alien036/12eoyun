@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  getActiveMercyLevel,
+  getEffectiveBotDifficulty,
+  getSeatBotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import confetti from "canvas-confetti";
 import { Flame, Wind, Crosshair } from "lucide-react";
@@ -748,20 +754,41 @@ export default function TanksView({
       );
       if (!me || targets.length === 0) return;
 
-      // En yakın rakibi hedef al
-      targets.sort(
-        (a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x)
-      );
+      const mercy = getActiveMercyLevel();
+      const botDiff = getEffectiveBotDifficulty(getSeatBotDifficulty(activeSeat));
+
+      // Zor AI en düşük canlı rakibi, diğerleri en yakın rakibi hedef alır
+      if (botDiff === "hard" && mercy === 0) {
+        targets.sort((a, b) => a.hp - b.hp);
+      } else {
+        targets.sort(
+          (a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x)
+        );
+      }
       const enemy = targets[0];
       const dx = enemy.x - me.x;
-      const aimAngle = dx >= 0 ? 52 : 128;
+      const mercySpread = mercy >= 2 ? 12 : mercy === 1 ? 6 : 0;
+      const angleJitter =
+        (botDiff === "hard" ? 4 : botDiff === "easy" ? 18 : 9) + mercySpread * 0.5;
+      const powerJitter =
+        (botDiff === "hard" ? 7 : botDiff === "easy" ? 30 : 16) + mercySpread;
+      const aimAngle =
+        (dx >= 0 ? 52 : 128) + (Math.random() - 0.5) * angleJitter;
       const distRatio = Math.min(1, Math.abs(dx) / (CANVAS_W * 0.72));
+      const windComp = botDiff === "hard" ? -wind * (dx >= 0 ? 6 : -6) : 0;
       const estPower = Math.min(
         95,
-        Math.max(35, Math.round(42 + distRatio * 48 + (Math.random() - 0.5) * 12))
+        Math.max(
+          35,
+          Math.round(
+            42 + distRatio * 48 + windComp + (Math.random() - 0.5) * powerJitter
+          )
+        )
       );
+      const tripleChance =
+        botDiff === "hard" ? 0.75 : botDiff === "easy" ? 0.15 : 0.4;
       const botWeap: WeaponKey =
-        me.ammoTriple > 0 && Math.random() < 0.4 ? "triple" : "heavy";
+        me.ammoTriple > 0 && Math.random() < tripleChance ? "triple" : "heavy";
 
       handleFireShot(botWeap, aimAngle, estPower);
     }, 850);

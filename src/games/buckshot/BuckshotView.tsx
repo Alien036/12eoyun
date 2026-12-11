@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  getActiveMercyLevel,
+  getBotDifficultyConfig,
+  getBotScoreMultiplier,
+  getEffectiveBotDifficulty,
+  type BotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -194,6 +202,7 @@ interface BuckshotViewProps {
   player2?: PlayerDoc;
   seats?: MultiplayerSeat[];
   initialSubMode?: string; // "series3" | "fast1"
+  botDifficulty?: BotDifficulty;
   allPlayers: PlayerDoc[];
   onBackToHub: () => void;
   onRequestNewGameWithGate: () => void;
@@ -223,6 +232,7 @@ function BuckshotSoloDuelView({
   player1,
   player2,
   initialSubMode,
+  botDifficulty = "medium",
   allPlayers,
   onBackToHub,
   onRequestNewGameWithGate,
@@ -768,9 +778,18 @@ function BuckshotSoloDuelView({
               : cleanP2
             ).toLocaleString("tr-TR")} P)`;
 
+      const soloDiffCfg = getBotDifficultyConfig(botDifficulty);
+      const scaledSoloP1 =
+        mode === "solo"
+          ? clampGameScore(
+              "buckshot",
+              Math.round(cleanP1 * getBotScoreMultiplier(botDifficulty))
+            )
+          : cleanP1;
+
       setMatchOver({
         winner: winnerSeat,
-        p1Score: cleanP1,
+        p1Score: scaledSoloP1,
         p2Score: cleanP2,
         isNewBest: false,
         summaryText: customMsg,
@@ -781,10 +800,12 @@ function BuckshotSoloDuelView({
           player1,
           {
             game: "buckshot",
-            score: cleanP1,
+            score: scaledSoloP1,
             won: winnerSeat === 1,
-            modeLabel: isFast ? "Tek Raunt 3D" : "3 Raunt 3D Seri",
+            modeLabel: `${isFast ? "Tek Raunt 3D" : "3 Raunt 3D Seri"} • ${soloDiffCfg.shortLabel} (${soloDiffCfg.multiplierLabel})`,
             customFeedMessage: winnerSeat === 1 ? customMsg : undefined,
+            botDifficulty,
+            skipDifficultyMultiplier: true,
           },
           allPlayers
         );
@@ -1669,6 +1690,17 @@ function BuckshotSoloDuelView({
       if (blankLeft === 0) aiMemoryRef.current.knownCurrent = "live";
 
       const known = aiMemoryRef.current.knownCurrent;
+      const mercy = getActiveMercyLevel();
+      const effDiff = getEffectiveBotDifficulty(botDifficulty);
+      // Gizli kolaylaştırma: oyuncu kaybettiyse Krupiye çaktırmadan eşyaları pas geçer ve daha riskli kararlar verir
+      const useTacticalItems =
+        mercy >= 2
+          ? cryptoRandom() < 0.22
+          : effDiff === "hard"
+          ? cryptoRandom() < 0.88
+          : effDiff === "easy"
+          ? cryptoRandom() < 0.32
+          : cryptoRandom() < 0.68;
 
       if (adrenalineStealSeat === 2) {
         const priority: BuckshotItemKey[] = [
@@ -1694,7 +1726,7 @@ function BuckshotSoloDuelView({
         return;
       }
 
-      if (!wiresCutSuddenDeath && p2Hp < maxHp) {
+      if (useTacticalItems && !wiresCutSuddenDeath && p2Hp < maxHp) {
         const sedIdx = p2Items.indexOf("sedative");
         if (sedIdx !== -1) {
           handleUseTrayItem(2, sedIdx);
@@ -1709,7 +1741,7 @@ function BuckshotSoloDuelView({
         }
       }
 
-      if (known === null && chamber.length > 1) {
+      if (useTacticalItems && known === null && chamber.length > 1) {
         const magIdx = p2Items.indexOf("magnifier");
         if (magIdx !== -1) {
           handleUseTrayItem(2, magIdx);
@@ -1745,7 +1777,7 @@ function BuckshotSoloDuelView({
         }
       }
 
-      if (known === "live" || (known === null && liveProb >= 0.6)) {
+      if (useTacticalItems && (known === "live" || (known === null && liveProb >= (botDifficulty === "hard" ? 0.5 : 0.6)))) {
         if (!p1Cuffed && !p1CuffCooldown && chamber.length >= 2) {
           const cuffIdx = p2Items.indexOf("handcuffs");
           if (cuffIdx !== -1) {
@@ -1763,8 +1795,14 @@ function BuckshotSoloDuelView({
       }
 
       if (known === "blank") {
-        handleFireShotgun(2);
+        // 2+ kayıpta bile nadiren yanlış karar vererek oyuncuya nefes aldırır
+        handleFireShotgun(mercy >= 2 && cryptoRandom() < 0.35 ? 1 : 2);
       } else if (known === "live") {
+        handleFireShotgun(mercy >= 2 && cryptoRandom() < 0.2 ? 2 : 1);
+      } else if (effDiff === "easy" || mercy >= 1) {
+        // Bilinmeyen fişekte kendi üzerine sıkma ihtimali biraz daha yüksek (çaktırmadan oyuncuya avantaj)
+        handleFireShotgun(cryptoRandom() < (mercy >= 2 ? 0.32 : 0.45) ? 1 : 2);
+      } else if (effDiff === "hard" && liveProb >= 0.45) {
         handleFireShotgun(1);
       } else if (liveProb >= 0.5) {
         handleFireShotgun(1);

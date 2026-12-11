@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
@@ -86,7 +88,7 @@ export function AzulView({
 
     const timer = setTimeout(() => {
       if (unmountedRef.current) return;
-      const move = chooseAzulBotMove(game);
+      const move = chooseAzulBotMove(game, getSeatBotDifficulty(currentSeat));
       const res = applyAzulMove(
         game,
         move.sourceType,

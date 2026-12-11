@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Unlock } from "lucide-react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
@@ -91,7 +93,7 @@ export function DiceArenaView({
     if (game.phase !== "roll" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const step = runDiceArenaBotStep(game);
+      const step = runDiceArenaBotStep(game, getSeatBotDifficulty(currentSeat));
       if (step.action === "roll") {
         sound.playMonopolyDiceRoll();
         setGame((prev) => {

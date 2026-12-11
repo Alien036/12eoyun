@@ -16,6 +16,7 @@ import {
 } from "@/lib/berkayCelebration";
 import { TABLETOP_PALETTES } from "./tabletopHelpers";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import { getBotDifficultyConfig } from "@/lib/aiDifficulty";
 
 export interface TabletopHudPlayer {
   seat: MultiplayerSeat;
@@ -355,11 +356,21 @@ export function TabletopGameShell({
               animate={{ scale: 1, y: 0 }}
               className="w-full max-w-xl overflow-hidden rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] shadow-[0_12px_0_#0f172a]"
             >
-              <div className="flex items-center justify-center gap-3 border-b-4 border-slate-900 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-300 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-center gap-3 border-b-4 border-slate-900 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-300 px-6 py-4">
                 <Trophy className="h-8 w-8 text-amber-900" />
                 <h2 className="font-monopoly-title text-2xl font-black text-slate-950">
                   Oyun Bitti — Sıralama
                 </h2>
+                {finalStandings[0]?.matchBotDifficulty && (() => {
+                  const dCfg = getBotDifficultyConfig(
+                    finalStandings[0].matchBotDifficulty
+                  );
+                  return (
+                    <span className="rounded-full border-2 border-slate-900 bg-white px-3 py-0.5 text-xs font-black text-slate-900 shadow-sm">
+                      {dCfg.icon} {dCfg.shortLabel} • {dCfg.multiplierLabel}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="space-y-2.5 p-5">

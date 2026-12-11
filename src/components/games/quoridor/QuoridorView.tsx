@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
@@ -80,7 +82,7 @@ export function QuoridorView({
     if (game.phase !== "action" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const res = runQuoridorBotAction(game);
+      const res = runQuoridorBotAction(game, getSeatBotDifficulty(currentSeat));
       if (res.description.includes("duvar")) sound.playTabletopWallBuild();
       else sound.playTabletopTilePlace();
       setGame(res.nextState);

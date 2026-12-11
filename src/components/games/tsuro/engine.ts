@@ -4,6 +4,7 @@ import {
   getExitPort,
   type TsuroTileDef,
 } from "./tiles";
+import { pickScoredCandidate, type BotDifficulty } from "@/lib/aiDifficulty";
 
 export const TSURO_SIZE = 6;
 
@@ -228,7 +229,10 @@ export function advanceTsuroTurn(state: TsuroState): TsuroState {
   return { ...state, phase: "game_over" };
 }
 
-export function chooseTsuroBotMove(state: TsuroState): {
+export function chooseTsuroBotMove(
+  state: TsuroState,
+  difficulty: BotDifficulty = "medium"
+): {
   handIndex: number;
   rotation: number;
 } {
@@ -236,7 +240,7 @@ export function chooseTsuroBotMove(state: TsuroState): {
   const token = state.tokens[pIdx];
   const hand = state.hands[pIdx];
 
-  let best = { handIndex: 0, rotation: 0, score: -9999 };
+  const scored: { item: { handIndex: number; rotation: number }; score: number }[] = [];
   hand.forEach((def, handIndex) => {
     for (let rotation = 0; rotation < 4; rotation++) {
       const tempBoard = state.board.map((row) => [...row]);
@@ -244,10 +248,14 @@ export function chooseTsuroBotMove(state: TsuroState): {
       const res = traceTokenPath(tempBoard, token);
       const centerDist = Math.abs(res.r - 2.5) + Math.abs(res.c - 2.5);
       const sc = res.offBoard ? -1000 : 100 - centerDist * 8 + res.segments.length * 3;
-      if (sc > best.score) {
-        best = { handIndex, rotation, score: sc };
-      }
+      scored.push({ item: { handIndex, rotation }, score: sc });
     }
   });
-  return { handIndex: best.handIndex, rotation: best.rotation };
+
+  // Kolay modda bile mümkünse tahtadan düşmeyen hamleleri öncelikle seç
+  const safeMoves = scored.filter((s) => s.score > -500);
+  const pool = safeMoves.length > 0 ? safeMoves : scored;
+  return (
+    pickScoredCandidate(pool, difficulty) ?? { handIndex: 0, rotation: 0 }
+  );
 }

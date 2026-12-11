@@ -1,5 +1,7 @@
 "use client";
 
+import { getSeatBotDifficulty } from "@/lib/aiDifficulty";
+
 import React, { useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
 import type { MultiplayerFinalStanding, MultiplayerSeat } from "@/lib/firestore";
@@ -159,7 +161,7 @@ export function TsuroView({
     if (game.phase !== "place" || !currentSeat?.isBot) return;
     const t = setTimeout(() => {
       if (unmountedRef.current) return;
-      const move = chooseTsuroBotMove(game);
+      const move = chooseTsuroBotMove(game, getSeatBotDifficulty(currentSeat));
       sound.playTabletopTilePlace();
       const next = applyTsuroPlacement(game, move.handIndex, move.rotation);
       setGame(next);

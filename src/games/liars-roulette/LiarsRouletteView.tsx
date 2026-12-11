@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  getEffectiveBotDifficulty,
+  getSeatBotDifficulty,
+} from "@/lib/aiDifficulty";
+
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -446,6 +451,9 @@ export default function LiarsRouletteView({
     }
 
     const botTimer = setTimeout(() => {
+      const botDiff = getEffectiveBotDifficulty(
+        getSeatBotDifficulty(activePlayerState.seat)
+      );
       const aliveCount = playerStates.filter((p) => p.alive).length;
       const totalDiceOnTable = aliveCount * 5;
       const myDice = activePlayerState.dice;
@@ -464,17 +472,33 @@ export default function LiarsRouletteView({
             bestFace = f;
           }
         }
+        if (botDiff === "easy" && Math.random() < 0.5) {
+          bestFace = 2 + Math.floor(Math.random() * 5);
+        }
         const openQty = Math.max(1, Math.min(3, Math.round(totalDiceOnTable / 5)));
         handlePlaceBid(openQty, bestFace);
         return;
       }
 
-      // Mevcut iddia çok yüksekse "YALANCI!" de
-      const expectedAvg = totalDiceOnTable / 3; // 1'ler joker olduğu için her zarın gelme olasılığı 2/6 = 1/3
+      // Zor AI kendi zarlarını + jokerleri (1) kesin sayıp kalan masayı istatistiksel hesaplar
+      const myMatchesForBid = myDice.filter(
+        (d) => d === currentBid.face || d === 1
+      ).length;
+      const expectedAvg =
+        botDiff === "hard"
+          ? myMatchesForBid + Math.max(0, totalDiceOnTable - 5) / 3
+          : totalDiceOnTable / 3;
+
+      const liarMargin =
+        botDiff === "hard" ? 1.1 : botDiff === "easy" ? 3.2 : 2.2;
+      const uncertainCallChance =
+        botDiff === "hard" ? 0.78 : botDiff === "easy" ? 0.35 : 0.58;
+
       if (
-        currentBid.quantity > expectedAvg + 2.2 ||
+        currentBid.quantity > expectedAvg + liarMargin ||
         currentBid.quantity >= totalDiceOnTable - 1 ||
-        (currentBid.quantity > expectedAvg + 0.8 && Math.random() < 0.58)
+        (currentBid.quantity > expectedAvg + 0.6 &&
+          Math.random() < uncertainCallChance)
       ) {
         handleCallLiar();
         return;
