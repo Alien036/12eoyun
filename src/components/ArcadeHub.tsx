@@ -3,21 +3,21 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Gamepad2,
-  Trophy,
-  Users,
-  Volume2,
-  VolumeX,
-  Play,
-  Pause,
-  Music,
-  Snowflake,
-  Crown,
-  Swords,
-  Sparkles,
-  Tv,
-  Gauge,
-} from "lucide-react";
+  PiGameControllerBold as Gamepad2,
+  PiTrophyBold as Trophy,
+  PiUsersThreeBold as Users,
+  PiSpeakerHighBold as Volume2,
+  PiSpeakerSlashBold as VolumeX,
+  PiPlayFill as Play,
+  PiPauseFill as Pause,
+  PiMusicNotesBold as Music,
+  PiSnowflakeBold as Snowflake,
+  PiCrownFill as Crown,
+  PiSwordBold as Swords,
+  PiTelevisionBold as Tv,
+  PiGaugeBold as Gauge,
+  PiArrowRightBold as ArrowRight,
+} from "react-icons/pi";
 import { usePerformance } from "@/lib/performance";
 import { useChristmasTheme } from "@/lib/christmasTheme";
 import SettingsModal from "./SettingsModal";
@@ -77,7 +77,11 @@ import MathSprintView from "@/games/puzzles/MathSprintView";
 import { HowToPlayButton } from "./HowToPlayButton";
 import ChristmasOverlay from "./christmas/ChristmasOverlay";
 import PlayerAvatar from "./ui/PlayerAvatar";
-import GameCoverArt from "./ui/GameCoverArt";
+import GameCoverArt, { NANO_BANANA_COVERS } from "./ui/GameCoverArt";
+import GameLaunchTransition from "./ui/GameLaunchTransition";
+import { useSpotlight } from "@/lib/useSpotlight";
+import { useCardGlow } from "@/lib/useCardGlow";
+import { SnowCap, WinterSprite, LightString, SantaHat } from "./christmas/WinterDeco";
 
 interface GameCardConfig {
   key: GameKey;
@@ -521,7 +525,7 @@ const NAV_ITEMS: {
 }[] = [
   {
     key: "arcade",
-    label: "34 Oyun",
+    label: "Oyunlar",
     Icon: Gamepad2,
     pillClass: "bg-rose-600 shadow-[0_0_16px_rgba(225,29,72,0.55)]",
     textActiveClass: "text-white",
@@ -541,6 +545,24 @@ const NAV_ITEMS: {
     textActiveClass: "text-white",
   },
 ];
+
+const HUB_FILTERS: {
+  key: "all" | "puzzle" | "psychological" | "smartboard" | "classic";
+  label: string;
+}[] = [
+  { key: "all", label: "Tümü" },
+  { key: "puzzle", label: "Puzzle" },
+  { key: "psychological", label: "Psikolojik" },
+  { key: "smartboard", label: "Akıllı Tahta" },
+  { key: "classic", label: "Klasik" },
+];
+
+const HUB_CATEGORY_LABEL: Record<GameCardConfig["category"], string> = {
+  puzzle: "Puzzle · Tek kişilik",
+  psychological: "Psikolojik düello",
+  smartboard: "Akıllı tahta",
+  classic: "Klasik",
+};
 
 export default function ArcadeHub() {
   const [navSection, setNavSection] = useState<
@@ -715,19 +737,44 @@ export default function ArcadeHub() {
     if (filterCategory === "all") return ARCADE_GAMES;
     return ARCADE_GAMES.filter((g) => g.category === filterCategory);
   }, [filterCategory]);
+  useCardGlow();
+  useSpotlight(!activeSession, 2600);
 
   const openProfileGateForGame = (gameKey: GameKey) => {
     sound.playClick();
     setGateTargetGame(gameKey);
   };
 
-  const handleConfirmLaunch = (session: GameLaunchSession) => {
+  // Oyuna geçiş animasyonu: önce ekran kapanır, oyun arkada yüklenir, sonra açılır.
+  const [launching, setLaunching] = useState<GameLaunchSession | null>(null);
+
+  const startSession = (session: GameLaunchSession) => {
     setActiveMatchHumanPlayer(session.player1?.id ?? null);
-    setGateTargetGame(null);
     setComboEnergy(0);
     setSessionInstanceId((n) => n + 1);
     setActiveSession(session);
   };
+
+  const handleConfirmLaunch = (session: GameLaunchSession) => {
+    setGateTargetGame(null);
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      startSession(session);
+      return;
+    }
+    setLaunching(session);
+  };
+
+  const launchMeta = launching
+    ? ARCADE_GAMES.find((g) => g.key === launching.game)
+    : undefined;
+  const launchPlayers = launching
+    ? launching.seats && launching.seats.length > 0
+      ? launching.seats.map((st) => st.player)
+      : [launching.player1, launching.player2].filter((x): x is PlayerDoc => Boolean(x))
+    : [];
 
   const handleExitGameToHub = () => {
     sound.playClick();
@@ -771,14 +818,32 @@ export default function ArcadeHub() {
   const auroraOpacityTop = Math.min(0.55, 0.22 + comboEnergy * 0.06);
   const auroraOpacityBottom = Math.min(0.5, 0.17 + comboEnergy * 0.055);
 
+  const renderNavTabs = () =>
+    NAV_ITEMS.map((item) => {
+      const IconComp = item.Icon;
+      return (
+        <button
+          key={item.key}
+          type="button"
+          data-active={navSection === item.key}
+          className="hub-tab"
+          onClick={() => {
+            sound.playClick();
+            setNavSection(item.key);
+          }}
+        >
+          <IconComp className="h-4 w-4 shrink-0" />
+          {item.label}
+        </button>
+      );
+    });
+
   return (
     <div
-      className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none safe-area-pad sm:px-4 sm:py-3 ${
+      className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none ${
         activeSession
-          ? "p-1 sm:p-2 touch-pan-y lg:touch-none"
-          : christmasEnabled
-          ? "pt-6 sm:pt-7 2xl:px-44"
-          : ""
+          ? "safe-area-pad p-1 sm:px-4 sm:py-3 sm:p-2 touch-pan-y lg:touch-none"
+          : "hub"
       }`}
     >
       {/* Arka Plan Yılbaşı Şarkıları Playlist'i (Siteye Girince Otomatik Başlar — İsteyen Kapatabilir) */}
@@ -806,260 +871,98 @@ export default function ArcadeHub() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Dinamik GPU Hızlandırmalı Neon / Yılbaşı Aurora Ortam Işığı (Sadece Ana Menü & Blur Açıkken) */}
-      {perfSettings.backgroundBlur && !activeSession && (
-        <>
-          <motion.div
-            animate={{
-              x: [-24, 28, -24],
-              y: [-10, 18, -10],
-              scale: [auroraBoost, auroraBoost * 1.08, auroraBoost],
-              opacity: auroraOpacityTop,
-            }}
-            transition={{
-              x: { repeat: Infinity, duration: 14, ease: "easeInOut" },
-              y: { repeat: Infinity, duration: 11, ease: "easeInOut" },
-              scale: { duration: 0.45 },
-              opacity: { duration: 0.45 },
-            }}
-            className={`pointer-events-none absolute -top-28 left-1/4 h-80 w-[28rem] rounded-full blur-[115px] will-change-transform ${
-              comboEnergy >= 3
-                ? "bg-amber-500"
-                : christmasEnabled
-                ? "bg-rose-600"
-                : comboEnergy >= 1
-                ? "bg-cyan-400"
-                : "bg-indigo-600"
-            }`}
-          />
-          <motion.div
-            animate={{
-              x: [24, -30, 24],
-              y: [12, -16, 12],
-              scale: [auroraBoost, auroraBoost * 1.1, auroraBoost],
-              opacity: auroraOpacityBottom,
-            }}
-            transition={{
-              x: { repeat: Infinity, duration: 16, ease: "easeInOut" },
-              y: { repeat: Infinity, duration: 13, ease: "easeInOut" },
-              scale: { duration: 0.45 },
-              opacity: { duration: 0.45 },
-            }}
-            className={`pointer-events-none absolute -bottom-28 right-1/5 h-80 w-96 rounded-full blur-[115px] will-change-transform ${
-              comboEnergy >= 3
-                ? "bg-rose-500"
-                : christmasEnabled
-                ? "bg-emerald-600"
-                : "bg-fuchsia-600"
-            }`}
-          />
-        </>
-      )}
-
-      {/* ÜST BAR (Mobil / Tablet / PC için tam uyumlu, taşmasız başlık ve navigasyon) */}
+      {/* ÜST BAR — sticky, kurumsal */}
       {!activeSession && (
-        <header className="relative z-20 flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.95 }}
-            transition={SPRING_LIQUID}
-            onClick={() => {
-              sound.playClick();
-              setComboEnergy(0);
-              setActiveSession(null);
-              setNavSection("arcade");
-            }}
-            className="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer min-w-0"
-          >
-            <div
-              className={`relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl text-lg sm:text-xl shadow-lg ${
-                christmasEnabled
-                  ? "bg-gradient-to-br from-rose-500 via-red-600 to-emerald-600 shadow-[0_0_24px_rgba(244,63,94,0.55)] ring-2 ring-amber-300/60"
-                  : "bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 shadow-[0_0_22px_rgba(99,102,241,0.5)]"
-              }`}
-            >
-              {christmasEnabled ? "🎅" : "🕹️"}
-              {christmasEnabled && (
-                <span className="absolute -top-1.5 -right-1.5 text-xs">🎄</span>
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-sm sm:text-lg font-black tracking-tight text-white">
-                  12-E Sınıf Oyun Merkezi
-                </h1>
-                <span
-                  className={`hidden md:inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black shrink-0 ${
-                    christmasEnabled
-                      ? "bg-rose-500/25 border-amber-300/50 text-amber-200"
-                      : "bg-indigo-500/25 border-indigo-400/35 text-indigo-300"
-                  }`}
-                >
-                  {christmasEnabled
-                    ? "🎄 YILBAŞI ÖZEL • 34 OYUN"
-                    : "34 OYUN • MOBİL, TABLET & PC"}
-                </span>
-              </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-300 hidden sm:block truncate">
-                {christmasEnabled
-                  ? "❄️ Mutlu Yıllar 12-E! • Mobil, Tablet & PC Uyumlu 34 Oyun"
-                  : "Mobil, Tablet & PC Uyumlu • Hayalet PIN Koruması"}
-              </p>
-            </div>
-          </motion.button>
-
-          {/* Hızlı Kontroller (Müzik, Noel, Performans, Ses) */}
-          <div className="flex items-center gap-1 sm:gap-1.5 order-2 md:order-3">
-            {/* Christmas Playlist Arka Plan Müzik Çalar Hapı */}
-            <motion.button
+        <header className="hub-header relative z-30 w-full shrink-0">
+          <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+            <button
               type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.94 }}
-              transition={SPRING_LIQUID}
-              onClick={handleToggleMusic}
-              title={
-                musicPlaying
-                  ? "Christmas Playlist Müziğini Duraklat"
-                  : "Christmas Playlist Müziğini Başlat"
-              }
-              className={`flex h-10 sm:h-[46px] items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 transition cursor-pointer ${
-                musicPlaying
-                  ? "border-rose-400/55 bg-gradient-to-r from-rose-600/30 via-amber-500/20 to-emerald-600/30 text-amber-100 shadow-[0_0_20px_rgba(244,63,94,0.35)]"
-                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-300"
-              }`}
-            >
-              {musicPlaying ? (
-                <Pause className="h-4 w-4 text-amber-300 shrink-0" />
-              ) : (
-                <Play className="h-4 w-4 text-emerald-300 shrink-0 fill-current" />
-              )}
-              <div className="hidden xl:flex flex-col items-start leading-tight">
-                <span className="text-[10px] font-black text-amber-200 flex items-center gap-1">
-                  <Music className="h-3 w-3 text-rose-300" /> Christmas Playlist
-                </span>
-                <span className="text-[9px] font-bold text-slate-300">
-                  {musicPlaying ? "Çalıyor • Kapatmak İçin Tıkla" : "Müziği Aç"}
-                </span>
-              </div>
-              {musicPlaying && (
-                <span className="hidden sm:flex items-end gap-0.5 h-3.5">
-                  <span
-                    className="animate-eq-bar w-0.5 h-full rounded-full bg-rose-400"
-                    style={{ animationDelay: "0s" }}
-                  />
-                  <span
-                    className="animate-eq-bar w-0.5 h-full rounded-full bg-amber-300"
-                    style={{ animationDelay: "0.25s" }}
-                  />
-                  <span
-                    className="animate-eq-bar w-0.5 h-full rounded-full bg-emerald-400"
-                    style={{ animationDelay: "0.5s" }}
-                  />
-                </span>
-              )}
-            </motion.button>
-
-            {/* Noel Teması Aç/Kapat Düğmesi */}
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
-              transition={SPRING_LIQUID}
-              onClick={handleToggleChristmas}
-              aria-label={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
-              title={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
-              className={`flex h-10 w-10 sm:h-[46px] sm:w-[46px] items-center justify-center rounded-xl sm:rounded-2xl border transition cursor-pointer ${
-                christmasEnabled
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.3)]"
-                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-400"
-              }`}
-            >
-              <Snowflake className="h-4 w-4 sm:h-5 sm:w-5" />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
-              transition={SPRING_LIQUID}
               onClick={() => {
                 sound.playClick();
-                setSettingsOpen(true);
+                setComboEnergy(0);
+                setActiveSession(null);
+                setNavSection("arcade");
               }}
-              aria-label="Performans ve Çözünürlük Ayarları"
-              title="Performans & Çözünürlük Ayarları"
-              className={`flex h-10 sm:h-[46px] items-center gap-1.5 rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 transition cursor-pointer ${
-                perfSettings.quality === "low"
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
-                  : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200"
-              }`}
+              className="flex min-w-0 items-center gap-3 text-left cursor-pointer"
             >
-              <Gauge className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline text-[11px] font-black">
-                {perfSettings.quality === "low"
-                  ? "Hızlı"
-                  : perfSettings.quality === "medium"
-                  ? "Orta"
-                  : "HD"}
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--hub-line-strong)] bg-[var(--hub-surface-2)] font-[family-name:var(--font-display,inherit)] text-[13px] font-bold tracking-tight text-white">
+                12E
+                <SantaHat />
               </span>
-            </motion.button>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[15px] font-semibold tracking-tight text-white">
+                  12-E Game Studio
+                </span>
+                <span className="hub-eyebrow block !text-[10px]">
+                  Oyun Merkezi
+                </span>
+              </span>
+            </button>
 
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
-              transition={SPRING_LIQUID}
-              onClick={handleToggleSound}
-              aria-label={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
-              title={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
-              className="flex h-10 w-10 sm:h-[46px] sm:w-[46px] items-center justify-center rounded-xl sm:rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200 transition cursor-pointer"
-            >
-              {muted ? (
-                <VolumeX className="h-4 w-4 sm:h-5 sm:w-5 text-rose-400" />
-              ) : (
-                <Volume2 className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-300" />
-              )}
-            </motion.button>
-          </div>
+            <nav className="hidden md:flex items-stretch">{renderNavTabs()}</nav>
 
-          {/* Ana Navigasyon (Mobilde tam genişlik 2. satır; Tablet & PC'de tek satır) */}
-          <div className="order-3 md:order-2 flex w-full md:w-auto items-center gap-1 rounded-2xl border border-white/12 bg-slate-900/85 p-1 backdrop-blur-md">
-            {NAV_ITEMS.map((item) => {
-              const isActive = navSection === item.key;
-              const IconComp = item.Icon;
-              return (
-                <motion.button
-                  key={item.key}
-                  type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.94 }}
-                  transition={SPRING_LIQUID}
-                  onClick={() => {
-                    sound.playClick();
-                    setNavSection(item.key);
-                  }}
-                  className={`relative flex-1 md:flex-none min-h-[40px] sm:min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-4 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                    isActive
-                      ? item.textActiveClass
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="hubNavPill"
-                      transition={SPRING_LIQUID}
-                      className={`absolute inset-0 rounded-xl ${item.pillClass}`}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    <IconComp className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleMusic}
+                data-on={musicPlaying}
+                aria-label={musicPlaying ? "Müziği duraklat" : "Müziği başlat"}
+                title={musicPlaying ? "Müziği duraklat" : "Müziği başlat"}
+                className="hub-icon-btn"
+              >
+                {musicPlaying ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Music className="h-4 w-4" />
+                )}
+                {musicPlaying && (
+                  <span className="hidden sm:flex items-end gap-0.5 h-3">
+                    <span className="animate-eq-bar w-0.5 h-full rounded-full bg-[var(--hub-accent)]" />
+                    <span className="animate-eq-bar w-0.5 h-full rounded-full bg-[var(--hub-accent)]" style={{ animationDelay: "0.25s" }} />
+                    <span className="animate-eq-bar w-0.5 h-full rounded-full bg-[var(--hub-accent)]" style={{ animationDelay: "0.5s" }} />
                   </span>
-                </motion.button>
-              );
-            })}
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                aria-label={muted ? "Efektleri aç" : "Efektleri kapat"}
+                title={muted ? "Efektleri aç" : "Efektleri kapat"}
+                className="hub-icon-btn"
+              >
+                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleChristmas}
+                data-on={christmasEnabled}
+                aria-label={christmasEnabled ? "Kış temasını kapat" : "Kış temasını aç"}
+                title={christmasEnabled ? "Kış temasını kapat" : "Kış temasını aç"}
+                className="hub-icon-btn"
+              >
+                <Snowflake className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setSettingsOpen(true);
+                }}
+                aria-label="Performans ayarları"
+                title="Performans ayarları"
+                className="hub-icon-btn"
+              >
+                <Gauge className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {perfSettings.quality === "low" ? "Hızlı" : perfSettings.quality === "medium" ? "Orta" : "HD"}
+                </span>
+              </button>
+            </div>
           </div>
+          <LightString />
+          <nav className="md:hidden flex items-stretch justify-around border-t border-[var(--hub-line)] px-2 [&>button]:h-11 [&>button]:flex-1 [&>button]:justify-center">
+            {renderNavTabs()}
+          </nav>
         </header>
       )}
 
@@ -1388,295 +1291,281 @@ export default function ArcadeHub() {
           )}
         </motion.main>
       ) : (
-        <main className="relative z-10 flex-1 w-full max-w-6xl overflow-y-auto pr-0.5 pb-6 min-h-0">
+        <main className="relative z-10 min-h-0 w-full flex-1 overflow-y-auto"><div className="mx-auto w-full max-w-7xl px-4 sm:px-6 pb-10">
           <AnimatePresence mode="wait">
             {navSection === "arcade" ? (
               <motion.div
                 key="sec-arcade"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={SPRING_LIQUID}
-                className="space-y-3.5"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
               >
-                {/* Canlı Akış Kayan Bant + Kategori Filtresi */}
-                <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
-                  <div className="flex-1 overflow-hidden rounded-2xl border border-amber-400/25 bg-slate-900/85 backdrop-blur-md">
-                    <div className="flex items-center gap-2.5 px-3.5 py-2">
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500/20 border border-amber-400/35 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">
-                        <Sparkles className="h-3 w-3" /> Canlı Akış
+                {/* HERO */}
+                <section className="grid gap-10 pb-10 pt-10 sm:pt-14 lg:grid-cols-[1.4fr_1fr] lg:items-end lg:pb-14 lg:pt-20">
+                  <div>
+                    <p className="hub-eyebrow">12-E Sınıf Platformu</p>
+                    <h1 className="mt-4 text-[clamp(2.25rem,5.5vw,4rem)] font-bold leading-[1.04] text-white">
+                      Sınıfın oyun merkezi.
+                      <br />
+                      <span className="text-[var(--hub-muted)]">
+                        Tek yerde, herkes için.
                       </span>
-                      <div className="relative flex-1 overflow-hidden whitespace-nowrap">
-                        {feedEvents.length > 0 ? (
-                          <motion.div
-                            animate={{ x: ["0%", "-50%"] }}
-                            transition={{
-                              repeat: Infinity,
-                              ease: "linear",
-                              duration: Math.max(18, feedEvents.length * 5.5),
-                            }}
-                            className="inline-flex items-center gap-8 text-xs font-semibold text-slate-200 will-change-transform"
-                          >
-                            {[...feedEvents, ...feedEvents].map((ev, i) => (
-                              <span
-                                key={`${ev.id}-${i}`}
-                                className="inline-flex items-center gap-1.5"
-                              >
-                                <PlayerAvatar
-                                  inline
-                                  avatarUrl={
-                                    ev.avatarUrl ||
-                                    playerAvatarUrlMap.get(ev.playerId)
-                                  }
-                                  avatar={ev.avatar || "🔥"}
-                                  name={ev.playerName}
-                                  className="h-4 w-4"
-                                />
-                                <span>{ev.message}</span>
-                                <span className="text-amber-400/60">•</span>
-                              </span>
-                            ))}
-                          </motion.div>
-                        ) : (
-                          <span className="text-xs text-slate-400">
-                            10 oyun hazır! Akıllı tahta veya bireysel oyunlardan
-                            birini seçip rekor kır.
-                          </span>
-                        )}
-                      </div>
+                    </h1>
+                    <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[var(--hub-muted)]">
+                      {ARCADE_GAMES.length} oyun, canlı sıralama ve oyuncu
+                      profilleri. Telefon, tablet ve bilgisayarda aynı hesapla
+                      oyna, rekorunu sınıfla yarıştır.
+                    </p>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        className="hub-btn hub-btn-primary"
+                        onClick={() => {
+                          sound.playClick();
+                          document
+                            .getElementById("hub-games")
+                            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        Oyunlara göz at <ArrowRight className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className="hub-btn hub-btn-ghost"
+                        onClick={() => {
+                          sound.playClick();
+                          setNavSection("leaderboard");
+                        }}
+                      >
+                        <Trophy className="h-4 w-4" /> Sıralamayı gör
+                      </button>
                     </div>
                   </div>
 
-                  {/* Kategori Seçici Haplar (Mobilde yatay kaydırmalı, PC/Tablette tek sıra) */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
+                  <dl className="relative grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--hub-line)] bg-[var(--hub-line)]">
+                    <SnowCap seed="hero-stats" />
                     {[
-                      { key: "all", label: "🎄 Tüm Oyunlar (34)" },
-                      { key: "puzzle", label: "🧩 Tek Kişilik Puzzle (10)" },
+                      { k: "Oyun", v: ARCADE_GAMES.length.toLocaleString("tr-TR") },
+                      { k: "Oyuncu", v: players.length.toLocaleString("tr-TR") },
                       {
-                        key: "psychological",
-                        label: "💀 Psikolojik Düello (3)",
+                        k: "En yüksek puan",
+                        v: (players[0]?.overallBestScore ?? 0).toLocaleString("tr-TR"),
                       },
-                      {
-                        key: "smartboard",
-                        label: "🖥️ Akıllı Tahta (16)",
-                      },
-                      { key: "classic", label: "🎮 Klasik & Düello (5)" },
-                    ].map((tab) => {
-                      const active = filterCategory === tab.key;
-                      return (
-                        <button
-                          key={tab.key}
-                          type="button"
-                          onClick={() => {
-                            sound.playClick();
-                            setFilterCategory(
-                              tab.key as
-                                | "all"
-                                | "puzzle"
-                                | "psychological"
-                                | "smartboard"
-                                | "classic"
-                            );
-                          }}
-                          className={`shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                            active
-                              ? "bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow"
-                              : "text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
+                    ].map((s) => (
+                      <div key={s.k} className="bg-[var(--hub-surface)] px-4 py-5">
+                        <dd className="hub-display text-2xl font-semibold tabular-nums text-white">
+                          {s.v}
+                        </dd>
+                        <dt className="hub-eyebrow mt-1 !text-[10px]">{s.k}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+
+                {/* CANLI AKIŞ */}
+                <div className="hub-surface flex items-center gap-3 px-4 py-2.5">
+                  <span className="hub-eyebrow flex shrink-0 items-center gap-2 !text-[10px]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    Canlı
+                  </span>
+                  <div className="relative flex-1 overflow-hidden whitespace-nowrap">
+                    {feedEvents.length > 0 ? (
+                      <motion.div
+                        animate={{ x: ["0%", "-50%"] }}
+                        transition={{
+                          repeat: Infinity,
+                          ease: "linear",
+                          duration: Math.max(18, feedEvents.length * 5.5),
+                        }}
+                        className="inline-flex items-center gap-8 text-[13px] text-[#c4c8d6] will-change-transform"
+                      >
+                        {[...feedEvents, ...feedEvents].map((ev, i) => (
+                          <span key={`${ev.id}-${i}`} className="inline-flex items-center gap-2">
+                            <PlayerAvatar
+                              inline
+                              avatarUrl={ev.avatarUrl || playerAvatarUrlMap.get(ev.playerId)}
+                              avatar={ev.avatar || "🔥"}
+                              name={ev.playerName}
+                              className="h-4 w-4"
+                            />
+                            <span>{ev.message}</span>
+                            <span className="text-[var(--hub-line-strong)]">/</span>
+                          </span>
+                        ))}
+                      </motion.div>
+                    ) : (
+                      <span className="text-[13px] text-[var(--hub-muted)]">
+                        Henüz etkinlik yok. İlk rekoru sen kır.
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* 10 Oyun Kartı Izgarası */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {filteredGames.map((g, idx) => {
-                    const champ = gameChampions[g.key];
-                    const champScore = champ?.games?.[g.key]?.highScore ?? 0;
-                    const isSmartboard = g.category === "smartboard";
+                {/* OYUNLAR */}
+                <section id="hub-games" className="scroll-mt-6 pt-12">
+                  <div className="flex flex-col gap-5 pb-6 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                      <p className="hub-eyebrow">Kütüphane</p>
+                      <h2 className="mt-2 text-2xl font-semibold text-white">Tüm oyunlar</h2>
+                    </div>
+                    <div className="hub-seg no-scrollbar max-w-full self-start overflow-x-auto">
+                      {HUB_FILTERS.map((tab) => {
+                        const count =
+                          tab.key === "all"
+                            ? ARCADE_GAMES.length
+                            : ARCADE_GAMES.filter((g) => g.category === tab.key).length;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            data-active={filterCategory === tab.key}
+                            onClick={() => {
+                              sound.playClick();
+                              setFilterCategory(tab.key);
+                            }}
+                          >
+                            {tab.label}
+                            <span className="count">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                    return (
-                      <motion.div
-                        key={g.key}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          ...SPRING_LIQUID,
-                          delay: idx * 0.02,
-                        }}
-                        whileHover={{ y: -3, scale: 1.01 }}
-                        className={`group flex flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-br ${g.gradient} ${g.borderGlow} p-3 sm:p-3.5 shadow-xl transition-colors will-change-transform`}
-                      >
-                        <div>
-                          {/* 16:9 Özel Oyun Kapak Görseli + Üst Sağ Nasıl Oynanır Butonu */}
-                          <div className="relative mb-2.5">
-                            <GameCoverArt
-                              gameKey={g.key}
-                              title={g.title}
-                              icon={g.icon}
-                            />
-                            <div className="absolute left-2 top-2">
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black backdrop-blur-md ${
-                                  isSmartboard
-                                    ? "bg-slate-950/75 border-cyan-400/50 text-cyan-200"
-                                    : "bg-slate-950/75 border-amber-400/45 text-amber-200"
-                                }`}
-                              >
-                                {isSmartboard ? (
-                                  <Tv className="h-3 w-3" />
-                                ) : (
-                                  <Swords className="h-3 w-3" />
-                                )}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {filteredGames.map((g, idx) => {
+                      const champ = gameChampions[g.key];
+                      const champScore = champ?.games?.[g.key]?.highScore ?? 0;
+                      const isSmartboard = g.category === "smartboard";
+                      return (
+                        <article
+                          key={g.key}
+                          className="hub-card hub-spot hub-fade"
+                          style={{ animationDelay: `${Math.min(idx, 12) * 24}ms` }}
+                        >
+                          <SnowCap seed={g.key} />
+                          <div className="cover">
+                            <GameCoverArt gameKey={g.key} title={g.title} icon={g.icon} />
+                            <WinterSprite seed={g.key} index={idx} />
+                            <div className="absolute left-2.5 top-2.5">
+                              <span className="hub-pill">
+                                {isSmartboard ? <Tv className="h-3 w-3" /> : <Swords className="h-3 w-3" />}
                                 {g.playerCountTag}
                               </span>
                             </div>
-                            <div className="absolute right-2 top-2">
+                            <div className="absolute right-2.5 top-2.5">
                               <HowToPlayButton gameKey={g.key} variant="icon" />
                             </div>
-                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
-                              <span className="truncate rounded-full border border-white/20 bg-slate-950/75 px-2.5 py-0.5 text-[9px] font-extrabold text-slate-200 backdrop-blur-md">
-                                {g.badge}
-                              </span>
-                            </div>
                           </div>
 
-                          <h2 className="text-base font-black text-white flex items-center gap-1.5">
-                            <span>{g.icon}</span>
-                            <span className="truncate">{g.title}</span>
-                          </h2>
-                          <p className="mt-1 text-[11px] leading-relaxed text-slate-300 line-clamp-2">
-                            {g.description}
-                          </p>
-                        </div>
+                          <div className="flex flex-1 flex-col p-4">
+                            <p className="hub-eyebrow !text-[10px]">
+                              {HUB_CATEGORY_LABEL[g.category]}
+                            </p>
+                            <h3 className="mt-1.5 truncate text-[17px] font-semibold text-white">
+                              {g.title}
+                            </h3>
+                            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--hub-muted)]">
+                              {g.description}
+                            </p>
 
-                        <div className="mt-3 pt-2.5 border-t border-white/10 space-y-2.5">
-                          {/* Bu Oyunun Sınıf Şampiyonu */}
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 text-slate-400 font-semibold">
-                              <Crown className="h-3.5 w-3.5 text-amber-400" />{" "}
-                              Lider:
-                            </span>
-                            {champ ? (
+                            <div className="mt-auto space-y-3 pt-4">
+                              <div className="flex items-center justify-between gap-2 border-t border-[var(--hub-line)] pt-3 text-xs">
+                                <span className="inline-flex items-center gap-1.5 text-[var(--hub-muted)]">
+                                  <Crown className="h-3.5 w-3.5" /> Lider
+                                </span>
+                                {champ ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setInspectedPlayer(champ)}
+                                    className="inline-flex min-w-0 items-center gap-1.5 text-[#d6d9e4] hover:text-white cursor-pointer"
+                                  >
+                                    <PlayerAvatar
+                                      inline
+                                      avatarUrl={champ.avatarUrl}
+                                      avatar={champ.avatar}
+                                      name={champ.name}
+                                      className="h-4 w-4"
+                                    />
+                                    <span className="max-w-[90px] truncate">{champ.name}</span>
+                                    <span className="tabular-nums text-[var(--hub-muted)]">
+                                      {champScore.toLocaleString("tr-TR")}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <span className="text-[var(--hub-muted)]">Henüz rekor yok</span>
+                                )}
+                              </div>
                               <button
                                 type="button"
-                                onClick={() => setInspectedPlayer(champ)}
-                                className="inline-flex items-center gap-1 font-extrabold text-amber-300 hover:underline cursor-pointer"
+                                className="play"
+                                onClick={() => openProfileGateForGame(g.key)}
                               >
-                                <PlayerAvatar
-                                  inline
-                                  avatarUrl={champ.avatarUrl}
-                                  avatar={champ.avatar}
-                                  name={champ.name}
-                                  className="h-4 w-4"
-                                />
-                                <span className="truncate max-w-[95px]">
-                                  {champ.name}
-                                </span>
-                                <span className="tabular-nums text-white">
-                                  ({champScore.toLocaleString("tr-TR")})
-                                </span>
+                                <Play className="h-3.5 w-3.5 fill-current" /> Oyna
                               </button>
-                            ) : (
-                              <span className="text-slate-500 italic text-[11px]">
-                                Henüz rekor yok
-                              </span>
-                            )}
+                            </div>
                           </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
 
-                          <motion.button
-                            type="button"
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.95 }}
-                            transition={SPRING_LIQUID}
-                            onClick={() => openProfileGateForGame(g.key)}
-                            className="w-full min-h-[52px] flex items-center justify-center gap-2 rounded-2xl bg-white/14 hover:bg-white/22 border border-white/20 py-2.5 text-xs sm:text-sm font-black text-white shadow transition-colors cursor-pointer"
-                          >
-                            <Play className="h-4 w-4 fill-current" /> Oyna
-                            (Profil Seç)
-                          </motion.button>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-
-                  {/* Genel Sınıf Sıralaması Hızlı Özet Kartı */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...SPRING_LIQUID, delay: 0.18 }}
-                    whileHover={{ y: -3, scale: 1.01 }}
-                    className="flex flex-col justify-between rounded-3xl border border-amber-400/35 bg-gradient-to-br from-amber-500/20 via-slate-900/90 to-fuchsia-900/25 p-4 shadow-xl will-change-transform xl:col-span-2"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl">🏆</span>
-                        <span className="rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-black text-amber-300">
-                          24 OYUN TOPLAMI • CANLI LİDERLİK
-                        </span>
-                      </div>
-                      <h2 className="mt-2 text-base font-black text-white">
-                        Genel Sınıf Krallığı (24 Oyun Rekor Toplamı)
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-300">
-                        Psikolojik düello, akıllı tahta ve klasik oyunlardaki en
-                        yüksek rekorlarının toplamı Genel Sınıf Sıralamanı
-                        belirler!
-                      </p>
-
-                      <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {players.slice(0, 3).map((p, idx) => (
-                          <motion.button
-                            key={p.id}
-                            type="button"
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => setInspectedPlayer(p)}
-                            className="flex items-center justify-between rounded-xl bg-slate-950/70 border border-white/10 px-3 py-2 text-xs hover:border-amber-400/40 transition-colors cursor-pointer"
-                          >
-                            <span className="flex items-center gap-1.5 font-bold text-white truncate">
-                              <span>
-                                {idx === 0 ? "👑" : idx === 1 ? "🥈" : "🥉"}
-                              </span>
-                              <PlayerAvatar
-                                inline
-                                avatarUrl={p.avatarUrl}
-                                avatar={p.avatar}
-                                name={p.name}
-                                className="h-4 w-4"
-                              />
-                              <span className="truncate">{p.name}</span>
-                            </span>
-                            <span className="font-black text-amber-300 tabular-nums ml-1">
-                              {(p.overallBestScore ?? 0).toLocaleString(
-                                "tr-TR"
-                              )}{" "}
-                              P
-                            </span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <motion.button
+                {/* SIRALAMA ÖZETİ */}
+                <section className="hub-surface mt-12 grid gap-6 p-6 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+                  <div>
+                    <p className="hub-eyebrow">Genel sıralama</p>
+                    <h2 className="mt-2 text-xl font-semibold text-white">Sınıfın en iyileri</h2>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[var(--hub-muted)]">
+                      Tüm oyunlardaki en yüksek rekorların toplamı genel sıralamayı belirler.
+                    </p>
+                    <button
                       type="button"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.95 }}
-                      transition={SPRING_LIQUID}
+                      className="hub-btn hub-btn-ghost mt-5"
                       onClick={() => {
                         sound.playClick();
                         setNavSection("leaderboard");
                       }}
-                      className="mt-3 min-h-[52px] w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow cursor-pointer"
                     >
-                      <Trophy className="h-4 w-4" /> 🏆 Genel Toplam + 10 Oyun
-                      Sıralamasını Aç
-                    </motion.button>
-                  </motion.div>
-                </div>
+                      Tam sıralamayı aç <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <ol className="divide-y divide-[var(--hub-line)] overflow-hidden rounded-lg border border-[var(--hub-line)]">
+                    {players.slice(0, 3).map((p, i) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          onClick={() => setInspectedPlayer(p)}
+                          className="flex w-full items-center gap-3 bg-[var(--hub-bg)] px-4 py-3 text-left transition-colors hover:bg-[var(--hub-surface-2)] cursor-pointer"
+                        >
+                          <span className="w-5 text-sm tabular-nums text-[var(--hub-muted)]">{i + 1}</span>
+                          <PlayerAvatar
+                            inline
+                            avatarUrl={p.avatarUrl}
+                            avatar={p.avatar}
+                            name={p.name}
+                            className="h-6 w-6"
+                          />
+                          <span className="flex-1 truncate text-sm font-medium text-white">{p.name}</span>
+                          <span className="text-sm tabular-nums text-[#d6d9e4]">
+                            {(p.overallBestScore ?? 0).toLocaleString("tr-TR")}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                    {players.length === 0 && (
+                      <li className="bg-[var(--hub-bg)] px-4 py-6 text-sm text-[var(--hub-muted)]">
+                        Henüz sıralama oluşmadı.
+                      </li>
+                    )}
+                  </ol>
+                </section>
+
+                <footer className="mt-12 flex items-center justify-between border-t border-[var(--hub-line)] py-6 text-xs text-[var(--hub-muted)]">
+                  <span>© {new Date().getFullYear()} 12-E Game Studio</span>
+                  <span>Mobil, tablet ve masaüstü</span>
+                </footer>
               </motion.div>
             ) : navSection === "leaderboard" ? (
               <motion.div
@@ -1685,7 +1574,7 @@ export default function ArcadeHub() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={SPRING_LIQUID}
-                className="flex justify-center"
+                className="flex justify-center pt-8"
               >
                 <LeaderboardHub
                   players={players}
@@ -1702,81 +1591,58 @@ export default function ArcadeHub() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={SPRING_LIQUID}
-                className="space-y-3"
+                className="space-y-4 pt-8"
               >
-                <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3">
-                  <div>
-                    <h2 className="text-base font-black text-white">
-                      12-E Sınıf Profilleri ({players.length})
-                    </h2>
-                    <p className="text-xs text-slate-400">
-                      Herhangi bir arkadaşının kartına tıklayarak 10 oyundaki
-                      tüm rekorlarını inceleyebilirsin.
-                    </p>
-                  </div>
+                <div>
+                  <p className="hub-eyebrow">Topluluk</p>
+                  <h2 className="mt-2 text-2xl font-semibold text-white">
+                    Sınıf profilleri <span className="text-[var(--hub-muted)]">({players.length})</span>
+                  </h2>
+                  <p className="mt-2 text-[13px] text-[var(--hub-muted)]">
+                    Bir kartı açarak oyuncunun tüm oyunlardaki rekorlarını incele.
+                  </p>
                 </div>
 
                 {players.length === 0 ? (
-                  <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-10 text-center text-sm text-slate-400">
-                    Henüz oluşturulmuş profil yok. Herhangi bir oyunda
-                    &ldquo;Oyna&rdquo; butonuna tıklayarak ilk profili
-                    oluşturabilirsin!
+                  <div className="hub-surface p-10 text-center text-sm text-[var(--hub-muted)]">
+                    Henüz profil yok. Herhangi bir oyunda &ldquo;Oyna&rdquo; diyerek ilk profili oluştur.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {players.map((p, idx) => {
                       const frame = FRAME_THEMES[p.frameColor];
-                      const rankMeta = getOverallRankTitle(
-                        p.overallBestScore ?? 0
-                      );
+                      const rankMeta = getOverallRankTitle(p.overallBestScore ?? 0);
                       return (
-                        <motion.button
+                        <button
                           key={p.id}
                           type="button"
-                          whileHover={{ scale: 1.02, y: -2 }}
-                          whileTap={{ scale: 0.96 }}
-                          transition={SPRING_LIQUID}
                           onClick={() => setInspectedPlayer(p)}
-                          className="flex items-center justify-between rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800/90 hover:border-indigo-400/50 p-3.5 text-left transition-colors cursor-pointer"
+                          className="hub-card hub-spot hub-rise p-4 text-left cursor-pointer"
+                          style={{ animationDelay: `${Math.min(idx, 12) * 40}ms` }}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <SnowCap seed={p.id} />
+                          <WinterSprite seed={p.id} index={idx} size={38} className="pop !top-14 !left-auto !right-4" />
+                          <div className="flex items-start justify-between">
                             <PlayerAvatar
                               avatarUrl={p.avatarUrl}
                               avatar={p.avatar}
                               name={p.name}
-                              className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-2xl`}
+                              className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-3xl`}
                             />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-black text-amber-300">
-                                  #{idx + 1}
-                                </span>
-                                <span className="truncate text-sm font-black text-white">
-                                  {p.name}
-                                </span>
-                              </div>
-                              <div
-                                className={`text-[11px] font-bold ${rankMeta.colorClass}`}
-                              >
-                                {rankMeta.title}
-                              </div>
-                              <div className="truncate text-[11px] italic text-slate-400">
-                                &ldquo;{p.statusText}&rdquo;
-                              </div>
-                            </div>
+                            <span className="hub-pill">#{idx + 1}</span>
                           </div>
-
-                          <div className="text-right shrink-0 pl-2">
-                            <div className="text-sm font-black text-white tabular-nums">
-                              {(p.overallBestScore ?? 0).toLocaleString(
-                                "tr-TR"
-                              )}
-                            </div>
-                            <div className="text-[10px] text-cyan-300 font-semibold">
-                              10 Oyun P
-                            </div>
+                          <div className="mt-4 truncate text-base font-semibold text-white">{p.name}</div>
+                          <div className="mt-0.5 text-[12px] text-[var(--hub-muted)]">{rankMeta.title}</div>
+                          <div className="mt-2 line-clamp-1 text-[12px] italic text-[var(--hub-muted)]">
+                            &ldquo;{p.statusText}&rdquo;
                           </div>
-                        </motion.button>
+                          <div className="mt-4 flex items-end justify-between border-t border-[var(--hub-line)] pt-3">
+                            <span className="hub-eyebrow !text-[10px]">Toplam puan</span>
+                            <span className="hub-display text-lg font-semibold tabular-nums text-white">
+                              {(p.overallBestScore ?? 0).toLocaleString("tr-TR")}
+                            </span>
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -1784,7 +1650,7 @@ export default function ArcadeHub() {
               </motion.div>
             )}
           </AnimatePresence>
-        </main>
+        </div></main>
       )}
 
       {/* ZORUNLU PROFİL SEÇİM KAPISI (Oturum Hatırlanmaz — Her Oyunda Sorulur) */}
@@ -1802,6 +1668,20 @@ export default function ArcadeHub() {
         allPlayers={players}
         onClose={() => setInspectedPlayer(null)}
       />
+
+      {/* OYUNA GEÇİŞ ANİMASYONU */}
+      {launching && (
+        <GameLaunchTransition
+          key={`launch-${launching.game}`}
+          title={launchMeta?.title ?? launching.game}
+          category={launchMeta ? HUB_CATEGORY_LABEL[launchMeta.category] : "Oyun"}
+          coverUrl={NANO_BANANA_COVERS[launching.game]}
+          players={launchPlayers}
+          fast={perfSettings.quality === "low"}
+          onCovered={() => startSession(launching)}
+          onDone={() => setLaunching(null)}
+        />
+      )}
 
       {/* PERFORMANS & ÇÖZÜNÜRLÜK AYARLARI MODALI */}
       <SettingsModal

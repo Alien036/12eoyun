@@ -927,7 +927,7 @@ export default function ChristmasOverlay({
           {/* 2. Üst Kenar Renkli Yılbaşı Işıkları & Sallanan Süsler */}
           <div
             className={`absolute top-0 left-0 right-0 flex justify-between px-2 transition-opacity duration-500 ${
-              inGame ? "opacity-50" : "opacity-100"
+              inGame ? "opacity-50" : "hidden"
             }`}
           >
             {/* Kavisli yeşil yılbaşı kablosu */}

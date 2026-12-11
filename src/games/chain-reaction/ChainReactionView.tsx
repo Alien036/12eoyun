@@ -13,9 +13,12 @@ import {
   type MultiplayerSeat,
 } from "@/lib/firestore";
 import { sound } from "@/lib/sound";
-import SmartboardFrame, {
-  type SmartboardPlayerHudState,
-} from "@/components/ui/SmartboardFrame";
+import ComboFx, { COMBO_START, comboTier } from "@/components/christmas/ComboFx";
+import FinishHim, { FINISH_HIM_MS, type FinishHimEvent } from "@/components/christmas/FinishHim";
+import StudioGameFrame, {
+  type StudioPlayerHudState,
+} from "@/components/ui/StudioGameFrame";
+import { PiAtomBold, PiSnowflakeBold, PiSnowflakeFill, PiLightningFill } from "react-icons/pi";
 
 const ROWS = 6;
 const COLS = 10;
@@ -105,6 +108,11 @@ export default function ChainReactionView({
     () => new Set()
   );
   const [waveBanner, setWaveBanner] = useState<string>("");
+  // Yalnızca görsel: zincir seviyesi (orta yazı + tahta sarsıntısı) ve son dokunulan kare (dalga efekti)
+  const [waveLevel, setWaveLevel] = useState<number>(0);
+  const [lastPlaced, setLastPlaced] = useState<{ key: string; n: number } | null>(null);
+  // Yalnızca görsel: rakip elendiğinde "FINISH HIM!" anonsu
+  const [finishEvent, setFinishEvent] = useState<FinishHimEvent | null>(null);
   const [finalStandings, setFinalStandings] = useState<
     MultiplayerFinalStanding[] | null
   >(null);
@@ -244,6 +252,7 @@ export default function ChainReactionView({
 
       setIsAnimating(true);
       sound.playChainOrbPlace();
+      setLastPlaced((prev) => ({ key: `${r}-${c}`, n: (prev?.n ?? 0) + 1 }));
 
       const nextMoves = [...movesMade];
       nextMoves[slotIdx] = (nextMoves[slotIdx] || 0) + 1;
@@ -265,6 +274,15 @@ export default function ChainReactionView({
       let workingEliminated = [...eliminatedSlots];
       let waveDepth = 0;
       const MAX_SAFE_WAVES = 55; // Sonsuz döngü emniyet kilidi
+      const announceFinish = (victims: number[], winnerSlot?: number) => {
+        if (victims.length === 0 && winnerSlot === undefined) return;
+        setFinishEvent((prev) => ({
+          id: (prev?.id ?? 0) + 1,
+          victim: victims.map((v) => seats[v]?.player.name ?? "Rakip").join(", "),
+          final: winnerSlot !== undefined,
+          winner: winnerSlot !== undefined ? seats[winnerSlot]?.player.name : undefined,
+        }));
+      };
 
       while (waveDepth < MAX_SAFE_WAVES) {
         // Patlayacak hücreleri bul
@@ -281,9 +299,10 @@ export default function ChainReactionView({
         if (unstable.length === 0) break;
 
         waveDepth += 1;
+        setWaveLevel(waveDepth);
         onComboEnergyChange?.(Math.min(6, waveDepth));
         setWaveBanner(
-          waveDepth >= 2 ? `⚡ ZİNCİRLEME DALGA x${waveDepth}!` : "💥 PATLAMA!"
+          waveDepth >= COMBO_START ? `Kombo ×${waveDepth}` : ""
         );
         sound.playChainExplosion(waveDepth);
 
@@ -355,12 +374,14 @@ export default function ChainReactionView({
         if (everyoneHasPlayedOnce) {
           const orbCounts = countOrbsPerSlot(workingGrid);
           const aliveSlots: number[] = [];
+          const newlyOut: number[] = [];
 
           for (let s = 0; s < seats.length; s++) {
             if (orbCounts[s] > 0) {
               aliveSlots.push(s);
             } else if (!workingEliminated.includes(s)) {
               workingEliminated.push(s);
+              newlyOut.push(s);
             }
           }
 
@@ -368,9 +389,14 @@ export default function ChainReactionView({
 
           if (aliveSlots.length === 1) {
             // Tek oyuncu kaldı -> Sonsuz döngüyü anında kes ve zafer ekranını aç!
-            setWaveBanner("🏆 TÜM TAHTA ELE GEÇİRİLDİ!");
-            setIsAnimating(false);
+            setWaveBanner("Tahta ele geçirildi");
+            setWaveLevel(0);
             onComboEnergyChange?.(0);
+            setFlyingOrbs([]);
+            announceFinish(newlyOut, aliveSlots[0]);
+            await new Promise((res) => window.setTimeout(res, FINISH_HIM_MS - 150));
+            if (unmountedRef.current) return;
+            setIsAnimating(false);
             await finishMatch(
               aliveSlots[0],
               workingScores,
@@ -379,6 +405,7 @@ export default function ChainReactionView({
             );
             return;
           }
+          if (newlyOut.length > 0) announceFinish(newlyOut);
         }
 
         await new Promise((res) => window.setTimeout(res, 75));
@@ -387,21 +414,27 @@ export default function ChainReactionView({
 
       onComboEnergyChange?.(0);
       setWaveBanner("");
+      setWaveLevel(0);
 
       // Hamle sonu elenme ve zafer kontrolü
       if (everyoneHasPlayedOnce) {
         const orbCounts = countOrbsPerSlot(workingGrid);
         const aliveSlots: number[] = [];
+        const newlyOut: number[] = [];
         for (let s = 0; s < seats.length; s++) {
           if (orbCounts[s] > 0) {
             aliveSlots.push(s);
           } else if (!workingEliminated.includes(s)) {
             workingEliminated.push(s);
+            newlyOut.push(s);
           }
         }
         setEliminatedSlots([...workingEliminated]);
 
         if (aliveSlots.length === 1) {
+          announceFinish(newlyOut, aliveSlots[0]);
+          await new Promise((res) => window.setTimeout(res, FINISH_HIM_MS - 150));
+          if (unmountedRef.current) return;
           setIsAnimating(false);
           await finishMatch(
             aliveSlots[0],
@@ -411,6 +444,7 @@ export default function ChainReactionView({
           );
           return;
         }
+        if (newlyOut.length > 0) announceFinish(newlyOut);
       }
 
       // Sırayı hayatta olan bir sonraki oyuncuya geçir
@@ -500,10 +534,12 @@ export default function ChainReactionView({
   const orbCountsNow = countOrbsPerSlot(board);
   const allPlayedOnce = movesMade.every((m) => m >= 1);
 
-  const playersHud: SmartboardPlayerHudState[] = seats.map((seat, idx) => ({
+  const totalOrbs = orbCountsNow.reduce((a, b) => a + (b || 0), 0);
+  const playersHud: StudioPlayerHudState[] = seats.map((seat, idx) => ({
     seat,
     actionScore: actionScores[idx] || 0,
-    statLabel: `${orbCountsNow[idx] || 0} Küre`,
+    statLabel: `${orbCountsNow[idx] || 0} küre`,
+    share: totalOrbs > 0 ? (orbCountsNow[idx] || 0) / totalOrbs : 0,
     eliminated: allPlayedOnce && eliminatedSlots.includes(idx),
   }));
 
@@ -513,208 +549,149 @@ export default function ChainReactionView({
     SMARTBOARD_SLOTS[activeSeat.slotIndex % SMARTBOARD_SLOTS.length];
 
   return (
-    <SmartboardFrame
+    <StudioGameFrame
       gameKey="chainReaction"
-      gameTitle={
-        christmasEnabled
-          ? "Kartopu Patlaması • Noel Zinciri"
-          : "Chain Reaction • Zincirleme Patlama"
-      }
-      gameIcon={christmasEnabled ? "❄️" : "⚛️"}
-      modeSubtitle={`${seats.length} Kişilik Akıllı Tahta • 10x6 Yatay Izgara`}
+      gameTitle={christmasEnabled ? "Chain Reaction · Kış" : "Chain Reaction"}
+      GameIcon={christmasEnabled ? PiSnowflakeBold : PiAtomBold}
+      modeSubtitle={`${seats.length} oyuncu · 10×6`}
       playersHud={playersHud}
       activeSlotIndex={activeSeat.slotIndex}
       isAnimating={isAnimating}
-      statusBannerText={
-        waveBanner ||
-        (christmasEnabled
-          ? "Buzlu karelere kartopu ekle; kritik kütleye ulaşınca kar fırtınası patlat!"
-          : "Boş kareye veya kendi rengindeki kareye tek parmakla dokun!")
+      hintText={
+        isAnimating
+          ? "Zincirleme reaksiyon sürüyor…"
+          : "Boş ya da kendi rengindeki kareye dokun. Kapasite dolunca kare patlar ve komşularını ele geçirir."
       }
       finalStandings={finalStandings}
       onBackToHub={onBackToHub}
       onRestartWithGate={onRequestNewGameWithGate}
       bottomBarContent={
-        <div className="flex items-center gap-3 text-xs font-bold text-slate-300">
-          <span className="rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2">
-            Köşe Kapasite: <strong className="text-cyan-300">2</strong> • Kenar:{" "}
-            <strong className="text-amber-300">3</strong> • Orta:{" "}
-            <strong className="text-rose-300">4</strong>
-          </span>
+        <div className="cr-legend">
+          <span><i className="cr-legend-dots" data-n="2" /> Köşe 2</span>
+          <span><i className="cr-legend-dots" data-n="3" /> Kenar 3</span>
+          <span><i className="cr-legend-dots" data-n="4" /> Orta 4</span>
         </div>
       }
     >
-      {/* 10 SÜTUN x 6 SATIR YATAY AKILLI TAHTA IZGARASI */}
       <div className="relative flex h-full w-full items-center justify-center p-1 sm:p-2">
         <div
-          className="relative grid w-full max-w-[1180px] h-full max-h-[620px] gap-1.5 sm:gap-2 rounded-3xl border-2 bg-slate-950/95 p-2 sm:p-3 shadow-2xl"
-          style={{
-            gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))`,
-            borderColor: `${activeTheme.hex}66`,
-          }}
+          className="cr-board"
+          data-xmas={christmasEnabled}
+          data-busy={isAnimating}
+          data-wave={comboTier(waveLevel)}
+          style={
+            {
+              "--turn": activeTheme.hex,
+              "--turn-l": activeTheme.lightHex,
+            } as React.CSSProperties
+          }
         >
-          {board.map((row) =>
-            row.map((cell) => {
-              const key = `${cell.r}-${cell.c}`;
-              const isCritical =
-                cell.count > 0 && cell.count === cell.capacity - 1;
-              const isExploding = explodingCoords.has(key);
-              const cellTheme =
-                cell.owner !== null
-                  ? SMARTBOARD_SLOTS[cell.owner % SMARTBOARD_SLOTS.length]
-                  : null;
-              const canTap =
-                !isAnimating &&
-                !activeSeat.isBot &&
-                (cell.owner === null || cell.owner === activeSeat.slotIndex);
+          <div
+            className="cr-grid"
+            style={{
+              gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))`,
+            }}
+          >
+            {board.map((row) =>
+              row.map((cell) => {
+                const key = `${cell.r}-${cell.c}`;
+                const isCritical =
+                  cell.count > 0 && cell.count === cell.capacity - 1;
+                const isExploding = explodingCoords.has(key);
+                const cellTheme =
+                  cell.owner !== null
+                    ? SMARTBOARD_SLOTS[cell.owner % SMARTBOARD_SLOTS.length]
+                    : null;
+                const canTap =
+                  !isAnimating &&
+                  !activeSeat.isBot &&
+                  (cell.owner === null || cell.owner === activeSeat.slotIndex);
+                const shown = Math.min(cell.count, 3);
 
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  disabled={!canTap}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    if (canTap) {
-                      void executeMove(cell.r, cell.c);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={!canTap}
+                    aria-label={`Satır ${cell.r + 1}, sütun ${cell.c + 1}: ${cell.count}/${cell.capacity}`}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      if (canTap) void executeMove(cell.r, cell.c);
+                    }}
+                    className="cr-cell"
+                    data-owned={cellTheme ? "true" : "false"}
+                    data-tap={canTap}
+                    data-critical={isCritical}
+                    data-boom={isExploding}
+                    style={
+                      cellTheme
+                        ? ({
+                            "--c": cellTheme.hex,
+                            "--cl": cellTheme.lightHex,
+                            "--cd": cellTheme.darkHex,
+                          } as React.CSSProperties)
+                        : undefined
                     }
-                  }}
-                  className={`relative flex min-h-[52px] min-w-[52px] items-center justify-center rounded-2xl border transition-colors overflow-hidden select-none ${
-                    isExploding
-                      ? "border-white bg-sky-200/40 scale-95"
-                      : cellTheme
-                      ? christmasEnabled
-                        ? "bg-sky-950/75"
-                        : "bg-slate-900/90"
-                      : christmasEnabled
-                      ? "border-sky-200/20 bg-sky-950/35 hover:border-sky-200/45"
-                      : "border-white/10 bg-slate-900/55 hover:border-white/25"
-                  } ${canTap ? "cursor-pointer" : "cursor-default"}`}
-                  style={{
-                    borderColor: cellTheme ? `${cellTheme.hex}77` : undefined,
-                    boxShadow: isCritical && cellTheme
-                      ? `inset 0 0 18px ${cellTheme.hex}55`
-                      : undefined,
-                  }}
-                >
-                  {/* Köşe / Kenar Kapasite Noktacıkları */}
-                  <span className="pointer-events-none absolute right-1.5 top-1 text-[9px] font-black text-slate-600">
-                    /{cell.capacity}
-                  </span>
+                  >
+                    {/* Kapasite göstergesi: dolu noktalar = küre sayısı */}
+                    <span className="cr-cap" aria-hidden>
+                      {Array.from({ length: cell.capacity }).map((_, i) => (
+                        <i key={i} data-on={i < cell.count} />
+                      ))}
+                    </span>
 
-                  {/* 3D PARLAK ATOM KÜRELERİ (Kritik Kütlede Hızla Titrer) */}
-                  {cell.count > 0 && cellTheme && (
-                    <motion.div
-                      animate={
-                        isCritical
-                          ? {
-                              x: [-2.5, 2.5, -2, 2, -2.5],
-                              y: [2, -2, 2.5, -2.5, 2],
-                              rotate: [-6, 6, -6],
-                            }
-                          : {
-                              rotate: [0, 360],
-                            }
-                      }
-                      transition={
-                        isCritical
-                          ? {
-                              repeat: Infinity,
-                              duration: 0.24,
-                              ease: "linear",
-                            }
-                          : {
-                              repeat: Infinity,
-                              duration: 9,
-                              ease: "linear",
-                            }
-                      }
-                      className="relative flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center will-change-transform"
-                    >
-                      {Array.from({ length: Math.min(cell.count, 4) }).map(
-                        (_, orbIdx) => {
-                          const offsets =
-                            cell.count === 1
-                              ? [{ x: 0, y: 0 }]
-                              : cell.count === 2
-                              ? [
-                                  { x: -7, y: 0 },
-                                  { x: 7, y: 0 },
-                                ]
-                              : [
-                                  { x: 0, y: -6 },
-                                  { x: -7, y: 6 },
-                                  { x: 7, y: 6 },
-                                  { x: 0, y: 0 },
-                                ];
-                          const pos = offsets[orbIdx] || { x: 0, y: 0 };
+                    {cell.count > 0 && cellTheme && (
+                      <span className="cr-orbs" data-n={shown} aria-hidden>
+                        {Array.from({ length: shown }).map((_, i) => (
+                          <span key={i} className="cr-orb" data-i={i} />
+                        ))}
+                      </span>
+                    )}
 
-                          return (
-                            <span
-                              key={orbIdx}
-                              className="absolute flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full"
-                              style={{
-                                transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
-                                background: christmasEnabled
-                                  ? `radial-gradient(circle at 30% 26%, #ffffff 0%, #f0f9ff 48%, ${cellTheme.lightHex} 78%, ${cellTheme.hex} 100%)`
-                                  : `radial-gradient(circle at 32% 28%, #ffffff 0%, ${cellTheme.lightHex} 24%, ${cellTheme.hex} 62%, ${cellTheme.darkHex} 100%)`,
-                                boxShadow: christmasEnabled
-                                  ? `0 0 12px rgba(255,255,255,0.85), 0 0 16px ${cellTheme.hex}`
-                                  : `0 0 12px ${cellTheme.hex}`,
-                                border: christmasEnabled
-                                  ? `1.5px solid ${cellTheme.hex}`
-                                  : undefined,
-                              }}
-                            >
-                              {christmasEnabled && (
-                                <span className="text-[9px] leading-none opacity-85 select-none">
-                                  ❄️
-                                </span>
-                              )}
-                            </span>
-                          );
-                        }
-                      )}
-                    </motion.div>
-                  )}
-                </button>
+                    {lastPlaced?.key === key && (
+                      <span key={lastPlaced.n} className="cr-tap" aria-hidden />
+                    )}
+
+                    {isExploding && (
+                      <>
+                        <span className="cr-ring" aria-hidden />
+                        <span className="cr-burst" aria-hidden>
+                          {Array.from({ length: 8 }).map((_, i) => (
+                            <i key={i} style={{ "--a": `${i * 45}deg` } as React.CSSProperties}>
+                              {christmasEnabled && <PiSnowflakeFill />}
+                            </i>
+                          ))}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                );
+              })
+            )}
+
+            {/* Patlamada komşu karelere fırlayan küreler */}
+            {flyingOrbs.map((proj) => {
+              const leftPct = ((proj.fromC + 0.5) / COLS) * 100;
+              const topPct = ((proj.fromR + 0.5) / ROWS) * 100;
+              const dxPct = ((proj.toC - proj.fromC) / COLS) * 100;
+              const dyPct = ((proj.toR - proj.fromR) / ROWS) * 100;
+              return (
+                <motion.span
+                  key={proj.id}
+                  initial={{ left: `${leftPct}%`, top: `${topPct}%`, scale: 1.1, opacity: 1 }}
+                  animate={{ left: `${leftPct + dxPct}%`, top: `${topPct + dyPct}%`, scale: 0.85, opacity: 0.9 }}
+                  transition={{ duration: 0.19, ease: [0.2, 0.8, 0.3, 1] }}
+                  className="cr-fly"
+                  style={{ "--c": proj.colorHex, "--cl": proj.lightHex } as React.CSSProperties}
+                />
               );
-            })
-          )}
-
-          {/* Patlama Anında Komşu Karelere Fırlayan Küre Efektleri */}
-          {flyingOrbs.map((proj) => {
-            const leftPct = ((proj.fromC + 0.5) / COLS) * 100;
-            const topPct = ((proj.fromR + 0.5) / ROWS) * 100;
-            const dxPct = ((proj.toC - proj.fromC) / COLS) * 100;
-            const dyPct = ((proj.toR - proj.fromR) / ROWS) * 100;
-
-            return (
-              <motion.div
-                key={proj.id}
-                initial={{
-                  left: `${leftPct}%`,
-                  top: `${topPct}%`,
-                  scale: 1.15,
-                }}
-                animate={{
-                  left: `${leftPct + dxPct}%`,
-                  top: `${topPct + dyPct}%`,
-                  scale: 0.9,
-                }}
-                transition={{ duration: 0.19, ease: "easeOut" }}
-                className="pointer-events-none absolute z-30 -ml-3 -mt-3 h-6 w-6 rounded-full"
-                style={{
-                  background: `radial-gradient(circle at 30% 30%, #fff, ${proj.lightHex}, ${proj.colorHex})`,
-                  boxShadow: `0 0 18px ${proj.colorHex}`,
-                }}
-              />
-            );
-          })}
+            })}
+          </div>
         </div>
       </div>
-    </SmartboardFrame>
+      <ComboFx level={waveLevel} xmas={christmasEnabled} />
+      <FinishHim event={finishEvent} xmas={christmasEnabled} />
+    </StudioGameFrame>
   );
 }
-

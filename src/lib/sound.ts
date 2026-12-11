@@ -59,6 +59,73 @@ class ArcadeSoundEngine {
     return buffer;
   }
 
+  /**
+   * "FINISH HIM!" anonsu: derin bas vuruşu + metalik gong, ardından
+   * /audio/finish-him.mp3 anonsu hafif yavaşlatılmış olarak çalar.
+   */
+  public playFinishHim(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (ctx) {
+      const now = ctx.currentTime;
+      // Bas vuruşu (düşen sinüs)
+      const kick = ctx.createOscillator();
+      const kickGain = ctx.createGain();
+      kick.type = "sine";
+      kick.frequency.setValueAtTime(120, now);
+      kick.frequency.exponentialRampToValueAtTime(32, now + 0.6);
+      kickGain.gain.setValueAtTime(0.7, now);
+      kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      kick.connect(kickGain);
+      kickGain.connect(ctx.destination);
+      kick.start(now);
+      kick.stop(now + 0.95);
+      // Metalik gong (uyumsuz harmonikler, uzun sönüm)
+      [98, 147.5, 196.7, 263.2, 351.1].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = i % 2 ? "triangle" : "sine";
+        o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.16 / (i + 1), now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(now);
+        o.stop(now + 2.5);
+      });
+      // Çarpma gürültüsü
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.createNoiseBuffer(ctx, 0.35);
+      const nf = ctx.createBiquadFilter();
+      nf.type = "lowpass";
+      nf.frequency.setValueAtTime(900, now);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.35, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      noise.connect(nf);
+      nf.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+    }
+    this.vibrate([60, 40, 120]);
+
+    // Anons: /audio/finish-him.mp3, hafif yavaşlatılmış (0.85x, perde de hafif kalınlaşır)
+    try {
+      if (typeof window === "undefined") return;
+      const audio = new Audio("/audio/finish-him.mp3");
+      audio.preload = "auto";
+      audio.volume = 1;
+      audio.playbackRate = 0.85;
+      (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = false;
+      window.setTimeout(() => {
+        void audio.play().catch(() => {});
+      }, 180);
+    } catch {
+      // Ses dosyası çalınamazsa sadece efekt sesi kalır
+    }
+  }
+
   public playClick(): void {
     if (this.muted) return;
     const ctx = this.ensureContext();
