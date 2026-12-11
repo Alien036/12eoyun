@@ -3,21 +3,21 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Users,
-  UserPlus,
-  Lock,
-  Search,
-  ChevronLeft,
-  Check,
-  Swords,
-  Bot,
-  X,
-  Sparkles,
-  Zap,
-  ShieldAlert,
-  Delete,
-  Shuffle,
-} from "lucide-react";
+  PiUsersThreeBold as Users,
+  PiUserPlusBold as UserPlus,
+  PiLockSimpleBold as Lock,
+  PiMagnifyingGlassBold as Search,
+  PiCaretLeftBold as ChevronLeft,
+  PiCheckBold as Check,
+  PiSwordBold as Swords,
+  PiRobotBold as Bot,
+  PiXBold as X,
+  PiLightningBold as Zap,
+  PiShieldCheckBold as ShieldAlert,
+  PiBackspaceBold as Delete,
+  PiShuffleBold as Shuffle,
+} from "react-icons/pi";
+import { SnowCap } from "@/components/christmas/WinterDeco";
 import {
   AVATAR_OPTIONS,
   FRAME_THEMES,
@@ -411,16 +411,16 @@ export default function ProfileGateModal({
 
   const headerTitle =
     step === "mode"
-      ? `${gameMeta.icon} ${gameMeta.title} — Oyun Modunu Seç`
+      ? "Oyun modunu seç"
       : step === "multi_setup"
-      ? `${gameMeta.icon} ${gameMeta.title} — Akıllı Tahta Lobisi (2-4 Kişi)`
+      ? "Lobi ayarları"
       : step === "vs_clash"
       ? selectedMode === "multiplayer"
         ? `${verifiedSeats.length} Kişilik Akıllı Tahta Arenası Başlıyor!`
         : "Sınıf Düellosu Başlıyor!"
       : selectedMode === "solo"
-      ? "Kim Oynuyor? Profilini Seç"
-      : `${currentSeatIndex + 1}. Oyuncu (${activeSlotTheme.colorName}): Profilini Seç`;
+      ? "Kim oynuyor?"
+      : `${currentSeatIndex + 1}. oyuncu · ${activeSlotTheme.colorName}`;
 
   return (
     <AnimatePresence>
@@ -429,7 +429,7 @@ export default function ProfileGateModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/92 backdrop-blur-lg p-3 sm:p-4 select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 select-none"
         >
           <motion.div
             initial={{ scale: 0.92, opacity: 0, y: 18 }}
@@ -440,12 +440,13 @@ export default function ProfileGateModal({
               step === "vs_clash" && verifiedSeats.length >= 3
                 ? "max-w-2xl"
                 : "max-w-lg"
-            } max-h-[94dvh] overflow-hidden rounded-3xl border bg-slate-900/95 text-slate-100 ${
+            } gate max-h-[94dvh] overflow-hidden rounded-2xl border bg-[#11131a] text-slate-100 ${
               step === "pick_player" && selectedMode !== "solo"
                 ? activeSlotTheme.frameGlowClass
-                : "border-white/15 shadow-[0_0_60px_rgba(99,102,241,0.35)]"
+                : "border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.6)]"
             }`}
           >
+            <SnowCap seed={`gate-${targetGame}`} />
             {step !== "vs_clash" && (
               <motion.button
                 type="button"
@@ -453,22 +454,22 @@ export default function ProfileGateModal({
                 whileTap={{ scale: 0.92 }}
                 onClick={onCancel}
                 aria-label="Vazgeç"
-                className="absolute right-3.5 top-3.5 z-10 flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white/5 text-slate-300 hover:bg-white/12 hover:text-white transition cursor-pointer"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:border-white/20 hover:bg-white/5 hover:text-white transition cursor-pointer"
               >
-                <X className="h-6 w-6" />
+                <X className="h-4 w-4" />
               </motion.button>
             )}
 
             {step === "vs_clash" && verifiedSeats.length >= 2 ? (
               /* HEYECANLI 2-4 KİŞİLİK KARŞILAŞMA EKRANI */
               <div className="relative overflow-hidden px-5 py-8 text-center">
-                <div className="pointer-events-none absolute -left-16 top-1/2 -translate-y-1/2 h-48 w-48 rounded-full bg-cyan-500/30 blur-3xl" />
-                <div className="pointer-events-none absolute -right-16 top-1/2 -translate-y-1/2 h-48 w-48 rounded-full bg-amber-500/30 blur-3xl" />
+                <div className="pointer-events-none absolute -left-16 top-1/2 -translate-y-1/2 h-48 w-48 rounded-full bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] blur-3xl" />
+                <div className="pointer-events-none absolute -right-16 top-1/2 -translate-y-1/2 h-48 w-48 rounded-full bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] blur-3xl" />
 
                 <motion.div
                   initial={{ opacity: 0, y: -12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-300"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-slate-300"
                 >
                   <Swords className="h-4 w-4" /> {gameMeta.title} •{" "}
                   {verifiedSeats.length} KİŞİLİK SINIF ARENASI
@@ -493,10 +494,10 @@ export default function ProfileGateModal({
                         initial={{ scale: 0.7, opacity: 0, y: 20 }}
                         animate={{ scale: 1, opacity: 1, y: 0 }}
                         transition={{ ...SPRING_GATE, delay: idx * 0.08 }}
-                        className={`flex flex-col items-center rounded-2xl border ${slotTheme.borderClass} bg-slate-950/90 p-3.5 shadow-lg`}
+                        className={`flex flex-col items-center rounded-2xl border ${slotTheme.borderClass} bg-white/[0.03] p-3.5`}
                       >
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${slotTheme.badgeClass}`}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${slotTheme.badgeClass}`}
                         >
                           {slotTheme.label} • {slotTheme.colorName}
                         </span>
@@ -512,7 +513,7 @@ export default function ProfileGateModal({
                             FRAME_THEMES.cyan.ringClass
                           } text-3xl`}
                         />
-                        <div className="mt-2 w-full truncate text-sm font-black text-white">
+                        <div className="mt-2 w-full truncate text-sm font-semibold text-white">
                           {p.name}
                         </div>
                         <div
@@ -531,21 +532,18 @@ export default function ProfileGateModal({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.35 }}
-                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-extrabold text-amber-200"
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-300"
                 >
-                  <Zap className="h-4 w-4 text-amber-400" /> Akıllı tahta
+                  <Zap className="h-4 w-4 text-slate-300" /> Akıllı tahta
                   hazırlanıyor, sırası gelen tek parmakla hamle yapar!
                 </motion.p>
               </div>
             ) : (
               <>
                 {/* Üst Başlık */}
-                <div className="border-b border-white/10 px-5 pt-4 pb-3.5">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-cyan-300 mb-1">
-                    <Sparkles className="h-3 w-3" /> ZORUNLU PROFİL KAPISI •{" "}
-                    {gameMeta.title}
-                  </div>
-                  <h2 className="pr-14 text-base sm:text-lg font-black tracking-tight text-white">
+                <div className="border-b border-white/[0.07] px-5 pt-5 pb-4">
+                  <div className="gate-eyebrow mb-1.5">{gameMeta.title}</div>
+                  <h2 className="gate-title pr-14 text-lg sm:text-xl font-semibold text-white">
                     {headerTitle}
                   </h2>
 
@@ -559,12 +557,12 @@ export default function ProfileGateModal({
                         return (
                           <div
                             key={sIdx}
-                            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
                               filled
-                                ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                                ? "border-white/10 bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300"
                                 : isCurrent
                                 ? `${sTheme.badgeClass} ring-2 ring-white/40`
-                                : "border-white/10 bg-slate-950/60 text-slate-500"
+                                : "border-white/10 bg-white/[0.03] text-slate-500"
                             }`}
                           >
                             <span>
@@ -592,7 +590,7 @@ export default function ProfileGateModal({
                   )}
 
                   {step === "pick_player" && subView !== "pin" && (
-                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl bg-slate-950/70 p-1 border border-white/10">
+                    <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-white/[0.03] p-1 border border-white/[0.07]">
                       <button
                         type="button"
                         onClick={() => {
@@ -600,7 +598,7 @@ export default function ProfileGateModal({
                           setSubView("list");
                           setError(null);
                         }}
-                        className={`relative flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                        className={`relative flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer ${
                           subView === "list"
                             ? "text-white"
                             : "text-slate-400 hover:text-white"
@@ -610,12 +608,11 @@ export default function ProfileGateModal({
                           <motion.span
                             layoutId="gateSubTabPill"
                             transition={SPRING_GATE}
-                            className="absolute inset-0 rounded-xl bg-indigo-600 shadow"
+                            className="absolute inset-0 rounded-lg bg-white/10 ring-1 ring-white/15"
                           />
                         )}
                         <span className="relative z-10 flex items-center gap-1.5">
-                          <Users className="h-4 w-4" /> Sınıf Listesi (
-                          {players.length})
+                          <Users className="h-4 w-4" /> Sınıf listesi ({players.length})
                         </span>
                       </button>
                       <button
@@ -625,7 +622,7 @@ export default function ProfileGateModal({
                           setSubView("create");
                           setError(null);
                         }}
-                        className={`relative flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                        className={`relative flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer ${
                           subView === "create"
                             ? "text-white"
                             : "text-slate-400 hover:text-white"
@@ -635,11 +632,11 @@ export default function ProfileGateModal({
                           <motion.span
                             layoutId="gateSubTabPill"
                             transition={SPRING_GATE}
-                            className="absolute inset-0 rounded-xl bg-fuchsia-600 shadow"
+                            className="absolute inset-0 rounded-lg bg-white/10 ring-1 ring-white/15"
                           />
                         )}
                         <span className="relative z-10 flex items-center gap-1.5">
-                          <UserPlus className="h-4 w-4" /> + Yeni Sınıf Profili
+                          <UserPlus className="h-4 w-4" /> Yeni profil
                         </span>
                       </button>
                     </div>
@@ -652,7 +649,7 @@ export default function ProfileGateModal({
                     /* 2-4 KİŞİLİK AKILLI TAHTA LOBİ KURULUMU */
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                           1. Akıllı Tahtada Kaç Kişi Oynayacak?
                         </label>
                         <div className="grid grid-cols-3 gap-2.5">
@@ -668,14 +665,14 @@ export default function ProfileGateModal({
                                 }}
                                 className={`flex min-h-[64px] flex-col items-center justify-center rounded-2xl border p-3 transition cursor-pointer ${
                                   active
-                                    ? "border-cyan-300 bg-gradient-to-b from-cyan-500/30 to-indigo-600/30 text-white shadow-[0_0_24px_rgba(34,211,238,0.3)]"
-                                    : "border-white/12 bg-slate-950/70 text-slate-300 hover:border-white/30"
+                                    ? "border-[var(--hub-accent)] bg-white/[0.03] text-white"
+                                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/30"
                                 }`}
                               >
-                                <span className="text-lg font-black">
+                                <span className="text-lg font-semibold">
                                   {cnt} Kişi
                                 </span>
-                                <span className="text-[10px] font-bold text-cyan-300">
+                                <span className="text-[10px] font-bold text-slate-300">
                                   Sırayla Dokunmatik
                                 </span>
                               </button>
@@ -687,7 +684,7 @@ export default function ProfileGateModal({
                       {/* Oyun Özel Alt Mod Seçimi */}
                       {targetGame === "monopoly" && (
                         <div>
-                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                             2. Monopoly Oyun Modunu Seç
                           </label>
                           <div className="grid grid-cols-2 gap-2.5">
@@ -699,12 +696,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "fast15"
-                                  ? "border-emerald-400 bg-emerald-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-emerald-300">
-                                ⚡ Hızlı Teneffüs Modu (15 Tur)
+                              <span className="text-xs font-semibold text-slate-300">
+                                Hızlı Teneffüs Modu (15 Tur)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 ₺1.000 + 3 Rastgele Mülk • 15 Tur veya İlk İflas
@@ -718,12 +715,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "classic"
-                                  ? "border-amber-400 bg-amber-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-amber-300">
-                                🏛️ Klasik Mod (Boş Ders)
+                              <span className="text-xs font-semibold text-slate-300">
+                                Klasik Mod (Boş Ders)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 ₺1.500 Başlangıç • Tek Oyuncu Ayakta Kalana Kadar
@@ -735,7 +732,7 @@ export default function ProfileGateModal({
 
                       {targetGame === "miniRisk" && (
                         <div>
-                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                             2. Mini Risk Oyun Modunu Seç
                           </label>
                           <div className="grid grid-cols-2 gap-2.5">
@@ -747,12 +744,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "fast10"
-                                  ? "border-orange-400 bg-orange-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-orange-300">
-                                ⚡ 10 Tur Teneffüs Modu
+                              <span className="text-xs font-semibold text-slate-300">
+                                10 Tur Teneffüs Modu
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 10 tur sonunda en çok bölge+asker toplayan kazanır
@@ -766,12 +763,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[62px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "conquest"
-                                  ? "border-rose-400 bg-rose-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-rose-300">
-                                🗺️ Tam Harita Fethi
+                              <span className="text-xs font-semibold text-rose-300">
+                                Tam Harita Fethi
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 Tüm 20 bölgeyi ele geçiren komutan kazanır
@@ -783,7 +780,7 @@ export default function ProfileGateModal({
 
                       {targetGame === "ludo" && (
                         <div>
-                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                             2. Kızma Birader Modu Seç
                           </label>
                           <div className="grid grid-cols-2 gap-2.5">
@@ -795,12 +792,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "fast2"
-                                  ? "border-amber-400 bg-amber-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-amber-300">
-                                ⚡ Teneffüs Modu (2 Piyon)
+                              <span className="text-xs font-semibold text-slate-300">
+                                Teneffüs Modu (2 Piyon)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 10 dk teneffüse uygun hızlı maç
@@ -814,12 +811,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "classic4"
-                                  ? "border-amber-400 bg-amber-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-amber-300">
-                                🎲 Klasik Mod (4 Piyon)
+                              <span className="text-xs font-semibold text-slate-300">
+                                Klasik Mod (4 Piyon)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 Geleneksel 4 taşlı uzun mücadele
@@ -831,7 +828,7 @@ export default function ProfileGateModal({
 
                       {targetGame === "dotsSos" && (
                         <div>
-                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                             2. Arena Oyun Modunu Seç
                           </label>
                           <div className="grid grid-cols-2 gap-2.5">
@@ -843,12 +840,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "dots"
-                                  ? "border-fuchsia-400 bg-fuchsia-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-fuchsia-300">
-                                🟦 Neon Kare Kapmaca
+                              <span className="text-xs font-semibold text-slate-300">
+                                Neon Kare Kapmaca
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 Çizgi çek, kareyi avatarınla mühürle!
@@ -862,12 +859,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "sos"
-                                  ? "border-fuchsia-400 bg-fuchsia-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-cyan-300">
-                                ⚡ SOS Lazer Arenası
+                              <span className="text-xs font-semibold text-slate-300">
+                                SOS Lazer Arenası
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 S ve O yerleştir, lazerle puan topla!
@@ -879,7 +876,7 @@ export default function ProfileGateModal({
 
                       {targetGame === "memoryMatch" && (
                         <div>
-                          <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                             2. Kart Tablosu Boyutu Seç
                           </label>
                           <div className="grid grid-cols-2 gap-2.5">
@@ -891,12 +888,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "6x4"
-                                  ? "border-emerald-400 bg-emerald-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-emerald-300">
-                                🃏 6x4 Hızlı Tablo (24 Kart)
+                              <span className="text-xs font-semibold text-slate-300">
+                                6x4 Hızlı Tablo (24 Kart)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 12 çift • Teneffüs için ideal
@@ -910,12 +907,12 @@ export default function ProfileGateModal({
                               }}
                               className={`flex min-h-[58px] flex-col items-start justify-center rounded-2xl border p-3 text-left transition cursor-pointer ${
                                 selectedSubMode === "8x4"
-                                  ? "border-emerald-400 bg-emerald-500/20 text-white"
-                                  : "border-white/12 bg-slate-950/70 text-slate-300"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
+                                  : "border-white/10 bg-white/[0.03] text-slate-300"
                               }`}
                             >
-                              <span className="text-xs font-black text-emerald-300">
-                                🧠 8x4 Dev Tablo (32 Kart)
+                              <span className="text-xs font-semibold text-slate-300">
+                                8x4 Dev Tablo (32 Kart)
                               </span>
                               <span className="text-[10px] text-slate-300">
                                 16 çift • Tam hafıza meydan okuması
@@ -926,12 +923,12 @@ export default function ProfileGateModal({
                       )}
 
                       {/* Yapay Zeka Güç Seviyesi & Puan Katsayısı Seçici */}
-                      <div className="rounded-2xl border border-white/12 bg-slate-950/75 p-3">
+                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
-                            🤖 Yapay Zeka Gücü (Bot Eklenirse)
+                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                            Yapay Zeka Gücü (Bot Eklenirse)
                           </span>
-                          <span className="text-[10px] font-bold text-cyan-300">
+                          <span className="text-[10px] font-bold text-slate-300">
                             Puan Katsayısı
                           </span>
                         </div>
@@ -949,14 +946,14 @@ export default function ProfileGateModal({
                                 }}
                                 className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition cursor-pointer ${
                                   active
-                                    ? cfg.activeButtonClass
+                                    ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_14%,transparent)] text-white"
                                     : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
                                 }`}
                               >
-                                <span className="text-xs font-black">
-                                  {cfg.icon} {cfg.label}
+                                <span className="text-xs font-semibold">
+                                  {cfg.label}
                                 </span>
-                                <span className="text-[10px] font-extrabold opacity-90">
+                                <span className="text-[10px] font-semibold opacity-90">
                                   {cfg.multiplierLabel}
                                 </span>
                               </button>
@@ -965,8 +962,8 @@ export default function ProfileGateModal({
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-slate-200 flex items-center gap-2.5">
-                        <ShieldAlert className="h-5 w-5 shrink-0 text-cyan-300" />
+                      <div className="rounded-2xl border border-white/10 bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] p-3 text-xs text-slate-200 flex items-center gap-2.5">
+                        <ShieldAlert className="h-5 w-5 shrink-0 text-slate-300" />
                         <span>
                           <strong>Hayalet PIN Koruması Aktif:</strong> Akıllı
                           tahtada PIN girerken rakamların yeri her seferinde
@@ -985,7 +982,7 @@ export default function ProfileGateModal({
                           setStep("pick_player");
                           setSubView(players.length > 0 ? "list" : "create");
                         }}
-                        className="w-full min-h-[56px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-fuchsia-600 py-3.5 text-sm font-black text-white shadow-lg cursor-pointer"
+                        className="w-full min-h-[56px] flex items-center justify-center gap-2 gate-cta rounded-xl py-3.5 text-sm cursor-pointer"
                       >
                         <Users className="h-5 w-5" /> Oyuncu Seçimine Geç (1.
                         Oyuncu → {targetSeatCount}. Oyuncu)
@@ -997,10 +994,10 @@ export default function ProfileGateModal({
                       {(targetGame === "chess" ||
                         targetGame === "buckshot" ||
                         targetGame === "wireRoulette") && (
-                        <div className="rounded-2xl border border-white/12 bg-slate-950/80 p-3">
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                           <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="text-xs font-black text-cyan-300">
-                              🤖 Yapay Zeka Gücü & Puan Katsayısı
+                            <span className="text-xs font-semibold text-slate-300">
+                              Yapay Zeka Gücü & Puan Katsayısı
                             </span>
                             <span className="text-[10px] font-bold text-slate-400">
                               Botlu modlarda geçerli
@@ -1020,14 +1017,14 @@ export default function ProfileGateModal({
                                   }}
                                   className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition cursor-pointer ${
                                     active
-                                      ? cfg.activeButtonClass
+                                      ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_14%,transparent)] text-white"
                                       : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
                                   }`}
                                 >
-                                  <span className="text-xs font-black">
-                                    {cfg.icon} {cfg.label}
+                                  <span className="text-xs font-semibold">
+                                    {cfg.label}
                                   </span>
-                                  <span className="text-[10px] font-extrabold opacity-90">
+                                  <span className="text-[10px] font-semibold opacity-90">
                                     {cfg.multiplierLabel}
                                   </span>
                                 </button>
@@ -1038,9 +1035,9 @@ export default function ProfileGateModal({
                       )}
 
                       {targetGame === "buckshot" && (
-                        <div className="rounded-2xl border border-amber-500/35 bg-stone-950/90 p-3">
-                          <div className="text-xs font-black text-amber-300 mb-2">
-                            ⚡ Maç Formatı Seç:
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                          <div className="text-xs font-semibold text-slate-300 mb-2">
+                            Maç Formatı Seç:
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <button
@@ -1051,11 +1048,11 @@ export default function ProfileGateModal({
                               }}
                               className={`min-h-[48px] rounded-xl border p-2 text-left transition cursor-pointer ${
                                 selectedSubMode !== "fast1"
-                                  ? "border-amber-400 bg-amber-500/20 text-white"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
                                   : "border-white/10 bg-white/5 text-slate-400"
                               }`}
                             >
-                              <div className="text-xs font-black">
+                              <div className="text-xs font-semibold">
                                 3 Rauntluk Seri
                               </div>
                               <div className="text-[10px] text-slate-300">
@@ -1070,11 +1067,11 @@ export default function ProfileGateModal({
                               }}
                               className={`min-h-[48px] rounded-xl border p-2 text-left transition cursor-pointer ${
                                 selectedSubMode === "fast1"
-                                  ? "border-red-400 bg-red-500/25 text-white"
+                                  ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-white"
                                   : "border-white/10 bg-white/5 text-slate-400"
                               }`}
                             >
-                              <div className="text-xs font-black">
+                              <div className="text-xs font-semibold">
                                 Hızlı Hayatta Kalma (Tek Raunt)
                               </div>
                               <div className="text-[10px] text-slate-300">
@@ -1098,13 +1095,13 @@ export default function ProfileGateModal({
                               setStep("pick_player");
                               setSubView(players.length > 0 ? "list" : "create");
                             }}
-                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/15 to-indigo-600/15 hover:border-cyan-300 p-3.5 text-left transition-colors cursor-pointer"
+                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-3.5 text-left transition-colors cursor-pointer"
                           >
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/25 text-cyan-300">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300">
                               <Bot className="h-5 w-5" />
                             </div>
                             <div>
-                              <div className="text-xs sm:text-sm font-black text-white">
+                              <div className="text-xs sm:text-sm font-semibold text-white">
                                 Krupiye (1P)
                               </div>
                               <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">
@@ -1127,13 +1124,13 @@ export default function ProfileGateModal({
                               setStep("pick_player");
                               setSubView(players.length > 0 ? "list" : "create");
                             }}
-                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-red-600/15 hover:border-amber-300 p-3.5 text-left transition-colors cursor-pointer"
+                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-3.5 text-left transition-colors cursor-pointer"
                           >
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/25 text-amber-300">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300">
                               <Swords className="h-5 w-5" />
                             </div>
                             <div>
-                              <div className="text-xs sm:text-sm font-black text-white">
+                              <div className="text-xs sm:text-sm font-semibold text-white">
                                 2 Kişi Düello
                               </div>
                               <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">
@@ -1156,13 +1153,13 @@ export default function ProfileGateModal({
                               setStep("pick_player");
                               setSubView(players.length > 0 ? "list" : "create");
                             }}
-                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 to-teal-700/15 hover:border-emerald-300 p-3.5 text-left transition-colors cursor-pointer"
+                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-3.5 text-left transition-colors cursor-pointer"
                           >
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/25 text-emerald-300">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300">
                               <Users className="h-5 w-5" />
                             </div>
                             <div>
-                              <div className="text-xs sm:text-sm font-black text-white">
+                              <div className="text-xs sm:text-sm font-semibold text-white">
                                 3 Kişi Masa
                               </div>
                               <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">
@@ -1185,13 +1182,13 @@ export default function ProfileGateModal({
                               setStep("pick_player");
                               setSubView(players.length > 0 ? "list" : "create");
                             }}
-                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-rose-400/45 bg-gradient-to-r from-rose-500/20 to-amber-600/20 hover:border-rose-300 p-3.5 text-left transition-colors cursor-pointer"
+                            className="min-h-[76px] flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-3.5 text-left transition-colors cursor-pointer"
                           >
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/25 text-rose-300">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-rose-300">
                               <Zap className="h-5 w-5" />
                             </div>
                             <div>
-                              <div className="text-xs sm:text-sm font-black text-white">
+                              <div className="text-xs sm:text-sm font-semibold text-white">
                                 4 Kişi Kaos
                               </div>
                               <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">
@@ -1213,13 +1210,13 @@ export default function ProfileGateModal({
                               setStep("pick_player");
                               setSubView(players.length > 0 ? "list" : "create");
                             }}
-                            className="w-full min-h-[64px] flex items-center gap-4 rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/15 to-indigo-600/15 hover:border-cyan-300 p-4 text-left transition-colors cursor-pointer"
+                            className="w-full min-h-[64px] flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-4 text-left transition-colors cursor-pointer"
                           >
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/25 text-cyan-300">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300">
                               <Bot className="h-6 w-6" />
                             </div>
                             <div>
-                              <div className="text-sm font-black text-white">
+                              <div className="text-sm font-semibold text-white">
                                 Tek Kişilik (Yapay Zeka / Arcade)
                               </div>
                               <p className="mt-0.5 text-xs text-slate-300">
@@ -1247,13 +1244,13 @@ export default function ProfileGateModal({
                                 setStep("pick_player");
                                 setSubView(players.length > 0 ? "list" : "create");
                               }}
-                              className="w-full min-h-[64px] flex items-center gap-4 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-fuchsia-600/15 hover:border-amber-300 p-4 text-left transition-colors cursor-pointer"
+                              className="w-full min-h-[64px] flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:border-[var(--hub-accent)] p-4 text-left transition-colors cursor-pointer"
                             >
-                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/25 text-amber-300">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-slate-300">
                                 <Swords className="h-6 w-6" />
                               </div>
                               <div>
-                                <div className="text-sm font-black text-white">
+                                <div className="text-sm font-semibold text-white">
                                   Sınıf Arkadaşıyla Düello (2 Kişilik - Aynı Cihaz)
                                 </div>
                                 <p className="mt-0.5 text-xs text-slate-300">
@@ -1277,7 +1274,7 @@ export default function ProfileGateModal({
                           setPinInput("");
                           setError(null);
                         }}
-                        className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-slate-300 hover:text-slate-300 cursor-pointer"
                       >
                         <ChevronLeft className="h-4 w-4" /> Sınıf Listesine Dön
                       </button>
@@ -1296,12 +1293,12 @@ export default function ProfileGateModal({
                             } text-2xl`}
                           />
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-black text-white">
+                            <h3 className="truncate text-sm font-semibold text-white">
                               {candidate.name}
                             </h3>
                             <p className="text-[11px] text-slate-400">
                               {gameMeta.title}:{" "}
-                              <strong className="text-amber-300">
+                              <strong className="text-slate-300">
                                 {(
                                   candidate.games?.[targetGame]?.highScore ?? 0
                                 ).toLocaleString("tr-TR")}{" "}
@@ -1310,7 +1307,7 @@ export default function ProfileGateModal({
                             </p>
                           </div>
                         </div>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 px-2.5 py-1 text-[10px] font-black text-cyan-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] border border-white/10 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
                           <Lock className="h-3 w-3" /> Hayalet PIN
                         </span>
                       </div>
@@ -1322,9 +1319,9 @@ export default function ProfileGateModal({
                           pinShakeKey > 0 ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}
                         }
                         transition={{ duration: 0.32 }}
-                        className="mx-auto max-w-[260px] rounded-2xl border border-cyan-400/35 bg-slate-950 px-4 py-3 text-center"
+                        className="mx-auto max-w-[260px] rounded-2xl border border-white/10 bg-[#0d0f15] px-4 py-3 text-center"
                       >
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                           Eliyle Kapatarak 4 Haneli PIN Gir
                         </div>
                         <div className="flex items-center justify-center gap-3.5 py-1">
@@ -1335,8 +1332,8 @@ export default function ProfileGateModal({
                                 key={dotIdx}
                                 className={`h-4 w-4 rounded-full transition-colors duration-75 ${
                                   filled
-                                    ? "bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.8)]"
-                                    : "bg-slate-800 border border-white/20"
+                                    ? "bg-white"
+                                    : "bg-white/10 border border-white/20"
                                 }`}
                               />
                             );
@@ -1351,7 +1348,7 @@ export default function ProfileGateModal({
                       )}
 
                       {/* KOMPAKT HAYALET TUŞ TAKIMI (max-w-[260px], Fisher-Yates Karışık, SIFIR Basılma Parlaması!) */}
-                      <div className="mx-auto w-full max-w-[260px] rounded-2xl border border-white/12 bg-slate-950/95 p-2.5">
+                      <div className="mx-auto w-full max-w-[260px] rounded-2xl border border-white/10 bg-white/[0.03] p-2.5">
                         <div className="grid grid-cols-3 gap-1.5">
                           {shuffledDigits.slice(0, 9).map((digit) => (
                             <button
@@ -1362,7 +1359,7 @@ export default function ProfileGateModal({
                                 e.preventDefault();
                                 handleGhostDigitTap(digit);
                               }}
-                              className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-lg font-black text-slate-100 select-none cursor-pointer focus:outline-none active:bg-slate-900 hover:bg-slate-900 transition-none"
+                              className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-[#161922] text-lg font-semibold text-slate-100 select-none cursor-pointer focus:outline-none active:bg-[#161922] hover:bg-[#161922] transition-none"
                               style={{
                                 WebkitTapHighlightColor: "transparent",
                               }}
@@ -1380,7 +1377,7 @@ export default function ProfileGateModal({
                               setShuffledDigits(shuffleDigitsFisherYates());
                             }}
                             title="Tuş Dizilimini Karıştır"
-                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-xs font-extrabold text-slate-400 select-none cursor-pointer focus:outline-none active:bg-slate-900 hover:bg-slate-900 transition-none"
+                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-[#161922] text-xs font-semibold text-slate-400 select-none cursor-pointer focus:outline-none active:bg-[#161922] hover:bg-[#161922] transition-none"
                             style={{
                               WebkitTapHighlightColor: "transparent",
                             }}
@@ -1396,7 +1393,7 @@ export default function ProfileGateModal({
                               e.preventDefault();
                               handleGhostDigitTap(shuffledDigits[9]);
                             }}
-                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-lg font-black text-slate-100 select-none cursor-pointer focus:outline-none active:bg-slate-900 hover:bg-slate-900 transition-none"
+                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-[#161922] text-lg font-semibold text-slate-100 select-none cursor-pointer focus:outline-none active:bg-[#161922] hover:bg-[#161922] transition-none"
                             style={{
                               WebkitTapHighlightColor: "transparent",
                             }}
@@ -1413,7 +1410,7 @@ export default function ProfileGateModal({
                               handleGhostBackspace();
                             }}
                             title="Sil"
-                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-slate-900 text-xs font-extrabold text-slate-300 select-none cursor-pointer focus:outline-none active:bg-slate-900 hover:bg-slate-900 transition-none"
+                            className="flex h-[54px] min-w-[52px] items-center justify-center rounded-xl border border-white/10 bg-[#161922] text-xs font-semibold text-slate-300 select-none cursor-pointer focus:outline-none active:bg-[#161922] hover:bg-[#161922] transition-none"
                             style={{
                               WebkitTapHighlightColor: "transparent",
                             }}
@@ -1450,10 +1447,10 @@ export default function ProfileGateModal({
 
                       {/* Çok oyunculu lobide boş koltuğa Yapay Zeka Bot ekleme seçeneği */}
                       {selectedMode === "multiplayer" && hasAtLeastOneHuman && (
-                        <div className="space-y-2 rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/12 to-indigo-600/15 p-3">
+                        <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-black text-cyan-200">
-                              🤖 Bot Güç Seviyesi Seç:
+                            <span className="text-[11px] font-semibold text-slate-300">
+                              Bot Güç Seviyesi Seç:
                             </span>
                             <div className="flex items-center gap-1">
                               {BOT_DIFFICULTY_ORDER.map((diffKey) => {
@@ -1467,13 +1464,13 @@ export default function ProfileGateModal({
                                       sound.playClick();
                                       setSelectedBotDifficulty(diffKey);
                                     }}
-                                    className={`rounded-lg border px-2 py-1 text-[10px] font-black transition cursor-pointer ${
+                                    className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
                                       active
-                                        ? cfg.activeButtonClass
-                                        : "border-white/10 bg-slate-950/60 text-slate-400 hover:text-white"
+                                        ? "border-[var(--hub-accent)] bg-[color-mix(in_srgb,var(--hub-accent)_14%,transparent)] text-white"
+                                        : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
                                     }`}
                                   >
-                                    {cfg.icon} {cfg.label} ({cfg.multiplier}×)
+                                    {cfg.label} ({cfg.multiplier}×)
                                   </button>
                                 );
                               })}
@@ -1491,14 +1488,14 @@ export default function ProfileGateModal({
                               );
                               advanceOrFinishSeat(botDoc, true);
                             }}
-                            className="w-full min-h-[52px] flex items-center justify-between rounded-xl border border-cyan-400/40 bg-slate-950/70 px-3.5 py-2 text-left hover:border-cyan-300 transition cursor-pointer"
+                            className="w-full min-h-[52px] flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-left hover:border-[var(--hub-accent)] transition cursor-pointer"
                           >
                             <div className="flex items-center gap-3">
-                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/25 text-lg">
+                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] text-lg">
                                 🤖
                               </span>
                               <div>
-                                <div className="text-xs sm:text-sm font-black text-cyan-200">
+                                <div className="text-xs sm:text-sm font-semibold text-slate-300">
                                   + {BOT_DIFFICULTY_CONFIG[selectedBotDifficulty].label} Seviye Bot Ekle (
                                   {BOT_DIFFICULTY_CONFIG[selectedBotDifficulty].multiplierLabel})
                                 </div>
@@ -1508,7 +1505,7 @@ export default function ProfileGateModal({
                                 </div>
                               </div>
                             </div>
-                            <span className="rounded-xl bg-cyan-400/20 px-2.5 py-1 text-[10px] font-black text-cyan-200 shrink-0">
+                            <span className="rounded-xl bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] px-2.5 py-1 text-[10px] font-semibold text-slate-300 shrink-0">
                               PIN Gerekmez
                             </span>
                           </motion.button>
@@ -1523,13 +1520,13 @@ export default function ProfileGateModal({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Sınıf listesinde ismini ara..."
-                            className="w-full rounded-2xl border border-white/12 bg-slate-950/80 pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                            className="w-full rounded-2xl border border-white/10 bg-white/[0.03] pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-[var(--hub-accent)] focus:outline-none"
                           />
                         </div>
                       )}
 
                       {filteredPlayers.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
+                        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-center">
                           <p className="text-sm font-semibold text-slate-300">
                             {players.length === 0
                               ? "Henüz sınıfta oluşturulmuş profil yok."
@@ -1538,7 +1535,7 @@ export default function ProfileGateModal({
                           <button
                             type="button"
                             onClick={() => setSubView("create")}
-                            className="mt-3 min-h-[48px] inline-flex items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 py-2 text-xs font-bold text-white hover:bg-fuchsia-500 transition cursor-pointer"
+                            className="mt-3 min-h-[48px] inline-flex items-center gap-1.5 gate-cta rounded-lg px-4 py-2 text-xs transition cursor-pointer"
                           >
                             <UserPlus className="h-4 w-4" /> + Yeni Sınıf
                             Profili Oluştur
@@ -1579,8 +1576,8 @@ export default function ProfileGateModal({
                                 }}
                                 className={`w-full min-h-[56px] flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
                                   isLocked
-                                    ? "border-white/5 bg-slate-950/40 opacity-45 cursor-not-allowed"
-                                    : "border-white/10 bg-white/[0.04] hover:bg-white/[0.09] hover:border-indigo-400/40 cursor-pointer"
+                                    ? "border-white/5 bg-white/[0.03] opacity-45 cursor-not-allowed"
+                                    : "border-white/10 bg-white/[0.04] hover:bg-white/[0.09] hover:border-white/10 cursor-pointer"
                                 }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1591,7 +1588,7 @@ export default function ProfileGateModal({
                                     className={`h-11 w-11 rounded-xl bg-gradient-to-br ${frame.bgClass} ${frame.ringClass} text-xl`}
                                   />
                                   <div className="min-w-0">
-                                    <div className="truncate text-sm font-extrabold text-white">
+                                    <div className="truncate text-sm font-semibold text-white">
                                       {p.name}
                                     </div>
                                     <div
@@ -1604,7 +1601,7 @@ export default function ProfileGateModal({
                                   </div>
                                 </div>
                                 <div className="text-right shrink-0 pl-2">
-                                  <div className="text-xs font-black text-amber-300 tabular-nums">
+                                  <div className="text-xs font-semibold text-slate-300 tabular-nums">
                                     {pScore.toLocaleString("tr-TR")} P
                                   </div>
                                   <div className="inline-flex items-center gap-1 text-[10px] text-slate-400">
@@ -1621,7 +1618,7 @@ export default function ProfileGateModal({
                   ) : (
                     /* + Yeni Sınıf Profili Oluştur */
                     <form onSubmit={handleCreateProfile} className="space-y-3.5">
-                      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-3">
+                      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                         <PlayerAvatar
                           avatarUrl={newPhotoPreviewUrl}
                           avatar={newAvatar}
@@ -1629,7 +1626,7 @@ export default function ProfileGateModal({
                           className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${FRAME_THEMES[newFrame].bgClass} ${FRAME_THEMES[newFrame].ringClass} text-2xl`}
                         />
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-black text-white">
+                          <div className="truncate text-sm font-semibold text-white">
                             {newName.trim() || "Ad Soyad / Lakap"}
                           </div>
                           <div className="truncate text-xs text-slate-400 italic">
@@ -1666,7 +1663,7 @@ export default function ProfileGateModal({
                           value={newName}
                           onChange={(e) => setNewName(e.target.value)}
                           placeholder="Örn: Mehmet K."
-                          className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-fuchsia-400 focus:outline-none"
+                          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[var(--hub-accent)] focus:outline-none"
                         />
                       </div>
 
@@ -1682,7 +1679,7 @@ export default function ProfileGateModal({
                               onClick={() => setNewAvatar(emo)}
                               className={`flex h-10 items-center justify-center rounded-xl text-base transition cursor-pointer ${
                                 newAvatar === emo
-                                  ? "bg-fuchsia-600/40 border-2 border-fuchsia-400 scale-105"
+                                  ? "bg-[color-mix(in_srgb,var(--hub-accent)_12%,transparent)] border-2 border-[var(--hub-accent)] scale-105"
                                   : "bg-white/5 border border-white/10 hover:bg-white/10"
                               }`}
                             >
@@ -1702,10 +1699,10 @@ export default function ProfileGateModal({
                               key={fKey}
                               type="button"
                               onClick={() => setNewFrame(fKey)}
-                              className={`flex h-9 items-center justify-center rounded-xl border bg-slate-950 transition cursor-pointer ${
+                              className={`flex h-9 items-center justify-center rounded-xl border bg-[#0d0f15] transition cursor-pointer ${
                                 newFrame === fKey
                                   ? "border-white scale-105"
-                                  : "border-white/15 opacity-75"
+                                  : "border-white/10 opacity-75"
                               }`}
                             >
                               <span
@@ -1726,17 +1723,17 @@ export default function ProfileGateModal({
                           value={newStatus}
                           onChange={(e) => setNewStatus(e.target.value)}
                           placeholder="Rekorumu kırabilen çıkmadı!"
-                          className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-fuchsia-400 focus:outline-none"
+                          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[var(--hub-accent)] focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label className="flex items-center justify-between text-xs font-bold text-slate-300 mb-1">
                           <span className="flex items-center gap-1">
-                            <Lock className="h-3.5 w-3.5 text-cyan-400" /> 4
+                            <Lock className="h-3.5 w-3.5 text-slate-300" /> 4
                             Haneli PIN Belirle
                           </span>
-                          <span className="text-[10px] font-normal text-cyan-300">
+                          <span className="text-[10px] font-normal text-slate-300">
                             SHA-256 Hash
                           </span>
                         </label>
@@ -1752,7 +1749,7 @@ export default function ProfileGateModal({
                             )
                           }
                           placeholder="4 haneli gizli PIN (Örn: 1453)"
-                          className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold tracking-widest text-white placeholder:tracking-normal placeholder:font-normal placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm font-bold tracking-widest text-white placeholder:tracking-normal placeholder:font-normal placeholder:text-slate-500 focus:border-[var(--hub-accent)] focus:outline-none"
                         />
                       </div>
 
@@ -1767,7 +1764,7 @@ export default function ProfileGateModal({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.95 }}
                         disabled={loading || newPin.length !== 4}
-                        className="w-full min-h-[54px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 py-3.5 text-sm font-black text-white shadow-lg hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                        className="w-full min-h-[54px] flex items-center justify-center gap-2 gate-cta rounded-xl py-3.5 text-sm transition disabled:opacity-50 cursor-pointer"
                       >
                         <Check className="h-4 w-4" />
                         {uploadingPhoto
