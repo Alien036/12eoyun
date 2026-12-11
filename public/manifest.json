@@ -1,0 +1,19 @@
+{
+  "name": "12-E Sınıf Oyun Merkezi",
+  "short_name": "12-E Oyun",
+  "description": "Mobil, tablet ve PC uyumlu 24 oyunluk sınıf arcade & canlı liderlik platformu.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070917",
+  "theme_color": "#070917",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

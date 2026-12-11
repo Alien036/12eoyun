@@ -83,10 +83,10 @@ export default function SmartboardFrame({
 
   return (
     <div
-      className={`relative flex h-full w-full max-w-[1560px] flex-col justify-between overflow-hidden rounded-3xl border-2 bg-slate-950/90 p-2 sm:p-3 transition-shadow duration-300 select-none touch-none ${activeSlotTheme.frameGlowClass}`}
+      className={`relative flex h-full w-full max-w-[1560px] flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border-2 bg-slate-950/90 p-1.5 sm:p-3 transition-shadow duration-300 select-none touch-pan-y lg:touch-none ${activeSlotTheme.frameGlowClass}`}
     >
-      {/* ÜST KOMPAKT DURUM & DEV SIRA GÖSTERGESİ */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-3 py-1.5 backdrop-blur-md shrink-0">
+      {/* ÜST KOMPAKT DURUM & DEV SIRA GÖSTERGESİ (Mobil / Tablet / PC) */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0">
         {/* Sol: Oyun Başlığı */}
         <div className="flex items-center gap-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 border border-white/10 text-xl">
@@ -148,7 +148,7 @@ export default function SmartboardFrame({
         )}
 
         {/* Sağ: 2-4 Oyuncu Canlı Kartları */}
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex w-full sm:w-auto items-center gap-1.5 overflow-x-auto no-scrollbar">
           {playersHud.map((item) => {
             const sTheme =
               SMARTBOARD_SLOTS[item.seat.slotIndex % SMARTBOARD_SLOTS.length];
@@ -204,29 +204,29 @@ export default function SmartboardFrame({
         {children}
       </div>
 
-      {/* ALT-YAN ERİŞİLEBİLİR AKILLI TAHTA KONTROL BARI (Min 52x52px Dokunma Hedefleri) */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-3 py-1.5 backdrop-blur-md shrink-0">
+      {/* ALT-YAN ERİŞİLEBİLİR KONTROL BARI (Mobil, Tablet & Akıllı Tahta) */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-slate-900/90 px-2 sm:px-3 py-1.5 backdrop-blur-md shrink-0">
         <button
           type="button"
           onClick={onBackToHub}
-          className="inline-flex min-h-[52px] min-w-[52px] items-center justify-center gap-2 rounded-2xl border border-white/15 bg-slate-950/85 hover:bg-slate-800 px-4 text-xs font-extrabold text-slate-200 transition cursor-pointer"
+          className="inline-flex min-h-[42px] sm:min-h-[50px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border border-white/15 bg-slate-950/85 hover:bg-slate-800 px-3 sm:px-4 text-xs font-extrabold text-slate-200 transition cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4 text-cyan-400" />
-          <span>Ana Menü</span>
+          <span className="hidden xs:inline">Ana Menü</span>
         </button>
 
         {/* Oyun Özel Alt Kontroller (S / O seçimi, Tank silah barı, Zar butonu vb.) */}
-        <div className="flex flex-1 items-center justify-center gap-2">
+        <div className="flex flex-1 items-center justify-center gap-1.5 sm:gap-2 min-w-0">
           {bottomBarContent}
         </div>
 
         <button
           type="button"
           onClick={onRestartWithGate}
-          className="inline-flex min-h-[52px] min-w-[52px] items-center justify-center gap-2 rounded-2xl border border-indigo-400/35 bg-indigo-500/15 hover:bg-indigo-500/25 px-4 text-xs font-extrabold text-indigo-200 transition cursor-pointer"
+          className="inline-flex min-h-[42px] sm:min-h-[50px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border border-indigo-400/35 bg-indigo-500/15 hover:bg-indigo-500/25 px-3 sm:px-4 text-xs font-extrabold text-indigo-200 transition cursor-pointer"
         >
           <RotateCcw className="h-4 w-4 text-indigo-300" />
-          <span>Yeni Maç (Profil Seç)</span>
+          <span className="hidden sm:inline">Yeni Maç</span>
         </button>
       </div>
 

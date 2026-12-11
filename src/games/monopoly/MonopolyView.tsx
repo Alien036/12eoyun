@@ -1658,7 +1658,7 @@ export default function MonopolyView({
     (phase === "pre_roll" || (phase === "post_roll" && hasExtraRoll));
 
   return (
-    <div className="font-monopoly-body relative flex h-full w-full items-center justify-between gap-2.5 overflow-hidden rounded-3xl bg-[#E8DFC8] p-1.5 select-none touch-none">
+    <div className="font-monopoly-body relative flex h-full w-full flex-col lg:flex-row items-stretch lg:items-center justify-start lg:justify-between gap-2.5 overflow-y-auto lg:overflow-hidden rounded-2xl sm:rounded-3xl bg-[#E8DFC8] p-1.5 select-none touch-pan-y lg:touch-none">
       {/* 1. SOL PANEL (~22%): Oyuncu Kartları */}
       <PlayerPanel
         players={players}
@@ -1677,7 +1677,7 @@ export default function MonopolyView({
       />
 
       {/* 2. ORTA PANEL (Klasik Açık Nane Yeşili #CDE6D0 Monopoly Tahtası) */}
-      <div className="flex flex-1 h-full items-center justify-center min-w-0 overflow-hidden">
+      <div className="flex flex-1 min-h-[360px] sm:min-h-[480px] lg:min-h-0 lg:h-full items-center justify-center min-w-0 overflow-auto lg:overflow-hidden">
         <MonopolyBoard
           mode={mode}
           currentRound={currentRound}

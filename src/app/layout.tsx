@@ -4,9 +4,19 @@ import BerkayWinOverlay from "@/components/BerkayWinOverlay";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "12-E Sınıf Oyun Merkezi | 5 Oyun & Canlı Rekabet",
+  title: "12-E Sınıf Oyun Merkezi | 24 Oyun & Canlı Rekabet",
   description:
-    "Block Blast, Satranç, 2D Bilardo, Solitaire ve Sudoku içeren gerçek zamanlı sınıf rekabet platformu.",
+    "Mobil, tablet ve bilgisayar uyumlu 24 oyunluk gerçek zamanlı sınıf rekabet ve liderlik platformu.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "12-E Oyun",
+  },
 };
 
 export const viewport: Viewport = {

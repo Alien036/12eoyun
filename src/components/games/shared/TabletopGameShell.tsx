@@ -94,35 +94,35 @@ export function TabletopGameShell({
 
   return (
     <div
-      className="font-monopoly-body relative flex h-screen w-screen flex-col overflow-hidden select-none touch-pan-y bg-[#EFE6D2] text-slate-900"
+      className="font-monopoly-body relative flex h-dvh w-full flex-col overflow-hidden select-none touch-pan-y bg-[#EFE6D2] text-slate-900"
       style={{
         backgroundImage:
           "radial-gradient(rgba(15,23,42,0.06) 1.2px, transparent 1.2px)",
         backgroundSize: "18px 18px",
       }}
     >
-      {/* ÜST KOMPAKT BAR */}
-      <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b-4 border-slate-900 bg-[#FFFDF7] px-3 shadow-sm">
-        <div className="flex items-center gap-2.5">
+      {/* ÜST KOMPAKT BAR (Mobil / Tablet / PC uyumlu) */}
+      <header className="z-20 flex min-h-12 sm:min-h-14 shrink-0 flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-b-4 border-slate-900 bg-[#FFFDF7] px-2 sm:px-3 py-1.5 shadow-sm">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => {
               sound.playClick();
               onBackToHub();
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-[0_3px_0_#0f172a] transition hover:bg-slate-100 active:translate-y-0.5 active:shadow-none"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-900 bg-white px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-[0_3px_0_#0f172a] transition hover:bg-slate-100 active:translate-y-0.5 active:shadow-none shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Menü</span>
+            <span className="hidden xs:inline">Menü</span>
           </button>
 
-          <div className="flex items-center gap-2 rounded-xl border-2 border-slate-900 bg-[#FBF6E9] px-3 py-1">
-            <span className="text-xl">{icon}</span>
-            <h1 className="font-monopoly-title text-lg font-bold tracking-tight text-slate-900">
+          <div className="flex items-center gap-1.5 sm:gap-2 rounded-xl border-2 border-slate-900 bg-[#FBF6E9] px-2 sm:px-3 py-1 min-w-0">
+            <span className="text-base sm:text-xl shrink-0">{icon}</span>
+            <h1 className="font-monopoly-title truncate text-sm sm:text-lg font-bold tracking-tight text-slate-900">
               {title}
             </h1>
             {subtitle && (
-              <span className="hidden rounded-lg bg-slate-900/10 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 md:inline-block">
+              <span className="hidden rounded-lg bg-slate-900/10 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 md:inline-block shrink-0">
                 {subtitle}
               </span>
             )}
@@ -132,7 +132,7 @@ export function TabletopGameShell({
         </div>
 
         {/* Orta Aktif Sıra & Durum Şeridi */}
-        <div className="flex items-center gap-2.5">
+        <div className="hidden sm:flex items-center gap-2">
           {turnNumber !== undefined && (
             <span className="hidden rounded-xl border-2 border-slate-900 bg-white px-2.5 py-1 text-xs font-black text-slate-800 lg:inline-block">
               Tur {turnNumber}
@@ -140,7 +140,7 @@ export function TabletopGameShell({
           )}
           {activePlayer && (
             <div
-              className={`flex items-center gap-2 rounded-2xl border-2 border-slate-900 px-3.5 py-1 shadow-[0_3px_0_#0f172a] ${activePalette.softBg}`}
+              className={`flex items-center gap-2 rounded-2xl border-2 border-slate-900 px-3 py-1 shadow-[0_3px_0_#0f172a] ${activePalette.softBg}`}
             >
               <span
                 className={`h-3 w-3 rounded-full border border-slate-900 ${activePalette.bg}`}
@@ -152,7 +152,7 @@ export function TabletopGameShell({
                 name={activePlayer.seat.player.name}
                 className="h-5 w-5 border border-slate-900"
               />
-              <span className="font-monopoly-title text-sm font-bold text-slate-900">
+              <span className="font-monopoly-title text-sm font-bold text-slate-900 max-w-[120px] truncate">
                 {activePlayer.seat.player.name}
               </span>
               {activePlayer.seat.isBot && (
@@ -165,7 +165,7 @@ export function TabletopGameShell({
         </div>
 
         {/* Sağ Kontroller */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={toggleSound}
@@ -181,19 +181,19 @@ export function TabletopGameShell({
               sound.playClick();
               onRestartWithGate();
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-slate-900 bg-sky-300 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-[0_3px_0_#0f172a] transition hover:bg-sky-200 active:translate-y-0.5 active:shadow-none"
+            className="inline-flex cursor-pointer items-center gap-1 sm:gap-1.5 rounded-xl border-2 border-slate-900 bg-sky-300 px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-[0_3px_0_#0f172a] transition hover:bg-sky-200 active:translate-y-0.5 active:shadow-none"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Yeni Oyun</span>
+            <span className="hidden sm:inline">Yeni Oyun</span>
           </button>
         </div>
       </header>
 
-      {/* 3 SÜTUNLU AKILLI TAHTA ALANI */}
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
-        {/* SOL SÜTUN: OYUNCULAR */}
+      {/* MOBİL / TABLET / PC UYUMLU OYUN ALANI (PC: 3 Sütun | Mobil & Tablet: Dikey Akış) */}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row gap-2 sm:gap-3 overflow-y-auto lg:overflow-hidden p-2 sm:p-3">
+        {/* SOL SÜTUN / MOBİL ÜST ŞERİT: OYUNCULAR */}
         <aside
-          className={`${leftWidthClass} flex shrink-0 flex-col gap-2.5 overflow-y-auto pr-0.5`}
+          className={`w-full lg:w-64 xl:w-72 ${leftWidthClass ? `lg:${leftWidthClass.split(" ")[0]}` : ""} flex shrink-0 flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-0.5`}
         >
           {players.map((p, idx) => {
             const pal = TABLETOP_PALETTES[idx % TABLETOP_PALETTES.length];
@@ -201,11 +201,11 @@ export function TabletopGameShell({
             return (
               <div
                 key={p.seat.player.id + "_" + idx}
-                className={`relative rounded-2xl border-2 border-slate-900 p-3 transition-transform duration-150 ${
+                className={`relative min-w-[185px] sm:min-w-[210px] lg:min-w-0 shrink-0 lg:shrink rounded-2xl border-2 border-slate-900 p-2 sm:p-3 transition-transform duration-150 ${
                   p.eliminated
                     ? "bg-slate-200/75 opacity-60 grayscale"
                     : isActive
-                    ? `scale-[1.02] ${pal.softBg} ring-4 ${pal.ring} shadow-[0_5px_0_#0f172a]`
+                    ? `lg:scale-[1.02] ${pal.softBg} ring-2 lg:ring-4 ${pal.ring} shadow-[0_4px_0_#0f172a]`
                     : "bg-[#FFFDF7] shadow-[0_3px_0_#0f172a]"
                 }`}
               >
@@ -259,7 +259,7 @@ export function TabletopGameShell({
         </aside>
 
         {/* ORTA ALAN: OYUN TAHTASI */}
-        <main className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-2.5 shadow-[0_8px_0_#0f172a]">
+        <main className="relative flex min-h-[340px] sm:min-h-[440px] lg:min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-auto lg:overflow-hidden rounded-2xl sm:rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-2 sm:p-2.5 shadow-[0_6px_0_#0f172a] lg:shadow-[0_8px_0_#0f172a]">
           {centerContent}
 
           {/* Hamle / Bot Açıklama Bandı (Alt orta — üst tahta kontrollerini kapatmaz) */}
@@ -299,9 +299,9 @@ export function TabletopGameShell({
           )}
         </main>
 
-        {/* SAĞ SÜTUN: BAĞLAMSAL AKSİYONLAR & SIRA ONAYI */}
+        {/* SAĞ SÜTUN / MOBİL ALT PANEL: BAĞLAMSAL AKSİYONLAR & SIRA ONAYI */}
         <aside
-          className={`${rightWidthClass} flex shrink-0 flex-col justify-between gap-3 rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-3.5 shadow-[0_8px_0_#0f172a]`}
+          className={`w-full lg:w-72 xl:w-80 ${rightWidthClass ? `lg:${rightWidthClass.split(" ")[0]}` : ""} flex shrink-0 flex-col justify-between gap-2.5 sm:gap-3 rounded-2xl sm:rounded-3xl border-4 border-slate-900 bg-[#FFFDF7] p-3 sm:p-3.5 shadow-[0_6px_0_#0f172a] lg:shadow-[0_8px_0_#0f172a]`}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-0.5">
             <div className="rounded-2xl border-2 border-slate-900/25 bg-[#FBF6E9] px-3 py-2">

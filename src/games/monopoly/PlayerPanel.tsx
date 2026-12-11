@@ -39,7 +39,7 @@ export default function PlayerPanel({
   onSelectTile,
 }: PlayerPanelProps) {
   return (
-    <aside className="font-monopoly-body flex h-[calc(100vh-1.5rem)] w-[22%] min-w-[240px] max-w-[335px] flex-col justify-between rounded-3xl border-[3px] border-slate-900 bg-[#FBF6E9] p-3 text-slate-900 shadow-[0_8px_0_#0f172a] select-none">
+    <aside className="font-monopoly-body flex w-full h-auto lg:h-[calc(100dvh-1.5rem)] lg:w-[22%] lg:min-w-[240px] lg:max-w-[335px] shrink-0 flex-col justify-between gap-2 rounded-2xl sm:rounded-3xl border-[3px] border-slate-900 bg-[#FBF6E9] p-2.5 sm:p-3 text-slate-900 shadow-[0_6px_0_#0f172a] lg:shadow-[0_8px_0_#0f172a] select-none">
       {/* Üst Başlık & Piyon Seçimi */}
       <div className="flex items-center justify-between rounded-2xl border-2 border-slate-900 bg-[#CDE6D0] px-3 py-2 shadow-[0_3px_0_#0f172a] shrink-0">
         <div className="flex items-center gap-2 min-w-0">

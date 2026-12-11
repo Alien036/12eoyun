@@ -640,11 +640,11 @@ export default function ArcadeHub() {
 
   return (
     <div
-      className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none px-2.5 py-2 sm:px-4 sm:py-3 ${
+      className={`relative flex h-dvh w-full flex-col items-center overflow-hidden select-none safe-area-pad sm:px-4 sm:py-3 ${
         activeSession
-          ? "touch-none"
+          ? "p-1 sm:p-2 touch-pan-y lg:touch-none"
           : christmasEnabled
-          ? "pt-6 sm:pt-7 lg:px-40 xl:px-48"
+          ? "pt-4 sm:pt-7 lg:px-32 xl:px-44"
           : ""
       }`}
     >
@@ -723,9 +723,9 @@ export default function ArcadeHub() {
         </>
       )}
 
-      {/* ÜST BAR (Oyun içindeyken akıllı tahtada daha fazla alan bırakmak için kompaktlaşır) */}
+      {/* ÜST BAR (Mobil / Tablet / PC için tam uyumlu, taşmasız başlık ve navigasyon) */}
       {!activeSession && (
-        <header className="relative z-20 flex w-full max-w-6xl items-center justify-between gap-2 pb-2 shrink-0">
+        <header className="relative z-20 flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
           <motion.button
             type="button"
             whileHover={{ scale: 1.02 }}
@@ -737,10 +737,10 @@ export default function ArcadeHub() {
               setActiveSession(null);
               setNavSection("arcade");
             }}
-            className="flex items-center gap-2.5 text-left cursor-pointer"
+            className="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer min-w-0"
           >
             <div
-              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl text-xl shadow-lg ${
+              className={`relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl text-lg sm:text-xl shadow-lg ${
                 christmasEnabled
                   ? "bg-gradient-to-br from-rose-500 via-red-600 to-emerald-600 shadow-[0_0_24px_rgba(244,63,94,0.55)] ring-2 ring-amber-300/60"
                   : "bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 shadow-[0_0_22px_rgba(99,102,241,0.5)]"
@@ -748,36 +748,36 @@ export default function ArcadeHub() {
             >
               {christmasEnabled ? "🎅" : "🕹️"}
               {christmasEnabled && (
-                <span className="absolute -top-2 -right-2 text-xs">🎄</span>
+                <span className="absolute -top-1.5 -right-1.5 text-xs">🎄</span>
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="text-sm sm:text-lg font-black tracking-tight text-white">
+                <h1 className="truncate text-sm sm:text-lg font-black tracking-tight text-white">
                   12-E Sınıf Oyun Merkezi
                 </h1>
                 <span
-                  className={`hidden sm:inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black ${
+                  className={`hidden md:inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black shrink-0 ${
                     christmasEnabled
                       ? "bg-rose-500/25 border-amber-300/50 text-amber-200"
                       : "bg-indigo-500/25 border-indigo-400/35 text-indigo-300"
                   }`}
                 >
                   {christmasEnabled
-                    ? "🎄 YILBAŞI ÖZEL • 14 OYUN"
-                    : "14 OYUN • AKILLI TAHTA & PSİKOLOJİK DÜELLO"}
+                    ? "🎄 YILBAŞI ÖZEL • 24 OYUN"
+                    : "24 OYUN • MOBİL, TABLET & PC"}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 hidden xs:block">
+              <p className="text-[10px] sm:text-[11px] text-slate-300 hidden sm:block truncate">
                 {christmasEnabled
-                  ? "❄️ Mutlu Yıllar 12-E! • Monopoly, Buckshot & Akıllı Tahta Oyunları"
-                  : "Buckshot Roulette • Akıllı Tahta Oyunları • Hayalet PIN Koruması"}
+                  ? "❄️ Mutlu Yıllar 12-E! • Mobil, Tablet & PC Uyumlu 24 Oyun"
+                  : "Mobil, Tablet & PC Uyumlu • Hayalet PIN Koruması"}
               </p>
             </div>
           </motion.button>
 
-          {/* Orta / Sağ Navigasyon + Yılbaşı Müzik & Efekt Kontrolleri */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Hızlı Kontroller (Müzik, Noel, Performans, Ses) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 order-2 md:order-3">
             {/* Christmas Playlist Arka Plan Müzik Çalar Hapı */}
             <motion.button
               type="button"
@@ -790,7 +790,7 @@ export default function ArcadeHub() {
                   ? "Christmas Playlist Müziğini Duraklat"
                   : "Christmas Playlist Müziğini Başlat"
               }
-              className={`flex h-[48px] items-center gap-2 rounded-2xl border px-3 transition cursor-pointer ${
+              className={`flex h-10 sm:h-[46px] items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 transition cursor-pointer ${
                 musicPlaying
                   ? "border-rose-400/55 bg-gradient-to-r from-rose-600/30 via-amber-500/20 to-emerald-600/30 text-amber-100 shadow-[0_0_20px_rgba(244,63,94,0.35)]"
                   : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-300"
@@ -801,7 +801,7 @@ export default function ArcadeHub() {
               ) : (
                 <Play className="h-4 w-4 text-emerald-300 shrink-0 fill-current" />
               )}
-              <div className="hidden lg:flex flex-col items-start leading-tight">
+              <div className="hidden xl:flex flex-col items-start leading-tight">
                 <span className="text-[10px] font-black text-amber-200 flex items-center gap-1">
                   <Music className="h-3 w-3 text-rose-300" /> Christmas Playlist
                 </span>
@@ -836,51 +836,14 @@ export default function ArcadeHub() {
               onClick={handleToggleChristmas}
               aria-label={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
               title={christmasEnabled ? "Noel Temasını Kapat" : "Noel Temasını Aç"}
-              className={`flex h-[48px] w-[48px] items-center justify-center rounded-2xl border transition cursor-pointer ${
+              className={`flex h-10 w-10 sm:h-[46px] sm:w-[46px] items-center justify-center rounded-xl sm:rounded-2xl border transition cursor-pointer ${
                 christmasEnabled
                   ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.3)]"
                   : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-400"
               }`}
             >
-              <Snowflake className="h-5 w-5" />
+              <Snowflake className="h-4 w-4 sm:h-5 sm:w-5" />
             </motion.button>
-
-            <div className="flex items-center gap-1 rounded-2xl border border-white/12 bg-slate-900/85 p-1 backdrop-blur-md">
-              {NAV_ITEMS.map((item) => {
-                const isActive = navSection === item.key;
-                const IconComp = item.Icon;
-                return (
-                  <motion.button
-                    key={item.key}
-                    type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={SPRING_LIQUID}
-                    onClick={() => {
-                      sound.playClick();
-                      setNavSection(item.key);
-                    }}
-                    className={`relative min-h-[44px] flex items-center gap-1.5 rounded-xl px-3 sm:px-4 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                      isActive
-                        ? item.textActiveClass
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="hubNavPill"
-                        transition={SPRING_LIQUID}
-                        className={`absolute inset-0 rounded-xl ${item.pillClass}`}
-                      />
-                    )}
-                    <span className="relative z-10 flex items-center gap-1.5">
-                      <IconComp className="h-4 w-4" />
-                      <span className="hidden md:inline">{item.label}</span>
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
 
             <motion.button
               type="button"
@@ -893,7 +856,7 @@ export default function ArcadeHub() {
               }}
               aria-label="Performans ve Çözünürlük Ayarları"
               title="Performans & Çözünürlük Ayarları"
-              className={`flex h-[48px] items-center gap-1.5 rounded-2xl border px-3 transition cursor-pointer ${
+              className={`flex h-10 sm:h-[46px] items-center gap-1.5 rounded-xl sm:rounded-2xl border px-2.5 sm:px-3 transition cursor-pointer ${
                 perfSettings.quality === "low"
                   ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
                   : "border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200"
@@ -917,14 +880,52 @@ export default function ArcadeHub() {
               onClick={handleToggleSound}
               aria-label={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
               title={muted ? "Oyun Efektlerini Aç" : "Oyun Efektlerini Kapat"}
-              className="flex h-[48px] w-[48px] items-center justify-center rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200 transition cursor-pointer"
+              className="flex h-10 w-10 sm:h-[46px] sm:w-[46px] items-center justify-center rounded-xl sm:rounded-2xl border border-white/12 bg-slate-900/85 hover:bg-slate-800 text-slate-200 transition cursor-pointer"
             >
               {muted ? (
-                <VolumeX className="h-5 w-5 text-rose-400" />
+                <VolumeX className="h-4 w-4 sm:h-5 sm:w-5 text-rose-400" />
               ) : (
-                <Volume2 className="h-5 w-5 text-cyan-300" />
+                <Volume2 className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-300" />
               )}
             </motion.button>
+          </div>
+
+          {/* Ana Navigasyon (Mobilde tam genişlik 2. satır; Tablet & PC'de tek satır) */}
+          <div className="order-3 md:order-2 flex w-full md:w-auto items-center gap-1 rounded-2xl border border-white/12 bg-slate-900/85 p-1 backdrop-blur-md">
+            {NAV_ITEMS.map((item) => {
+              const isActive = navSection === item.key;
+              const IconComp = item.Icon;
+              return (
+                <motion.button
+                  key={item.key}
+                  type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_LIQUID}
+                  onClick={() => {
+                    sound.playClick();
+                    setNavSection(item.key);
+                  }}
+                  className={`relative flex-1 md:flex-none min-h-[40px] sm:min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-4 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                    isActive
+                      ? item.textActiveClass
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="hubNavPill"
+                      transition={SPRING_LIQUID}
+                      className={`absolute inset-0 rounded-xl ${item.pillClass}`}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <IconComp className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                </motion.button>
+              );
+            })}
           </div>
         </header>
       )}
@@ -1231,8 +1232,8 @@ export default function ArcadeHub() {
                     </div>
                   </div>
 
-                  {/* Kategori Seçici Haplar */}
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
+                  {/* Kategori Seçici Haplar (Mobilde yatay kaydırmalı, PC/Tablette tek sıra) */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/12 bg-slate-900/85 p-1 shrink-0">
                     {[
                       { key: "all", label: "🎄 Tüm Oyunlar (24)" },
                       {
@@ -1260,7 +1261,7 @@ export default function ArcadeHub() {
                                 | "classic"
                             );
                           }}
-                          className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                          className={`shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                             active
                               ? "bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow"
                               : "text-slate-400 hover:text-white"
