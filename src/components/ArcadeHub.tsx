@@ -644,7 +644,7 @@ export default function ArcadeHub() {
         activeSession
           ? "p-1 sm:p-2 touch-pan-y lg:touch-none"
           : christmasEnabled
-          ? "pt-4 sm:pt-7 lg:px-32 xl:px-44"
+          ? "pt-6 sm:pt-7 2xl:px-44"
           : ""
       }`}
     >

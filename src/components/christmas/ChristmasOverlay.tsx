@@ -994,30 +994,34 @@ export default function ChristmasOverlay({
             })}
           </div>
 
-          {/* 3. Sol Üst & Sağ Üst Karlı Çam Dalı & Kokina Köşe Süslemeleri (Ana Menüde Tam, Oyun İçinde Hafif) */}
+          {/* 3. Sol Üst & Sağ Üst Karlı Çam Dalı & Kokina Köşe Süslemeleri (Mobil/Tablette küçük & şeffaf, geniş ekranda tam) */}
           <div
-            className={`absolute top-0 left-0 transition-opacity duration-500 ${
-              inGame ? "opacity-30 scale-75 origin-top-left" : "opacity-95"
+            className={`absolute top-0 left-0 origin-top-left transition-opacity duration-500 ${
+              inGame
+                ? "opacity-25 scale-50"
+                : "opacity-55 scale-50 sm:scale-65 2xl:scale-100 2xl:opacity-95"
             }`}
           >
             <CornerHollySvg />
           </div>
           <div
-            className={`absolute top-0 right-0 transition-opacity duration-500 ${
-              inGame ? "opacity-30 scale-75 origin-top-right" : "opacity-95"
+            className={`absolute top-0 right-0 origin-top-right transition-opacity duration-500 ${
+              inGame
+                ? "opacity-25 scale-50"
+                : "opacity-55 scale-50 sm:scale-65 2xl:scale-100 2xl:opacity-95"
             }`}
           >
             <CornerHollySvg flip />
           </div>
 
-          {/* 4. Ana Menüde Sol Tarafta Noel Baba & Sağ Tarafta Yılbaşı Süsleme Afişi (Kapısız!) */}
+          {/* 4. Ana Menüde Sol Tarafta Noel Baba & Sağ Tarafta Yılbaşı Süsleme Afişi (Sadece 2xl ≥1536px geniş ekranlarda — tablet/laptop içeriğini kapatmaz!) */}
           {!inGame && (
             <>
               <motion.div
                 initial={{ x: -30, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ duration: 0.7, ease: "easeOut" }}
-                className="hidden lg:flex fixed left-1.5 xl:left-2.5 top-1/2 -translate-y-1/2 items-center"
+                className="hidden 2xl:flex fixed left-2 top-1/2 -translate-y-1/2 items-center"
               >
                 <LeftSantaDecorSvg />
               </motion.div>
@@ -1026,7 +1030,7 @@ export default function ChristmasOverlay({
                 initial={{ x: 30, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ duration: 0.7, ease: "easeOut" }}
-                className="hidden lg:flex fixed right-1.5 xl:right-2.5 top-1/2 -translate-y-1/2 items-center"
+                className="hidden 2xl:flex fixed right-2 top-1/2 -translate-y-1/2 items-center"
               >
                 <RightChristmasBannerSvg />
               </motion.div>
